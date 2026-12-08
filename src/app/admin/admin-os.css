@@ -998,3 +998,21 @@ html[data-perf] .lwl-admin-os::before { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .lwl-admin-os .btn-a::before, .lwl-admin-os .rail-cta::before { transition: none; }
 }
+
+/* Zaglavlje sekcije kao .ph javnih podstranica: veći naslov velikim slovima, ljubičasto
+   svjetlo iza naslova, tanka linija ispod. isolation drži svjetlo iza teksta, a iznad pozadine ljuske. */
+.lwl-admin-os .topbar {
+  position: relative; isolation: isolate; align-items: flex-end;
+  padding: clamp(12px, 3vh, 32px) 0 clamp(20px, 3vh, 30px);
+  margin-bottom: clamp(20px, 3vh, 30px); border-bottom: 1px solid var(--border);
+}
+.lwl-admin-os .topbar::before {
+  content: ''; position: absolute; z-index: -1; inset: -28px -32px 0; pointer-events: none;
+  background: radial-gradient(ellipse 55% 120% at 12% 0%, rgb(var(--accent-rgb) / 0.13), transparent 70%);
+}
+.lwl-admin-os .topbar .title-block .eyebrow { margin-bottom: 14px; }
+.lwl-admin-os .topbar h1 { font-size: clamp(34px, 4.4vw, 64px); }
+@media (max-width: 900px) {
+  .lwl-admin-os .topbar::before { inset: -16px -14px 0; }
+  .lwl-admin-os .topbar h1 { font-size: clamp(26px, 8vw, 38px); }
+}

@@ -1,0 +1,79 @@
+/* ══════════════════════════════════════════════════════════════════
+   Trening panel u jeziku javnih stranica (site.css).
+   Klase .s-* (oznaka, naslov, chipovi, KPI mreža, .ph-bg) dolaze iz site.css;
+   ovdje je samo raspored zaglavlja i dijelovi koji postoje samo u treningu.
+   ══════════════════════════════════════════════════════════════════ */
+
+/* ── Zaglavlje (kao .ph na javnim podstranicama) ───────────────────── */
+.tr-ph {
+  position: relative; overflow: hidden;
+  padding: clamp(28px, 5vh, 56px) 32px clamp(24px, 4vh, 40px);
+  margin-bottom: clamp(22px, 3.5vh, 34px);
+  border-bottom: 1px solid var(--t-border);
+}
+/* poravnato sa sadržajem ispod (.page-header: 1200 px − 2 × 32 px) */
+.tr-ph-in {
+  position: relative; max-width: 1136px; margin: 0 auto;
+  display: grid; grid-template-columns: minmax(0, 1fr);
+  gap: clamp(24px, 4vw, 64px); align-items: end;
+}
+.tr-ph-in--aside { grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr); }
+.tr-ph-copy { min-width: 0; animation: trUp 0.7s var(--s-ease) both; }
+.tr-ph-eyebrow { margin-bottom: clamp(12px, 2vh, 20px); max-width: 100%; }
+.tr-ph-eyebrow-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tr-ph-title { font-size: clamp(2.8rem, min(7vw, 12vh), 6.2rem); line-height: 0.98; overflow-wrap: anywhere; }
+.tr-ph-desc { margin-top: clamp(12px, 2vh, 20px); }
+.tr-ph-tabs { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: clamp(18px, 3vh, 28px); }
+.tr-ph-tabs .s-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+
+.tr-kpis { justify-self: end; width: 100%; max-width: 440px; animation: trUp 0.7s var(--s-ease) 0.12s both; }
+.tr-kpis .s-kpi b small { font-size: 0.48em; font-weight: 600; color: var(--s-mute); margin-left: 2px; letter-spacing: 0; }
+
+/* osvježavanje podataka: tiha oznaka pokraj tabova */
+.t-refresh-pill {
+  display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 14px;
+  border: 1px solid var(--t-border); color: var(--s-mute);
+  font-size: 0.6rem; font-weight: 800; letter-spacing: 0.2em; text-transform: uppercase; white-space: nowrap;
+  animation: fadeIn 0.2s ease;
+}
+
+@keyframes trUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+
+/* ── Detalji bloka (sklopivo) ───────────────────────────────────── */
+.tr-toggle {
+  display: inline-flex; align-items: center; gap: 10px; height: 38px; padding: 0 16px;
+  background: transparent; color: var(--s-dim); border: 1px solid var(--s-line-2); cursor: pointer;
+  font-family: var(--fm); font-size: 0.64rem; font-weight: 800; letter-spacing: 0.2em; text-transform: uppercase;
+  transition: color 0.2s, border-color 0.2s, background 0.2s;
+}
+.tr-toggle:hover { color: #fff; border-color: var(--s-line-3); }
+.tr-toggle[aria-expanded="true"] { color: #fff; border-color: var(--s-line-3); background: var(--t-s1); }
+.tr-toggle-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); flex-shrink: 0; }
+
+/* ── Naslov sekcije programa ──────────────────────────────────────── */
+.tr-sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+.tr-sec-t { margin: 0; }
+.tr-sec-meta { font-size: 0.6rem; font-weight: 800; letter-spacing: 0.22em; text-transform: uppercase; color: var(--s-mute); }
+
+/* ── Mobitel ──────────────────────────────────────────────────────── */
+@media (max-width: 900px) {
+  .tr-ph-in--aside { grid-template-columns: minmax(0, 1fr); }
+  .tr-kpis { justify-self: stretch; max-width: none; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 768px) {
+  .tr-ph { padding: 26px 16px 22px; margin-bottom: 20px; }
+  .tr-ph-in { gap: 20px; }
+  .tr-ph-title { font-size: clamp(2.4rem, 12vw, 3.2rem); line-height: 1; }
+  .tr-ph-desc { font-size: 0.86rem; margin-top: 10px; }
+  /* tabovi su na mobitelu u plutajućem izborniku; ostaje samo oznaka osvježavanja */
+  .tr-ph-tabs { margin-top: 14px; }
+  .tr-ph-tabs:not(:has(.t-refresh-pill)) { display: none; }
+  .tr-kpis .s-kpi { padding: 10px 10px; gap: 6px; }
+  .tr-kpis .s-kpi b { font-size: 1.45rem; }
+  .tr-kpis .s-kpi span { font-size: 0.48rem; letter-spacing: 0.14em; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tr-ph-copy, .tr-kpis { animation: none; }
+}
+html[data-perf] .tr-ph .ph-bg::after { display: none; }

@@ -405,11 +405,11 @@ export default function AdminOS({ role = 'admin' }: { role?: 'admin' | 'trener' 
               <div className="eyebrow">LWL UP · {section === 'dashboard' ? 'PREGLED' : (section === 'lifteri' && lifteriManaging) ? 'UREĐIVANJE' : 'ADMIN PANEL'}</div>
               <h1>
                 {section === 'dashboard' && selected
-                  ? <>{selected.full_name} <span className="dim">· {(selected.role ?? 'lifter').toUpperCase()}</span></>
+                  ? <>{selected.full_name} <span className="dim">{selected.role ?? 'lifter'}</span></>
                   : (isLifterSection && section !== 'dashboard' && selected)
-                    ? <>{sectionTitle[section]} <span className="dim">· {selected.full_name}</span></>
+                    ? <>{sectionTitle[section]} <span className="dim">{selected.full_name}</span></>
                     : (section === 'lifteri' && lifteriManaging && selected)
-                      ? <>{selected.full_name} <span className="dim">· {(selected.role ?? 'lifter').toUpperCase()}</span></>
+                      ? <>{selected.full_name} <span className="dim">{selected.role ?? 'lifter'}</span></>
                       : sectionTitle[section]}
               </h1>
             </div>

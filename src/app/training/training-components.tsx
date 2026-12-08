@@ -289,7 +289,7 @@ export function AppNav({ athleteName, isAdmin, role, onLogout, avatarIcon, userI
       position: 'fixed', top: 0, left: 0, right: 0, zIndex: 200,
       height: '56px', display: 'flex', alignItems: 'center',
       padding: '0 clamp(16px,3vw,32px)',
-      background: scrolled ? 'rgba(4,4,8,0.95)' : 'rgba(4,4,8,0.75)',
+      background: scrolled ? 'rgba(10,10,10,0.94)' : 'rgba(10,10,10,0.8)',
       borderBottom: `1px solid ${scrolled ? 'var(--t-border-hi)' : 'var(--t-border)'}`,
       backdropFilter: 'blur(32px) saturate(180%)',
       WebkitBackdropFilter: 'blur(32px) saturate(180%)',
@@ -317,7 +317,7 @@ export function AppNav({ athleteName, isAdmin, role, onLogout, avatarIcon, userI
             <div style={{ position: 'absolute', inset: 0, background: role === 'trener' ? '#f59e0b' : isAdmin ? '#ef4444' : '#22c55e', borderRadius: '50%', boxShadow: `0 0 5px ${role === 'trener' ? '#f59e0b' : isAdmin ? '#ef4444' : '#22c55e'}` }} />
             <div style={{ position: 'absolute', inset: '-3px', background: role === 'trener' ? 'rgba(245,158,11,0.2)' : isAdmin ? 'rgba(239,68,68,0.2)' : 'rgba(34,197,94,0.2)', borderRadius: '50%', animation: 'appnavPing 2.4s ease-in-out infinite' }} />
           </div>
-          <span style={{ fontSize: '0.62rem', color: role === 'trener' ? '#fbbf24' : isAdmin ? '#f87171' : '#4ade80', fontWeight: 600, fontFamily: 'var(--fm)', letterSpacing: '0.04em' }}>{role === 'trener' ? 'Trener' : isAdmin ? 'Admin' : 'Aktivan'}</span>
+          <span style={{ fontSize: '0.56rem', color: role === 'trener' ? '#fbbf24' : isAdmin ? '#f87171' : '#4ade80', fontWeight: 800, fontFamily: 'var(--fm)', letterSpacing: '0.2em', textTransform: 'uppercase' as const }}>{role === 'trener' ? 'Trener' : isAdmin ? 'Admin' : 'Aktivan'}</span>
         </div>
 
         {/* Notification bell */}
@@ -2230,7 +2230,7 @@ export function WeekPanel({ week, exercises, isAdmin, userId, onDeleteWeek, onCo
     }}>
 
       {/* ── Week header ── */}
-      <div style={{ background: allDone ? 'linear-gradient(180deg, rgba(34,197,94,0.07), rgba(34,197,94,0.02))' : 'linear-gradient(180deg, var(--t-s3), var(--t-s2) 70%)', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.05)', cursor: 'pointer', borderBottom: open ? '1px solid var(--t-border)' : 'none' }}
+      <div style={{ background: allDone ? 'linear-gradient(180deg, rgba(34,197,94,0.07), rgba(34,197,94,0.02))' : 'var(--t-s1)', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.06)', cursor: 'pointer', borderBottom: open ? '1px solid var(--t-border)' : 'none' }}
         onClick={() => { const next = !open; setOpen(next); try { sessionStorage.setItem(ssKey, String(next)) } catch {} }}>
 
         {/* Top: large week label row */}
@@ -2238,15 +2238,16 @@ export function WeekPanel({ week, exercises, isAdmin, userId, onDeleteWeek, onCo
         <div className="week-header-top" style={{ padding: `clamp(14px,3vw,20px) clamp(16px,4vw,24px) ${total > 0 && !open ? '0' : 'clamp(14px,3vw,20px)'}`, display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: '16px', flexWrap: 'wrap' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
             <div>
-              {/* Overline label — profile page style */}
-              <div style={{ fontSize: '0.45rem', fontWeight: 700, fontFamily: 'var(--fm)', letterSpacing: '0.22em', color: allDone ? 'rgba(74,222,128,0.5)' : 'rgba(255,255,255,0.25)', marginBottom: '4px', textTransform: 'uppercase' as const }}>
+              {/* Oznaka kao .s-eyebrow javnih stranica: crtica + razmaknuta velika slova */}
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.5rem', fontWeight: 800, fontFamily: 'var(--fm)', letterSpacing: '0.3em', color: allDone ? 'rgba(74,222,128,0.6)' : 'rgba(255,255,255,0.5)', marginBottom: '6px', textTransform: 'uppercase' as const }}>
+                <span style={{ width: '14px', height: '2px', background: allDone ? '#4ade80' : 'var(--accent)', flexShrink: 0 }} />
                 TJEDAN
               </div>
               {/* Giant W number — color based on completion */}
               <span className="week-w-num" style={{
-                fontFamily: 'var(--fd)', fontSize: 'clamp(2rem,4.5vw,3.6rem)', fontWeight: 900, lineHeight: 1,
-                color: allDone ? '#4ade80' : pct > 0 ? 'rgba(255,255,255,0.85)' : 'rgba(255,255,255,0.22)',
-                letterSpacing: '-0.05em', transition: 'all 0.4s',
+                fontFamily: 'var(--fd)', fontSize: 'clamp(2rem,4.5vw,3.6rem)', fontWeight: 700, lineHeight: 1,
+                color: allDone ? '#4ade80' : pct > 0 ? '#fff' : 'rgba(255,255,255,0.3)',
+                letterSpacing: '-0.01em', transition: 'all 0.4s',
               }}>
                 W{week.week_number}
               </span>
