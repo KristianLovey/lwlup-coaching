@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { revalidatePath } from 'next/cache'
 import { createClient } from '@supabase/supabase-js'
+import { PUBLIC_PATHS } from '@/lib/public-data'
 import { fetchOplLifter, bestFromRows, matchCompetition, meetResult, fetchOplMeetLinks, type Comp, type OplRow } from '@/lib/opl'
 
 /**
@@ -103,6 +105,9 @@ export async function GET(req: NextRequest) {
     const { error: e } = await admin.from('competitions').update({ ...cu, updated_at: new Date().toISOString() }).eq('id', id)
     if (e) failed.push(`competition ${id}: ${e.message}`)
   }
+
+  // Javne stranice su keširane (ISR): novi rezultati vidljivi odmah, ne tek za sat
+  if (!dry) for (const path of PUBLIC_PATHS) revalidatePath(path)
 
   return NextResponse.json({
     dry, updated: changes.length, changes, missing, failed,
