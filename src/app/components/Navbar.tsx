@@ -7,18 +7,12 @@ import { usePathname } from 'next/navigation'
 import { ArrowRight, X } from 'lucide-react'
 import { useLanguage } from '@/context/LanguageContext'
 import MeetAnnouncement from './MeetAnnouncement'
+import { hasAuthCookie } from '@/lib/auth-cookie'
 import '@/app/site.css'
 
 // Supabase u zasebnom chunku — učitava se tek ako postoji auth cookie.
 const NavAuthProbe = dynamic(() => import('./NavAuthProbe'), { ssr: false })
 
-/** Ima li uopće smisla dizati Supabase? @supabase/ssr drži sesiju u
- *  `sb-<ref>-auth-token` cookieju (može biti razlomljen na .0/.1), koji je
- *  čitljiv iz JS-a. Nema cookieja → korisnik sigurno nije prijavljen. */
-function hasAuthCookie() {
-  if (typeof document === 'undefined') return false
-  return document.cookie.split('; ').some(c => c.startsWith('sb-') && c.includes('auth-token'))
-}
 
 type NavbarProps = {
   variant?: 'transparent' | 'solid'
