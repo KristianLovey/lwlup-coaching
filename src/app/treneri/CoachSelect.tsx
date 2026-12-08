@@ -8,10 +8,8 @@ import { Num } from '@/components/ui/num'
 import { useReveal } from '@/app/components/site/use-reveal'
 import type { Coach, Lang } from '@/lib/coaching'
 
-export type CoachStat = {
-  squat: number; bench: number; deadlift: number; total: number; glp: number
-  category: string | null; nickname: string | null; instagram: string | null
-}
+import type { CoachStat } from '@/lib/public-data'
+export type { CoachStat }
 type Labels = { choose: string; selected: string; athletes: string; experience: string; style: string; category: string; swipe: string; prev: string; next: string }
 
 /**

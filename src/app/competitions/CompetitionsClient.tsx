@@ -17,6 +17,13 @@ type Athlete = CompAthlete
 
 const DAY = 86_400_000
 const daysUntil = (d: string, now: number) => Math.ceil((new Date(d + 'T00:00:00').getTime() - now) / DAY)
+/** Trenutno vrijeme tek nakon montiranja: server (UTC, keširan) i preglednik inače
+ *  izračunaju različit broj dana do natjecanja i hidracija se ne poklopi. */
+function useNow() {
+  const [now, setNow] = useState<number | null>(null)
+  useEffect(() => { setNow(Date.now()) }, [])
+  return now
+}
 const kg = (v: number | null) => (v == null ? '—' : String(v).replace('.', ','))
 /** Poredak u tablici: plasman, pa total; bez rezultata na kraj. */
 const byResult = (a: Athlete, b: Athlete) =>
@@ -46,7 +53,8 @@ function CompetitionCard({ comp, index }: { comp: Competition; index: number }) 
   const athletes = [...(comp.athletes ?? [])].sort(byResult)
   const has = athletes.length > 0
   const done = comp.status === 'completed'
-  const left = daysUntil(comp.date)
+  const now = useNow()
+  const left = now == null ? null : daysUntil(comp.date, now)
   const pods = podiums(comp)
   const name = comp.name.trim()
   const fullDate = new Date(comp.date + 'T00:00:00').toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' })
@@ -70,10 +78,10 @@ function CompetitionCard({ comp, index }: { comp: Competition; index: number }) 
         </div>
 
         <div className="cm-side">
-          {!done && left > 0 && (
+          {!done && left != null && left > 0 && (
             <div className="cm-count"><b>{left}</b><span>{t('comp.days')}</span></div>
           )}
-          {!done && left <= 0 && <div className="cm-soon">{t('comp.today')}</div>}
+          {!done && left != null && left <= 0 && <div className="cm-soon">{t('comp.today')}</div>}
           <div className="cm-actions">
             {comp.results_url && (
               <a href={comp.results_url} target="_blank" rel="noopener noreferrer" className="s-chip cm-link">
@@ -139,7 +147,8 @@ function CompetitionCard({ comp, index }: { comp: Competition; index: number }) 
 function NextUp({ comp }: { comp: Competition }) {
   const { t, lang } = useLanguage()
   const locale = lang === 'en' ? 'en-GB' : 'hr-HR'
-  const left = daysUntil(comp.date)
+  const now = useNow()
+  const left = now == null ? null : daysUntil(comp.date, now)
   const n = comp.athletes?.length ?? 0
   return (
     <div className="cm-next s-card">
@@ -153,59 +162,20 @@ function NextUp({ comp }: { comp: Competition }) {
         </div>
       </div>
       <div className="cm-next-count">
-        {left > 0 ? <><b><Num value={left} /></b><span>{t('comp.days')}</span></> : <span className="cm-soon">{t('comp.today')}</span>}
+        {left == null ? null : left > 0 ? <><b><Num value={left} /></b><span>{t('comp.days')}</span></> : <span className="cm-soon">{t('comp.today')}</span>}
       </div>
     </div>
   )
 }
 
-export default function CompetitionsPage() {
+export default function CompetitionsClient({ initial }: { initial: Competition[] }) {
   const { t } = useLanguage()
-  const [competitions, setCompetitions] = useState<Competition[]>([])
-  const [loading, setLoading] = useState(true)
+  const now = useNow()
+  // Podaci stižu sa servera (page.tsx); nema učitavanja u pregledniku
+  const competitions = initial
   const [selectedYear, setSelectedYear] = useState<number | 'all'>('all')
   const [statusFilter, setStatusFilter] = useState<'all' | 'announced' | 'completed'>('all')
   const [sortBy, setSortBy] = useState<'date-desc' | 'date-asc'>('date-desc')
-
-  useEffect(() => {
-    const load = async () => {
-      const { data: comps } = await supabase
-        .from('competitions')
-        .select('*')
-        .order('date', { ascending: true })
-      if (!comps) { setLoading(false); return }
-
-      // Jedan upit za sve sportaše svih natjecanja (bez N+1)
-      const compIds = comps.map(c => c.id)
-      const { data: allCa } = await supabase
-        .from('competition_athletes')
-        .select(`
-          competition_id,
-          result_squat, result_bench, result_deadlift, result_total, result_place, result_notes,
-          athlete:lwlup_members(id, name, nickname, img, category)
-        `)
-        .in('competition_id', compIds)
-
-      const athletesByComp: Record<string, Athlete[]> = {}
-      for (const row of (allCa ?? [])) {
-        const r = row as any
-        if (!r.athlete) continue
-        if (!athletesByComp[r.competition_id]) athletesByComp[r.competition_id] = []
-        athletesByComp[r.competition_id].push({
-          id: r.athlete.id, name: r.athlete.name, nickname: r.athlete.nickname,
-          img: r.athlete.img, category: r.athlete.category,
-          result_squat: r.result_squat, result_bench: r.result_bench,
-          result_deadlift: r.result_deadlift, result_total: r.result_total,
-          result_place: r.result_place, result_notes: r.result_notes,
-        })
-      }
-
-      const withAthletes = comps.map(comp => ({ ...comp, athletes: athletesByComp[comp.id] ?? [] }))
-      setCompetitions(withAthletes as Competition[])
-      setLoading(false)
-    }
-    load()
-  }, [])
 
   const availableYears = Array.from(new Set(competitions.map(c => new Date(c.date).getFullYear()))).sort((a, b) => b - a)
 
@@ -219,7 +189,7 @@ export default function CompetitionsPage() {
     })
     .sort((a, b) => (sortBy === 'date-asc' ? a.date.localeCompare(b.date) : b.date.localeCompare(a.date)))
 
-  const upcomingAll = competitions.filter(c => c.status !== 'completed' && daysUntil(c.date) >= 0).sort((a, b) => a.date.localeCompare(b.date))
+  const upcomingAll = competitions.filter(c => c.status !== 'completed' && (now == null || daysUntil(c.date, now) >= 0)).sort((a, b) => a.date.localeCompare(b.date))
   const next = upcomingAll[0]
   const kpis = {
     upcoming: competitions.filter(c => c.status !== 'completed').length,
@@ -240,10 +210,10 @@ export default function CompetitionsPage() {
       <PageHero eyebrow={t('comp.eyebrow')} title={t('comp.title1')} dim={t('comp.title2')} desc={t('comp.desc')}
         aside={
           <div className="s-kpis cm-kpis">
-            <div className="s-kpi"><b>{loading ? '—' : <Num value={kpis.upcoming} />}</b><span>{t('comp.filter.upcoming')}</span></div>
-            <div className="s-kpi"><b>{loading ? '—' : <Num value={kpis.completed} />}</b><span>{t('comp.filter.completed')}</span></div>
-            <div className="s-kpi"><b>{loading ? '—' : <Num value={kpis.appearances} />}</b><span>{t('comp.appearances')}</span></div>
-            <div className="s-kpi s-kpi--accent"><b>{loading ? '—' : <Num value={kpis.podiums} />}</b><span>{t('comp.podiums')}</span></div>
+            <div className="s-kpi"><b><Num value={kpis.upcoming} /></b><span>{t('comp.filter.upcoming')}</span></div>
+            <div className="s-kpi"><b><Num value={kpis.completed} /></b><span>{t('comp.filter.completed')}</span></div>
+            <div className="s-kpi"><b><Num value={kpis.appearances} /></b><span>{t('comp.appearances')}</span></div>
+            <div className="s-kpi s-kpi--accent"><b><Num value={kpis.podiums} /></b><span>{t('comp.podiums')}</span></div>
           </div>
         } />
 
@@ -276,11 +246,6 @@ export default function CompetitionsPage() {
 
       <section className="s-section cm-list">
         <div className="s-wrap">
-          {loading ? (
-            <div className="cm-skels" aria-busy="true" aria-label={t('comp.loading')}>
-              {Array.from({ length: 4 }, (_, i) => <div key={i} className="s-skel cm-skel" />)}
-            </div>
-          ) : (
             <>
               {next && statusFilter !== 'completed' && (selectedYear === 'all' || selectedYear === new Date(next.date).getFullYear()) && <NextUp comp={next} />}
 
@@ -304,7 +269,6 @@ export default function CompetitionsPage() {
                 <a href="https://www.openpowerlifting.org" target="_blank" rel="noopener noreferrer">openpowerlifting.org</a>
               </p>
             </>
-          )}
         </div>
       </section>
 
@@ -329,8 +293,6 @@ export default function CompetitionsPage() {
         .s-page .cm-sort-m { display: none; }
 
         .cm-list { padding-top: clamp(32px, 6vh, 64px); }
-        .cm-skels { display: flex; flex-direction: column; gap: 12px; }
-        .cm-skel { height: 132px; }
 
         /* sljedeće natjecanje */
         .cm-next { position: relative; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 24px; padding: clamp(22px, 3vw, 40px); margin-bottom: clamp(32px, 6vh, 56px);
