@@ -501,7 +501,7 @@ export default function TrainingPage() {
 
       {/* ── GRAIN ── */}
       <div className="t-fx" style={{ position: 'fixed', inset: 0, zIndex: 0, pointerEvents: 'none', opacity: 0.22, backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.08'/%3E%3C/svg%3E")`, backgroundSize: '200px 200px' }} />
-      <div className="t-fx" style={{ position: 'fixed', top: '-20vh', right: '-10vw', width: '55vw', height: '55vh', zIndex: 0, pointerEvents: 'none', background: 'radial-gradient(ellipse at 70% 30%, rgba(239,53,53,0.05) 0%, transparent 70%)', filter: 'blur(60px)' }} />
+      <div className="t-fx" style={{ position: 'fixed', top: '-20vh', right: '-10vw', width: '55vw', height: '55vh', zIndex: 0, pointerEvents: 'none', background: 'radial-gradient(ellipse at 70% 30%, rgb(var(--accent-rgb) / 0.05) 0%, transparent 70%)', filter: 'blur(60px)' }} />
       <div className="t-fx" style={{ position: 'fixed', inset: 0, zIndex: 0, pointerEvents: 'none', background: 'radial-gradient(ellipse at 50% 50%, transparent 40%, rgba(0,0,0,0.45) 100%)' }} />
 
       <AppNav athleteName={athleteName} isAdmin={isAdmin} role={userRole} onLogout={handleLogout} avatarIcon={avatarIcon} userId={userId ?? undefined} />
@@ -511,17 +511,17 @@ export default function TrainingPage() {
 
           {/* ── TAB SWITCHER (+ indikator osvježavanja sa strane) ── */}
           <div className="tab-row" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap', marginBottom: '32px' }}>
-          <div className="tab-switcher" style={{ display: 'flex', gap: '4px', padding: '5px', background: 'var(--t-s3)', borderRadius: '999px', border: '1px solid var(--t-border-hi)', width: 'fit-content', overflowX: 'auto' as const }}>
+          <div className="tab-switcher" style={{ display: 'flex', gap: '4px', padding: '5px', background: 'var(--t-s3)', borderRadius: 'var(--t-r-sm)', border: '1px solid var(--t-border-hi)', width: 'fit-content', overflowX: 'auto' as const }}>
             {([['program','Program'],['hub','Hub i Alati'],['meet','Meet Day']] as [string,string][]).map(([tab,label]) => (
               <button key={tab} onClick={() => setActiveTab(tab as 'program'|'hub'|'meet')}
-                style={{ padding: '9px 22px', background: activeTab === tab ? '#f0f0f0' : 'transparent', border: 'none', borderRadius: '999px', cursor: 'pointer', fontSize: '0.7rem', fontFamily: 'var(--fm)', fontWeight: activeTab === tab ? 700 : 500, color: activeTab === tab ? '#090909' : 'rgba(255,255,255,0.65)', transition: 'all 0.18s', whiteSpace: 'nowrap' as const, letterSpacing: '0.14em', textTransform: 'uppercase' as const }}>
+                style={{ padding: '9px 22px', background: activeTab === tab ? '#f0f0f0' : 'transparent', border: 'none', borderRadius: 'var(--t-r-sm)', cursor: 'pointer', fontSize: '0.7rem', fontFamily: 'var(--fm)', fontWeight: activeTab === tab ? 700 : 500, color: activeTab === tab ? '#090909' : 'rgba(255,255,255,0.65)', transition: 'all 0.18s', whiteSpace: 'nowrap' as const, letterSpacing: '0.14em', textTransform: 'uppercase' as const }}>
                 {label}
               </button>
             ))}
           </div>
             {refreshing && activeTab === 'program' && block && (
               <div role="status" aria-live="polite" className="t-refresh-pill"
-                style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '8px', padding: '7px 14px', borderRadius: '999px', border: '1px solid var(--t-border-hi)', background: 'var(--t-s3)', color: 'rgba(255,255,255,0.55)', fontSize: '0.6rem', letterSpacing: '0.14em', fontFamily: 'var(--fm)', fontWeight: 700, whiteSpace: 'nowrap' as const, animation: 'fadeIn 0.2s ease' }}>
+                style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '8px', padding: '7px 14px', borderRadius: 'var(--t-r-sm)', border: '1px solid var(--t-border-hi)', background: 'var(--t-s3)', color: 'rgba(255,255,255,0.55)', fontSize: '0.6rem', letterSpacing: '0.14em', fontFamily: 'var(--fm)', fontWeight: 700, whiteSpace: 'nowrap' as const, animation: 'fadeIn 0.2s ease' }}>
                 <Loader2 size={12} style={{ animation: 'spin 1s linear infinite' }} />
                 DOHVAĆAMO NAJNOVIJE PODATKE
               </div>
@@ -536,7 +536,7 @@ export default function TrainingPage() {
 
             {/* Error */}
             {error && (
-              <div style={{ padding: '14px 18px', background: 'rgba(239,53,53,0.06)', border: '1px solid rgba(239,53,53,0.18)', color: '#ff8080', fontSize: '0.84rem', borderRadius: 'var(--t-r)', marginBottom: '24px' }}>{error}</div>
+              <div style={{ padding: '14px 18px', background: 'rgba(239,68,68,0.07)', border: '1px solid rgba(239,68,68,0.22)', color: '#ff8080', fontSize: '0.84rem', borderRadius: 'var(--t-r)', marginBottom: '24px' }}>{error}</div>
             )}
 
             {/* No block — tek kad je baza stvarno odgovorila, ne dok se još dohvaća */}
@@ -581,10 +581,10 @@ export default function TrainingPage() {
               {/* ── HERO TOGGLE BUTTON ── */}
               <button
                 onClick={() => setHeroOpen(v => !v)}
-                style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '8px 18px 8px 14px', borderRadius: '999px', border: '1px solid var(--t-border-hi)', background: 'var(--t-s3)', cursor: 'pointer', marginBottom: heroOpen ? '20px' : '28px', transition: 'all 0.2s', width: 'fit-content' }}
+                style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '8px 18px 8px 14px', borderRadius: 'var(--t-r-sm)', border: '1px solid var(--t-border-hi)', background: 'var(--t-s3)', cursor: 'pointer', marginBottom: heroOpen ? '20px' : '28px', transition: 'all 0.2s', width: 'fit-content' }}
                 onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.borderColor = 'rgba(255,255,255,0.35)'; (e.currentTarget as HTMLButtonElement).style.background = 'rgba(255,255,255,0.12)' }}
                 onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.borderColor = 'rgba(255,255,255,0.22)'; (e.currentTarget as HTMLButtonElement).style.background = 'rgba(255,255,255,0.07)' }}>
-                <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: '#ef3535', boxShadow: '0 0 8px rgba(239,53,53,0.5)', flexShrink: 0, display: 'inline-block' }} />
+                <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: 'var(--accent)', boxShadow: '0 0 8px rgb(var(--accent-rgb) / 0.5)', flexShrink: 0, display: 'inline-block' }} />
                 <span style={{ fontFamily: 'var(--fm)', fontSize: '0.66rem', letterSpacing: '0.14em', color: 'rgba(255,255,255,0.8)', textTransform: 'uppercase' as const }}>
                   {athleteName.toUpperCase()} · {pct}% · {block.name}
                 </span>
@@ -597,15 +597,15 @@ export default function TrainingPage() {
 
                   {/* Red 1: ime + status */}
                   <div className="hero-name" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap', padding: '14px 18px', borderRadius: 'var(--t-r)', background: 'var(--t-s1)', border: '1px solid var(--t-border)', position: 'relative', overflow: 'hidden' }}>
-                    <div style={{ position: 'absolute', right: '-30px', top: '-50px', width: '140px', height: '140px', borderRadius: '50%', background: 'radial-gradient(circle, rgba(239,53,53,0.08) 0%, transparent 70%)', pointerEvents: 'none' }} />
+                    <div style={{ position: 'absolute', right: '-30px', top: '-50px', width: '140px', height: '140px', borderRadius: '50%', background: 'radial-gradient(circle, rgb(var(--accent-rgb) / 0.08) 0%, transparent 70%)', pointerEvents: 'none' }} />
                     <h1 style={{ fontFamily: 'var(--fd)', fontWeight: 700, fontSize: 'clamp(26px, 3.2vw, 40px)', lineHeight: 1.05, margin: 0, color: '#f0f0f0', minWidth: 0 }}>
                       {athleteName.split(' ')[0] || athleteName}
                       {athleteName.split(' ').length > 1 && (
                         <span style={{ color: 'rgba(255,255,255,0.55)', fontWeight: 500 }}> {athleteName.split(' ').slice(1).join(' ')}</span>
                       )}
                     </h1>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '5px 11px', borderRadius: '999px', background: 'var(--t-s3)', border: '1px solid var(--t-border)', flexShrink: 0 }}>
-                      <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#ef3535', flexShrink: 0, animation: 'pulse-dot 2s infinite' }} />
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '5px 11px', borderRadius: 'var(--t-r-sm)', background: 'var(--t-s3)', border: '1px solid var(--t-border)', flexShrink: 0 }}>
+                      <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: 'var(--accent)', flexShrink: 0, animation: 'pulse-dot 2s infinite' }} />
                       <span style={{ fontSize: '0.52rem', letterSpacing: '0.18em', color: 'rgba(255,255,255,0.6)', fontFamily: 'var(--fm)', fontWeight: 700 }}>SPORTAŠ · AKTIVAN</span>
                     </div>
                   </div>
@@ -623,7 +623,7 @@ export default function TrainingPage() {
                         <div className="stats-num" style={{ fontFamily: 'var(--fd)', fontWeight: 700, fontSize: 'clamp(22px, 2.6vw, 34px)', lineHeight: 1.05, color: '#f0f0f0', fontVariantNumeric: 'tabular-nums', marginTop: '6px', whiteSpace: 'nowrap' }}>
                           {s.num}<span style={{ fontSize: '0.5em', color: 'rgba(255,255,255,0.55)', fontWeight: 500 }}>{s.sub}</span>
                         </div>
-                        <div className="stats-delta" style={{ fontFamily: 'var(--fm)', fontSize: '0.6rem', color: '#ef3535', marginTop: '4px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>↗ {s.delta}</div>
+                        <div className="stats-delta" style={{ fontFamily: 'var(--fm)', fontSize: '0.6rem', color: 'var(--accent)', marginTop: '4px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>↗ {s.delta}</div>
                       </div>
                     ))}
                   </div>
@@ -669,11 +669,11 @@ export default function TrainingPage() {
                                     style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: '12px', padding: '12px 16px', background: 'transparent', border: 'none', cursor: 'pointer', textAlign: 'left' as const, transition: 'background 0.12s' }}
                                     onMouseEnter={e => (e.currentTarget as HTMLButtonElement).style.background = 'var(--t-s3)'}
                                     onMouseLeave={e => (e.currentTarget as HTMLButtonElement).style.background = 'transparent'}>
-                                    <div style={{ width: '7px', height: '7px', borderRadius: '50%', background: isCurrent ? '#ef3535' : 'var(--t-border-hi)', flexShrink: 0 }} />
+                                    <div style={{ width: '7px', height: '7px', borderRadius: '50%', background: isCurrent ? 'var(--accent)' : 'var(--t-border-hi)', flexShrink: 0 }} />
                                     <div style={{ flex: 1, minWidth: 0 }}>
                                       <div style={{ fontSize: '0.82rem', fontWeight: 500, color: '#e0e0e0', fontFamily: 'var(--fm)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' as const }}>{b.name}</div>
                                       <div style={{ fontSize: '0.52rem', color: 'rgba(255,255,255,0.55)', marginTop: '1px' }}>
-                                        {isCurrent && <span style={{ color: '#ef3535', letterSpacing: '0.12em', fontWeight: 700 }}>TRENUTNI · </span>}{b.start_date} — {b.end_date}
+                                        {isCurrent && <span style={{ color: 'var(--accent)', letterSpacing: '0.12em', fontWeight: 700 }}>TRENUTNI · </span>}{b.start_date} — {b.end_date}
                                       </div>
                                     </div>
                                   </button>
@@ -683,8 +683,8 @@ export default function TrainingPage() {
                                       aria-pressed={isCurrent}
                                       aria-label={isCurrent ? `${b.name} je trenutni blok` : `Označi ${b.name} kao trenutni blok`}
                                       title={isCurrent ? 'Trenutni blok' : 'Označi kao trenutni blok'}
-                                      style={{ display: 'grid', placeItems: 'center', padding: '0 14px', background: 'transparent', border: 'none', borderLeft: '1px solid var(--t-border)', cursor: isCurrent ? 'default' : 'pointer', color: isCurrent ? '#ef3535' : 'rgba(255,255,255,0.35)', flexShrink: 0 }}>
-                                      <span style={{ width: '20px', height: '20px', borderRadius: '50%', display: 'grid', placeItems: 'center', border: '1.5px solid currentColor', background: isCurrent ? 'rgba(239,53,53,0.14)' : 'transparent' }}>
+                                      style={{ display: 'grid', placeItems: 'center', padding: '0 14px', background: 'transparent', border: 'none', borderLeft: '1px solid var(--t-border)', cursor: isCurrent ? 'default' : 'pointer', color: isCurrent ? 'var(--accent)' : 'rgba(255,255,255,0.35)', flexShrink: 0 }}>
+                                      <span style={{ width: '20px', height: '20px', borderRadius: '50%', display: 'grid', placeItems: 'center', border: '1.5px solid currentColor', background: isCurrent ? 'rgb(var(--accent-rgb) / 0.14)' : 'transparent' }}>
                                         <Check size={11} strokeWidth={3} />
                                       </span>
                                     </button>
@@ -744,9 +744,9 @@ export default function TrainingPage() {
 
               {/* ── ADMIN/TRENER BANNER ── */}
               {(isAdmin || isCoach) && (
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', padding: '11px 16px', marginBottom: '20px', background: 'var(--t-s3)', border: '1px solid var(--t-border-hi)', borderLeft: '3px solid #ef3535', borderRadius: 'var(--t-r)' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', padding: '11px 16px', marginBottom: '20px', background: 'var(--t-s3)', border: '1px solid var(--t-border-hi)', borderLeft: '3px solid var(--accent)', borderRadius: 'var(--t-r)' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
-                    <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#ef3535', flexShrink: 0, boxShadow: '0 0 6px rgba(239,53,53,0.5)' }} />
+                    <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: 'var(--accent)', flexShrink: 0, boxShadow: '0 0 6px rgb(var(--accent-rgb) / 0.5)' }} />
                     <span style={{ fontSize: '0.7rem', color: 'rgba(255,255,255,0.75)', fontFamily: 'var(--fm)', fontWeight: 500 }}>
                       {isCoach
                         ? 'Pregledavaš trening kao lifter — uređivanje programa u trener panelu'
@@ -813,7 +813,7 @@ export default function TrainingPage() {
         @keyframes dropDown      { from { opacity:0; transform:translateY(-6px) scale(0.98) } to { opacity:1; transform:none } }
         @keyframes spin          { to { transform:rotate(360deg) } }
         @keyframes pulse-dot {
-          0%,100% { box-shadow: 0 0 0 0 rgba(239,53,53,0.45); }
+          0%,100% { box-shadow: 0 0 0 0 rgb(var(--accent-rgb) / 0.45); }
           70%      { box-shadow: 0 0 0 8px transparent; }
         }
 
@@ -925,13 +925,13 @@ export default function TrainingPage() {
           <div style={{ position: 'absolute', bottom: '64px', right: 0, background: 'rgba(10,10,10,0.97)', border: '1px solid var(--t-border)', borderRadius: 'var(--t-r)', overflow: 'hidden', boxShadow: '0 8px 40px rgba(0,0,0,0.7)', backdropFilter: 'blur(24px)', animation: 'fadeUp 0.18s cubic-bezier(0.16,1,0.3,1)', minWidth: '160px' }}>
             {([['program','Program'],['hub','Hub i Alati'],['meet','Meet Day']] as [string,string][]).map(([tab,label]) => (
               <button key={tab} onClick={() => { setActiveTab(tab as 'program'|'hub'|'meet'); setNavOpen(false) }}
-                style={{ display: 'flex', alignItems: 'center', width: '100%', padding: '14px 18px', background: activeTab === tab ? 'rgba(239,53,53,0.09)' : 'transparent', border: 'none', borderBottom: '1px solid var(--t-border)', color: activeTab === tab ? '#fca5a5' : 'rgba(255,255,255,0.7)', fontFamily: 'var(--fm)', fontSize: '0.78rem', fontWeight: activeTab === tab ? 700 : 400, letterSpacing: '0.06em', cursor: 'pointer', textAlign: 'left' as const, borderLeft: activeTab === tab ? '3px solid #ef3535' : '3px solid transparent' }}>
+                style={{ display: 'flex', alignItems: 'center', width: '100%', padding: '14px 18px', background: activeTab === tab ? 'rgb(var(--accent-rgb) / 0.09)' : 'transparent', border: 'none', borderBottom: '1px solid var(--t-border)', color: activeTab === tab ? '#fca5a5' : 'rgba(255,255,255,0.7)', fontFamily: 'var(--fm)', fontSize: '0.78rem', fontWeight: activeTab === tab ? 700 : 400, letterSpacing: '0.06em', cursor: 'pointer', textAlign: 'left' as const, borderLeft: activeTab === tab ? '3px solid var(--accent)' : '3px solid transparent' }}>
                 {label}
               </button>
             ))}
           </div>
         )}
-        <button onClick={() => setNavOpen(v => !v)} style={{ width: '54px', height: '54px', borderRadius: '50%', background: navOpen ? 'rgba(239,53,53,0.9)' : 'rgba(18,18,18,0.95)', border: '1px solid var(--t-border-hi)', boxShadow: navOpen ? '0 4px 24px rgba(239,53,53,0.4)' : '0 4px 24px rgba(0,0,0,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', transition: 'all 0.2s', backdropFilter: 'blur(16px)' }}>
+        <button onClick={() => setNavOpen(v => !v)} style={{ width: '54px', height: '54px', borderRadius: '50%', background: navOpen ? 'rgb(var(--accent-rgb) / 0.9)' : 'rgba(18,18,18,0.95)', border: '1px solid var(--t-border-hi)', boxShadow: navOpen ? '0 4px 24px rgb(var(--accent-rgb) / 0.4)' : '0 4px 24px rgba(0,0,0,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', transition: 'all 0.2s', backdropFilter: 'blur(16px)' }}>
           {navOpen ? <X size={20} color="#fff" /> : <Menu size={20} color="rgba(255,255,255,0.85)" />}
         </button>
       </div>

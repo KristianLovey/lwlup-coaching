@@ -24,12 +24,12 @@ Sav CSS je **scopan pod `.lwl-admin-os`** u `admin-os.css` — nikad globalni se
 | Token | Dark | Svrha |
 |---|---|---|
 | `--bg` | `#0a0a0a` | pozadina |
-| `--surface-1/2/3/hi` | `#121212/#181818/#202020/#2a2a2a` | slojevi kartica |
-| `--border` / `--border-strong` | `#232323` / `#3a3a3a` | linije |
-| `--text` / `--text-dim` / `--text-muted` / `--text-faint` | `#f5f4f1/#a6a6a2/#7c7c77/#565650` | hijerarhija teksta |
-| `--accent` / `--accent-soft` / `--accent-glow` | `#ef3535` / rgba 0.12 / rgba 0.35 | signalna crvena (štedljivo!) |
-| `--radius-xs…xl` | 4/4/6/6/6px (preko `--t-r-sm` / `--t-r` iz globals.css) | zaobljenja: ništa veće od 6px osim krugova i pilula |
-| `--font-display` / `--font-mono` / `--font-body` | Oswald / JetBrains Mono / Archivo | tipografija: `--fm` je u panelima Archivo; mono samo za oznake velikim slovima |
+| `--surface-1/2/3/hi` | `#161616/#1d1d1d/#262626/#303030` | slojevi kartica (= `--s-card*` javnih stranica) |
+| `--border` / `--border-strong` | `#2e2e2e` / `#464646` | linije |
+| `--text` / `--text-dim` / `--text-muted` / `--text-faint` | `#fff/#b8b8b8/#8a8a8a/#5e5e5e` | hijerarhija teksta |
+| `--accent` / `--accent-rgb` / `--accent-soft` / `--accent-glow` | `#9b5cff` / `155 92 255` / 0.12 / 0.32 | ljubičasti signal kao `--s-accent` (štedljivo!); `--danger` `#ef4444` za brisanje i greške |
+| `--radius-xs…xl` | 0 (preko `--t-r-sm` / `--t-r` iz globals.css) | oštri rubovi kao javne stranice; iznimke krugovi i prekidači |
+| `--font-display` / `--font-mono` / `--font-body` | Oswald / Inter / Inter | tipografija kao javne stranice; `--font-mono` je samo ime: oznake su Inter 800, velika slova, razmak ~0.24em |
 | `--shadow-card` | inset highlight + duboka sjena | kartice |
 
 ### Tipografski obrasci

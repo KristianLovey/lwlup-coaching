@@ -906,7 +906,7 @@ function WaterLog({ userId }: { userId: string }) {
                     <div style={{ padding: '8px 12px', background: `${COLOR}08`, border: `1px solid ${COLOR}20`, borderRadius: 'var(--t-r-sm)', fontSize: '0.72rem', color: 'rgba(255,255,255,0.5)' }}>
                       Preporučeni cilj: <span style={{ color: COLOR, fontWeight: 700 }}>{(auto / 1000).toFixed(1)}L</span>
                       <button onClick={() => setGoalInput(String(auto))}
-                        style={{ marginLeft: '8px', background: `${COLOR}18`, border: `1px solid ${COLOR}33`, borderRadius: '4px', color: COLOR, cursor: 'pointer', fontSize: '0.6rem', padding: '2px 7px', fontFamily: 'var(--fm)', fontWeight: 600 }}>
+                        style={{ marginLeft: '8px', background: `${COLOR}18`, border: `1px solid ${COLOR}33`, borderRadius: 'var(--t-r-sm)', color: COLOR, cursor: 'pointer', fontSize: '0.6rem', padding: '2px 7px', fontFamily: 'var(--fm)', fontWeight: 600 }}>
                         Koristi
                       </button>
                     </div>
@@ -2267,7 +2267,7 @@ function NutritionTracker({ userId }: { userId: string }) {
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                       <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: dt.color, boxShadow: `0 0 6px ${dt.color}` }} />
                       <span style={{ fontSize: '0.88rem', fontWeight: 700, color: dt.color, fontFamily: 'var(--fm)' }}>{dt.label}</span>
-                      {isRefeed && !settings.refeed_kcal && <span style={{ fontSize: '0.55rem', color: '#a78bfa88', fontFamily: 'var(--fm)', background: '#a78bfa14', padding: '2px 8px', borderRadius: '4px', border: '1px solid #a78bfa25' }}>procjena — trener može upisati</span>}
+                      {isRefeed && !settings.refeed_kcal && <span style={{ fontSize: '0.55rem', color: '#a78bfa88', fontFamily: 'var(--fm)', background: '#a78bfa14', padding: '2px 8px', borderRadius: 'var(--t-r-sm)', border: '1px solid #a78bfa25' }}>procjena — trener može upisati</span>}
                     </div>
                     <div style={{ fontFamily: 'var(--fd)', fontSize: '1.6rem', fontWeight: 800, color: dt.color, lineHeight: 1 }}>{kcal} <span style={{ fontSize: '0.9rem', fontWeight: 400, color: `${dt.color}88` }}>kcal</span></div>
                   </div>
@@ -2829,7 +2829,7 @@ export function HubTab({ athleteName, userId }: { athleteName: string; userId?: 
                           <div style={{ fontSize: '0.78rem', fontWeight: 600, color: isOn ? '#f0f0f8' : 'rgba(255,255,255,0.35)', fontFamily: 'var(--fm)', transition: 'color 0.2s' }}>{tool.label}</div>
                           <div style={{ fontSize: '0.58rem', color: 'rgba(255,255,255,0.55)', fontFamily: 'var(--fm)' }}>{tool.sub}</div>
                         </div>
-                        <span style={{ fontSize: '0.48rem', fontWeight: 700, color: isOn ? g.color : 'rgba(255,255,255,0.2)', background: isOn ? `${g.color}18` : 'var(--t-s3)', padding: '2px 7px', borderRadius: '4px', border: `1px solid ${isOn ? g.color + '30' : 'var(--t-border)'}`, letterSpacing: '0.06em', fontFamily: 'var(--fm)', transition: 'all 0.2s', flexShrink: 0 }}>
+                        <span style={{ fontSize: '0.48rem', fontWeight: 700, color: isOn ? g.color : 'rgba(255,255,255,0.2)', background: isOn ? `${g.color}18` : 'var(--t-s3)', padding: '2px 7px', borderRadius: 'var(--t-r-sm)', border: `1px solid ${isOn ? g.color + '30' : 'var(--t-border)'}`, letterSpacing: '0.06em', fontFamily: 'var(--fm)', transition: 'all 0.2s', flexShrink: 0 }}>
                           {tool.badge}
                         </span>
                       </button>

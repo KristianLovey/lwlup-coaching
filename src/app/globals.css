@@ -22,22 +22,31 @@
   /* ── Trening / Hub / Meet plohe ─────────────────────────────────
      Isti kontrastni odnos kao Admin OS: neprozirne plohe iznad tamne
      pozadine + vidljiv rub, umjesto jedva vidljivih bijelih overlaya. */
+  /* Vrijednosti prate javne stranice (site.css: --s-bg, --s-card, --s-line):
+     iste plohe i rubovi, pa paneli i javni dio izgledaju kao jedna aplikacija. */
   --t-bg:        #0a0a0a;
-  --t-s1:        #121212;  /* kartica na pozadini */
-  --t-s2:        #181818;  /* redak / polje unutar kartice */
-  --t-s3:        #202020;  /* istaknuto, hover, aktivno */
-  --t-hi:        #2a2a2a;  /* najviši sloj (odabrano) */
+  --t-s1:        #161616;  /* kartica na pozadini (= --s-card) */
+  --t-s2:        #1d1d1d;  /* redak / polje unutar kartice (= --s-card-2) */
+  --t-s3:        #262626;  /* istaknuto, hover, aktivno (= --s-card-3) */
+  --t-hi:        #303030;  /* najviši sloj (odabrano) */
   --t-done:      #142b1d;  /* odrađena serija — zelena ploha, ne prozirni sloj */
-  --t-border:    #232323;
-  --t-border-hi: #3a3a3a;
+  --t-border:    #2e2e2e;  /* = --s-line na kartici */
+  --t-border-hi: #464646;  /* = --s-line-2 na kartici */
 
   /* ── Brand paneli (admin + trening) ─────────────────────────────
-     Oštriji rubovi = ozbiljniji, manje "SaaS" dojam. Ništa u panelima
-     nema veći radius od --t-r; iznimke su samo krugovi (50%) i pilule (999px).
-     --fb = tekst u panelima (Archivo); javne stranice ostaju na --fm (Inter). */
-  --t-r:         6px;   /* kartice, sekcije, modali */
-  --t-r-sm:      4px;   /* polja, gumbi, chipovi, retci */
-  --fb: var(--font-ar), Archivo, system-ui, sans-serif;
+     Oštri rubovi kao na javnim stranicama: --t-r i --t-r-sm su 0. Iznimke su
+     samo krugovi (50%: avatari, točke) i prekidači.
+     --fb = tekst u panelima, Inter kao na javnim stranicama. */
+  --t-r:         0px;   /* kartice, sekcije, modali */
+  --t-r-sm:      0px;   /* polja, gumbi, chipovi, retci */
+  --fb: var(--font-in), Inter, system-ui, sans-serif;
+
+  /* Naglasak panela = naglasak javnih stranica (--s-accent). --accent-rgb služi za
+     prozirne varijante: rgb(var(--accent-rgb) / 0.12). --danger ostaje crven
+     (brisanje, greška), da se ne zamijeni s naglaskom. */
+  --accent:      #9b5cff;
+  --accent-rgb:  155 92 255;
+  --danger:      #ef4444;
 
   /* Layered surfaces — blago podignut ugljen (bolja vidljivost oblika/teksta) */
   --bg-0: #131317;   /* page / sections base (podignut ugljen) */

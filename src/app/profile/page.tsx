@@ -71,7 +71,7 @@ type MuscleEntry = { group: string; sets: number; tonnage: number; color: string
 const glass: React.CSSProperties = {
   background: '#111111',
   border: '1px solid rgba(255,255,255,0.08)',
-  borderRadius: '20px',
+  borderRadius: 'var(--t-r)',
   boxShadow: '0 8px 40px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.06)',
 }
 
@@ -176,12 +176,12 @@ function ProgressChart({ data, color, label }: {
             left: alignRight ? 'auto' : `calc(${leftPct}% - 55px)`,
             right: alignRight ? `calc(${100-leftPct}% - 55px)` : 'auto',
             background: '#111111', border: `1px solid ${color}33`,
-            borderRadius: '12px', padding: '10px 16px', pointerEvents: 'none', zIndex: 10,
+            borderRadius: 'var(--t-r)', padding: '10px 16px', pointerEvents: 'none', zIndex: 10,
             boxShadow: `0 8px 32px rgba(0,0,0,0.6)`, whiteSpace: 'nowrap',
           }}>
             <div style={{ fontFamily: 'var(--fd)', fontSize: '1.6rem', fontWeight: 800, color, lineHeight: 1, display: 'flex', alignItems: 'baseline', gap: '4px' }}>
               {p.value}<span style={{ fontSize: '0.8rem', color: 'rgba(255,255,255,0.55)', marginLeft: '2px' }}>kg</span>
-              {isBest && <span style={{ fontSize: '0.42rem', color, border: `1px solid ${color}44`, borderRadius: '4px', padding: '2px 5px', marginLeft: '6px', letterSpacing: '0.12em' }}>BEST</span>}
+              {isBest && <span style={{ fontSize: '0.42rem', color, border: `1px solid ${color}44`, borderRadius: 'var(--t-r-sm)', padding: '2px 5px', marginLeft: '6px', letterSpacing: '0.12em' }}>BEST</span>}
             </div>
             <div style={{ fontSize: '0.58rem', color: 'rgba(255,255,255,0.55)', marginTop: '4px' }}>{p.date}</div>
           </div>
@@ -278,8 +278,8 @@ function MuscleDonut({ data, view }: { data: MuscleEntry[]; view: 'percent' | 't
           const isHov = s.group === hovered, dim = hovered && !isHov
           return (
             <div key={s.group} onMouseEnter={() => setHovered(s.group)} onMouseLeave={() => setHovered(null)}
-              style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px', padding: '6px 10px 6px 14px', background: isHov ? 'rgba(255,255,255,0.07)' : 'rgba(255,255,255,0.025)', border: `1px solid ${isHov ? 'rgba(255,255,255,0.14)' : 'rgba(255,255,255,0.06)'}`, borderRadius: '9px', cursor: 'pointer', opacity: dim ? 0.3 : 1, transition: 'all 0.2s' }}>
-              <span style={{ position: 'absolute', left: 0, top: '6px', bottom: '6px', width: '3px', borderRadius: '4px', background: s.color, boxShadow: isHov ? `0 0 10px ${s.color}` : 'none' }} />
+              style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px', padding: '6px 10px 6px 14px', background: isHov ? 'rgba(255,255,255,0.07)' : 'rgba(255,255,255,0.025)', border: `1px solid ${isHov ? 'rgba(255,255,255,0.14)' : 'rgba(255,255,255,0.06)'}`, borderRadius: 'var(--t-r-sm)', cursor: 'pointer', opacity: dim ? 0.3 : 1, transition: 'all 0.2s' }}>
+              <span style={{ position: 'absolute', left: 0, top: '6px', bottom: '6px', width: '3px', borderRadius: 'var(--t-r-sm)', background: s.color, boxShadow: isHov ? `0 0 10px ${s.color}` : 'none' }} />
               <span style={{ fontSize: '0.62rem', fontWeight: 700, letterSpacing: '0.08em', color: 'rgba(255,255,255,0.85)', fontFamily: 'var(--fm)' }}>{s.group}</span>
               <span style={{ fontSize: '0.58rem', color: 'rgba(255,255,255,0.55)', fontFamily: 'var(--fm)', whiteSpace: 'nowrap' }}>
                 {view === 'percent' ? s.sets : `${(s.tonnage/1000).toFixed(1)}t`} · {(s.pct*100).toFixed(1)}%
@@ -299,7 +299,7 @@ function AvatarPicker({ current, onSelect, onClose }: {
   return (
     <div style={{ position: 'fixed', inset: 0, zIndex: 3000, background: 'rgba(0,0,0,0.82)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px', animation: 'fadeIn 0.15s' }}
       onClick={onClose}>
-      <div style={{ background: '#111111', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '20px', padding: '28px', maxWidth: '480px', width: '100%', boxShadow: '0 32px 80px rgba(0,0,0,0.8)', animation: 'slideUp 0.25s cubic-bezier(0.16,1,0.3,1)' }}
+      <div style={{ background: '#111111', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 'var(--t-r)', padding: '28px', maxWidth: '480px', width: '100%', boxShadow: '0 32px 80px rgba(0,0,0,0.8)', animation: 'slideUp 0.25s cubic-bezier(0.16,1,0.3,1)' }}
         onClick={e => e.stopPropagation()}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
           <div style={{ fontSize: '0.6rem', letterSpacing: '0.35em', color: 'rgba(255,255,255,0.55)', fontFamily: 'var(--fm)', fontWeight: 700 }}>ODABERI AVATAR</div>
@@ -313,7 +313,7 @@ function AvatarPicker({ current, onSelect, onClose }: {
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '10px' }}>
           {AVATARS.map(av => (
             <button key={av.id} onClick={() => { onSelect(av.id); onClose() }}
-              style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px', padding: '16px 8px', background: current === av.id ? 'rgba(255,255,255,0.1)' : 'rgba(255,255,255,0.02)', border: `1px solid ${current === av.id ? 'rgba(255,255,255,0.25)' : 'rgba(255,255,255,0.07)'}`, borderRadius: '12px', cursor: 'pointer', transition: 'all 0.15s', color: current === av.id ? '#fff' : 'rgba(255,255,255,0.5)' }}
+              style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px', padding: '16px 8px', background: current === av.id ? 'rgba(255,255,255,0.1)' : 'rgba(255,255,255,0.02)', border: `1px solid ${current === av.id ? 'rgba(255,255,255,0.25)' : 'rgba(255,255,255,0.07)'}`, borderRadius: 'var(--t-r)', cursor: 'pointer', transition: 'all 0.15s', color: current === av.id ? '#fff' : 'rgba(255,255,255,0.5)' }}
               onMouseEnter={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.06)'; e.currentTarget.style.color = '#fff' }}
               onMouseLeave={e => { e.currentTarget.style.background = current === av.id ? 'rgba(255,255,255,0.1)' : 'rgba(255,255,255,0.02)'; e.currentTarget.style.color = current === av.id ? '#fff' : 'rgba(255,255,255,0.5)' }}>
               <AvatarSvg iconId={av.id} size={36} />
@@ -529,7 +529,7 @@ export default function ProfilePage() {
       <div style={{ position: 'fixed', inset: 0, zIndex: 0, pointerEvents: 'none', backgroundImage: 'linear-gradient(rgba(255,255,255,0.022) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.022) 1px, transparent 1px)', backgroundSize: '72px 72px', maskImage: 'radial-gradient(ellipse at 50% 0%, black 0%, transparent 70%)' }} />
       <div style={{ position: 'fixed', top: '-25vh', left: '-15vw', width: '80vw', height: '80vh', zIndex: 0, pointerEvents: 'none', background: 'radial-gradient(ellipse at 40% 40%, rgba(255,255,255,0.03) 0%, transparent 70%)', filter: 'blur(70px)' }} />
       <div style={{ position: 'fixed', bottom: '-20vh', right: '-10vw', width: '65vw', height: '65vh', zIndex: 0, pointerEvents: 'none', background: 'radial-gradient(ellipse at 60% 60%, rgba(16,185,129,0.09) 0%, rgba(5,150,105,0.04) 45%, transparent 70%)', filter: 'blur(80px)' }} />
-      <div style={{ position: 'fixed', top: '56px', left: 0, right: 0, height: '1px', zIndex: 0, pointerEvents: 'none', background: 'linear-gradient(90deg, transparent 0%, rgba(239,53,53,0.35) 30%, rgba(239,53,53,0.45) 50%, rgba(239,53,53,0.35) 70%, transparent 100%)', boxShadow: '0 0 40px 8px rgba(239,53,53,0.08)' }} />
+      <div style={{ position: 'fixed', top: '56px', left: 0, right: 0, height: '1px', zIndex: 0, pointerEvents: 'none', background: 'linear-gradient(90deg, transparent 0%, rgb(var(--accent-rgb) / 0.35) 30%, rgb(var(--accent-rgb) / 0.45) 50%, rgb(var(--accent-rgb) / 0.35) 70%, transparent 100%)', boxShadow: '0 0 40px 8px rgb(var(--accent-rgb) / 0.08)' }} />
       <div style={{ position: 'fixed', inset: 0, zIndex: 0, pointerEvents: 'none', background: 'radial-gradient(ellipse at 50% 50%, transparent 40%, rgba(0,0,0,0.6) 100%)' }} />
 
       <AppNav
@@ -558,7 +558,7 @@ export default function ProfilePage() {
                   onMouseLeave={e => { e.currentTarget.style.borderColor = 'rgba(255,255,255,0.15)'; e.currentTarget.style.transform = 'none' }}>
                   <AvatarSvg iconId={currentAvatar} size={46} color="rgba(255,255,255,0.92)" />
                 </button>
-                <div style={{ position: 'absolute', bottom: '-2px', right: '-2px', width: '26px', height: '26px', borderRadius: '50%', background: '#ef3535', border: '2px solid rgba(255,255,255,0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', boxShadow: '0 2px 12px rgba(239,53,53,0.5)' }}
+                <div style={{ position: 'absolute', bottom: '-2px', right: '-2px', width: '26px', height: '26px', borderRadius: '50%', background: 'var(--accent)', border: '2px solid rgba(255,255,255,0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', boxShadow: '0 2px 12px rgb(var(--accent-rgb) / 0.5)' }}
                   onClick={() => setShowAvatarPicker(true)}>
                   <Pencil size={11} color="#fff" />
                 </div>
@@ -585,7 +585,7 @@ export default function ProfilePage() {
               <div className="prof-orm-tiles" style={{ display: 'flex', gap: '8px' }}>
                 {TILES.map((t, i) => (
                   <div key={t.label}
-                    style={{ background: t.val ? `linear-gradient(160deg, ${t.color}12 0%, rgba(255,255,255,0.02) 100%)` : 'rgba(255,255,255,0.03)', border: `1px solid ${t.val ? t.color + '28' : 'rgba(255,255,255,0.07)'}`, borderBottom: `2px solid ${t.val ? t.color + '55' : 'rgba(255,255,255,0.06)'}`, borderRadius: '14px', padding: 'clamp(10px,2vw,16px) clamp(14px,2.5vw,22px)', textAlign: 'center', minWidth: 'clamp(60px,8vw,90px)', boxShadow: '0 4px 20px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.06)', transition: 'transform 0.25s', cursor: 'default' }}
+                    style={{ background: t.val ? `linear-gradient(160deg, ${t.color}12 0%, rgba(255,255,255,0.02) 100%)` : 'rgba(255,255,255,0.03)', border: `1px solid ${t.val ? t.color + '28' : 'rgba(255,255,255,0.07)'}`, borderBottom: `2px solid ${t.val ? t.color + '55' : 'rgba(255,255,255,0.06)'}`, borderRadius: 'var(--t-r)', padding: 'clamp(10px,2vw,16px) clamp(14px,2.5vw,22px)', textAlign: 'center', minWidth: 'clamp(60px,8vw,90px)', boxShadow: '0 4px 20px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.06)', transition: 'transform 0.25s', cursor: 'default' }}
                     onMouseEnter={e => e.currentTarget.style.transform = 'translateY(-2px)'}
                     onMouseLeave={e => e.currentTarget.style.transform = 'none'}>
                     <div style={{ fontFamily: 'var(--fd)', fontSize: 'clamp(1.3rem,3vw,1.9rem)', fontWeight: 800, lineHeight: 1, color: t.val ? t.color : 'rgba(255,255,255,0.15)' }}>
@@ -596,7 +596,7 @@ export default function ProfilePage() {
                 ))}
               </div>
               <button onClick={() => setEditingORM(v => !v)}
-                style={{ width: '40px', height: '40px', borderRadius: '50%', background: editingORM ? 'rgba(239,53,53,0.15)' : 'rgba(255,255,255,0.04)', border: `1px solid ${editingORM ? 'rgba(239,53,53,0.4)' : 'rgba(255,255,255,0.1)'}`, color: editingORM ? '#ef3535' : 'rgba(255,255,255,0.4)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'all 0.2s', flexShrink: 0 }}
+                style={{ width: '40px', height: '40px', borderRadius: '50%', background: editingORM ? 'rgb(var(--accent-rgb) / 0.15)' : 'rgba(255,255,255,0.04)', border: `1px solid ${editingORM ? 'rgb(var(--accent-rgb) / 0.4)' : 'rgba(255,255,255,0.1)'}`, color: editingORM ? 'var(--accent)' : 'rgba(255,255,255,0.4)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'all 0.2s', flexShrink: 0 }}
                 onMouseEnter={e => { if (!editingORM) { e.currentTarget.style.background = 'rgba(255,255,255,0.08)'; e.currentTarget.style.color = '#fff' } }}
                 onMouseLeave={e => { if (!editingORM) { e.currentTarget.style.background = 'rgba(255,255,255,0.04)'; e.currentTarget.style.color = 'rgba(255,255,255,0.4)' } }}>
                 <Pencil size={14} />
@@ -617,14 +617,14 @@ export default function ProfilePage() {
                     <div style={{ fontSize: '0.5rem', color: f.color, letterSpacing: '0.2em', marginBottom: '6px', fontFamily: 'var(--fm)', fontWeight: 700 }}>{f.label}</div>
                     <input type="number" step="0.5" value={(ormVals as any)[f.k]}
                       onChange={e => setOrmVals(o => ({ ...o, [f.k]: e.target.value }))}
-                      style={{ width: '100%', background: 'rgba(255,255,255,0.04)', border: `1px solid ${f.color}44`, color: '#e0e0e0', padding: '10px 12px', borderRadius: '10px', outline: 'none', fontSize: '1rem', fontFamily: 'var(--fd)', fontWeight: 700, boxSizing: 'border-box' }}
+                      style={{ width: '100%', background: 'rgba(255,255,255,0.04)', border: `1px solid ${f.color}44`, color: '#e0e0e0', padding: '10px 12px', borderRadius: 'var(--t-r-sm)', outline: 'none', fontSize: '1rem', fontFamily: 'var(--fd)', fontWeight: 700, boxSizing: 'border-box' }}
                       onFocus={e => e.target.style.borderColor = f.color}
                       onBlur={e => e.target.style.borderColor = `${f.color}44`} />
                   </div>
                 ))}
                 <div>
                   <div style={{ fontSize: '0.5rem', color: 'rgba(255,255,255,0.55)', letterSpacing: '0.2em', marginBottom: '6px', fontFamily: 'var(--fm)', fontWeight: 700 }}>SPOL</div>
-                  <div style={{ display: 'flex', borderRadius: '10px', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.1)', padding: '3px', gap: '3px' }}>
+                  <div style={{ display: 'flex', borderRadius: 'var(--t-r-sm)', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.1)', padding: '3px', gap: '3px' }}>
                     {(['male', 'female'] as const).map(s => (
                       <button key={s} onClick={() => setOrmVals(o => ({ ...o, sex: s }))}
                         style={{ flex: 1, padding: '7px', borderRadius: '7px', background: ormVals.sex === s ? '#fff' : 'transparent', color: ormVals.sex === s ? '#000' : 'rgba(255,255,255,0.4)', border: 'none', cursor: 'pointer', fontSize: '0.62rem', fontFamily: 'var(--fm)', fontWeight: 600, transition: 'all 0.15s' }}>
@@ -637,20 +637,20 @@ export default function ProfilePage() {
                   <div style={{ fontSize: '0.5rem', color: 'rgba(255,255,255,0.55)', letterSpacing: '0.2em', marginBottom: '6px', fontFamily: 'var(--fm)', fontWeight: 700 }}>TJELESNA (kg)</div>
                   <input type="number" step="0.1" value={ormVals.body_weight}
                     onChange={e => setOrmVals(o => ({ ...o, body_weight: e.target.value }))}
-                    style={{ width: '100%', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.12)', color: '#e0e0e0', padding: '10px 12px', borderRadius: '10px', outline: 'none', fontSize: '1rem', fontFamily: 'var(--fd)', fontWeight: 700, boxSizing: 'border-box' }}
+                    style={{ width: '100%', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.12)', color: '#e0e0e0', padding: '10px 12px', borderRadius: 'var(--t-r-sm)', outline: 'none', fontSize: '1rem', fontFamily: 'var(--fd)', fontWeight: 700, boxSizing: 'border-box' }}
                     onFocus={e => e.target.style.borderColor = 'rgba(255,255,255,0.35)'}
                     onBlur={e => e.target.style.borderColor = 'rgba(255,255,255,0.12)'} />
                 </div>
               </div>
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '16px' }}>
                 <button onClick={() => setEditingORM(false)}
-                  style={{ padding: '9px 20px', borderRadius: '20px', background: 'transparent', border: '1px solid rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.55)', cursor: 'pointer', fontSize: '0.72rem', fontFamily: 'var(--fm)', display: 'flex', alignItems: 'center', gap: '6px', transition: 'all 0.2s' }}
+                  style={{ padding: '9px 20px', borderRadius: 'var(--t-r)', background: 'transparent', border: '1px solid rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.55)', cursor: 'pointer', fontSize: '0.72rem', fontFamily: 'var(--fm)', display: 'flex', alignItems: 'center', gap: '6px', transition: 'all 0.2s' }}
                   onMouseEnter={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.06)'; e.currentTarget.style.color = '#fff' }}
                   onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = 'rgba(255,255,255,0.45)' }}>
                   <X size={13} /> Odustani
                 </button>
                 <button onClick={saveORMs}
-                  style={{ padding: '9px 24px', borderRadius: '20px', background: '#fff', border: 'none', color: '#000', cursor: 'pointer', fontSize: '0.72rem', fontWeight: 700, fontFamily: 'var(--fm)', display: 'flex', alignItems: 'center', gap: '6px', boxShadow: '0 0 24px rgba(255,255,255,0.15)', transition: 'all 0.2s' }}
+                  style={{ padding: '9px 24px', borderRadius: 'var(--t-r)', background: '#fff', border: 'none', color: '#000', cursor: 'pointer', fontSize: '0.72rem', fontWeight: 700, fontFamily: 'var(--fm)', display: 'flex', alignItems: 'center', gap: '6px', boxShadow: '0 0 24px rgba(255,255,255,0.15)', transition: 'all 0.2s' }}
                   onMouseEnter={e => e.currentTarget.style.background = 'rgba(255,255,255,0.88)'}
                   onMouseLeave={e => e.currentTarget.style.background = '#fff'}>
                   <Check size={13} /> Spremi
@@ -661,10 +661,10 @@ export default function ProfilePage() {
         </div>
 
         {/* ── PILL TABS ── */}
-        <div style={{ display: 'flex', gap: '3px', marginBottom: '24px', padding: '4px', background: 'rgba(255,255,255,0.04)', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.08)', width: 'fit-content', maxWidth: '100%', overflowX: 'auto', animation: 'fadeUp 0.45s ease' }}>
+        <div style={{ display: 'flex', gap: '3px', marginBottom: '24px', padding: '4px', background: 'rgba(255,255,255,0.04)', borderRadius: 'var(--t-r)', border: '1px solid rgba(255,255,255,0.08)', width: 'fit-content', maxWidth: '100%', overflowX: 'auto', animation: 'fadeUp 0.45s ease' }}>
           {([['progress', 'NAPREDAK'], ['prs', 'OSOBNI REKORDI'], ['leaderboard', 'LEADERBOARD'], ['settings', 'POSTAVKE']] as [string, string][]).map(([tab, label]) => (
             <button key={tab} onClick={() => setActiveTab(tab as any)}
-              style={{ padding: '9px 22px', background: activeTab === tab ? '#fff' : 'transparent', border: 'none', borderRadius: '9px', cursor: 'pointer', fontSize: '0.65rem', fontFamily: 'var(--fm)', fontWeight: 700, letterSpacing: '0.12em', color: activeTab === tab ? '#000' : 'rgba(255,255,255,0.4)', transition: 'all 0.2s', whiteSpace: 'nowrap', boxShadow: activeTab === tab ? '0 2px 12px rgba(0,0,0,0.3)' : 'none' }}>
+              style={{ padding: '9px 22px', background: activeTab === tab ? '#fff' : 'transparent', border: 'none', borderRadius: 'var(--t-r-sm)', cursor: 'pointer', fontSize: '0.65rem', fontFamily: 'var(--fm)', fontWeight: 700, letterSpacing: '0.12em', color: activeTab === tab ? '#000' : 'rgba(255,255,255,0.4)', transition: 'all 0.2s', whiteSpace: 'nowrap', boxShadow: activeTab === tab ? '0 2px 12px rgba(0,0,0,0.3)' : 'none' }}>
               {label}
             </button>
           ))}
@@ -678,10 +678,10 @@ export default function ProfilePage() {
             <div style={{ ...glass, padding: '24px 28px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginBottom: '16px' }}>
                 <h3 style={{ fontFamily: 'var(--fd)', fontSize: '1.1rem', fontWeight: 700, margin: 0 }}>PR NAPREDAK</h3>
-                <div style={{ display: 'flex', gap: '4px', padding: '4px', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '20px' }}>
+                <div style={{ display: 'flex', gap: '4px', padding: '4px', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 'var(--t-r)' }}>
                   {([['squat','SQUAT','#6b8cff'],['bench','BENCH','#f59e0b'],['deadlift','DEADLIFT','#22c55e']] as const).map(([k, label, color]) => (
                     <button key={k} onClick={() => setProgressLift(k)}
-                      style={{ padding: '6px 16px', background: progressLift === k ? 'rgba(255,255,255,0.1)' : 'transparent', border: 'none', borderRadius: '16px', color: progressLift === k ? color : 'rgba(255,255,255,0.4)', cursor: 'pointer', fontSize: '0.62rem', fontWeight: 700, letterSpacing: '0.1em', fontFamily: 'var(--fm)', transition: 'all 0.2s', textShadow: progressLift === k ? `0 0 12px ${color}90` : 'none' }}>
+                      style={{ padding: '6px 16px', background: progressLift === k ? 'rgba(255,255,255,0.1)' : 'transparent', border: 'none', borderRadius: 'var(--t-r)', color: progressLift === k ? color : 'rgba(255,255,255,0.4)', cursor: 'pointer', fontSize: '0.62rem', fontWeight: 700, letterSpacing: '0.1em', fontFamily: 'var(--fm)', transition: 'all 0.2s', textShadow: progressLift === k ? `0 0 12px ${color}90` : 'none' }}>
                       {label}
                     </button>
                   ))}
@@ -693,7 +693,7 @@ export default function ProfilePage() {
                   const active = progressReps === r
                   return (
                     <button key={r} onClick={() => setProgressReps(r)} disabled={!hasData}
-                      style={{ padding: '5px 11px', background: active ? '#fff' : hasData ? 'rgba(255,255,255,0.06)' : 'transparent', border: `1px solid ${active ? '#fff' : hasData ? 'rgba(255,255,255,0.15)' : 'rgba(255,255,255,0.06)'}`, color: active ? '#000' : hasData ? 'rgba(255,255,255,0.8)' : 'rgba(255,255,255,0.2)', borderRadius: '8px', cursor: hasData ? 'pointer' : 'default', fontSize: '0.65rem', fontFamily: 'var(--fm)', fontWeight: 700, transition: 'all 0.15s', position: 'relative' }}>
+                      style={{ padding: '5px 11px', background: active ? '#fff' : hasData ? 'rgba(255,255,255,0.06)' : 'transparent', border: `1px solid ${active ? '#fff' : hasData ? 'rgba(255,255,255,0.15)' : 'rgba(255,255,255,0.06)'}`, color: active ? '#000' : hasData ? 'rgba(255,255,255,0.8)' : 'rgba(255,255,255,0.2)', borderRadius: 'var(--t-r-sm)', cursor: hasData ? 'pointer' : 'default', fontSize: '0.65rem', fontFamily: 'var(--fm)', fontWeight: 700, transition: 'all 0.15s', position: 'relative' }}>
                       {r}RM
                       {hasData && !active && <span style={{ position: 'absolute', top: '-4px', right: '-3px', width: '6px', height: '6px', borderRadius: '50%', background: liftColor[progressLift] }} />}
                     </button>
@@ -720,10 +720,10 @@ export default function ProfilePage() {
                   </div>
                   <h3 style={{ fontFamily: 'var(--fd)', fontSize: '1.1rem', fontWeight: 700, margin: 0 }}>RASPODJELA MIŠIĆNIH SKUPINA</h3>
                 </div>
-                <div style={{ display: 'flex', gap: '3px', padding: '4px', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '20px' }}>
+                <div style={{ display: 'flex', gap: '3px', padding: '4px', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 'var(--t-r)' }}>
                   {(['percent', 'tonnage'] as const).map(v => (
                     <button key={v} onClick={() => setMuscleView(v)}
-                      style={{ padding: '7px 18px', background: muscleView === v ? '#fff' : 'transparent', border: 'none', borderRadius: '16px', color: muscleView === v ? '#000' : 'rgba(255,255,255,0.4)', cursor: 'pointer', fontSize: '0.62rem', fontWeight: 700, letterSpacing: '0.1em', fontFamily: 'var(--fm)', transition: 'all 0.2s' }}>
+                      style={{ padding: '7px 18px', background: muscleView === v ? '#fff' : 'transparent', border: 'none', borderRadius: 'var(--t-r)', color: muscleView === v ? '#000' : 'rgba(255,255,255,0.4)', cursor: 'pointer', fontSize: '0.62rem', fontWeight: 700, letterSpacing: '0.1em', fontFamily: 'var(--fm)', transition: 'all 0.2s' }}>
                       {v === 'percent' ? '% SERIJA' : 'TONAŽA'}
                     </button>
                   ))}
@@ -780,10 +780,10 @@ export default function ProfilePage() {
 
             {/* Selectors row */}
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
-              <div style={{ display: 'flex', gap: '4px', padding: '4px', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '20px' }}>
+              <div style={{ display: 'flex', gap: '4px', padding: '4px', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 'var(--t-r)' }}>
                 {([['squat','SQUAT','#6b8cff'],['bench','BENCH','#f59e0b'],['deadlift','DEADLIFT','#22c55e']] as const).map(([k, label, color]) => (
                   <button key={k} onClick={() => setPrLift(k)}
-                    style={{ padding: '7px 18px', background: prLift === k ? 'rgba(255,255,255,0.1)' : 'transparent', border: 'none', borderRadius: '16px', color: prLift === k ? color : 'rgba(255,255,255,0.4)', cursor: 'pointer', fontSize: '0.65rem', fontWeight: 700, letterSpacing: '0.1em', fontFamily: 'var(--fm)', transition: 'all 0.2s', textShadow: prLift === k ? `0 0 12px ${color}90` : 'none' }}>
+                    style={{ padding: '7px 18px', background: prLift === k ? 'rgba(255,255,255,0.1)' : 'transparent', border: 'none', borderRadius: 'var(--t-r)', color: prLift === k ? color : 'rgba(255,255,255,0.4)', cursor: 'pointer', fontSize: '0.65rem', fontWeight: 700, letterSpacing: '0.1em', fontFamily: 'var(--fm)', transition: 'all 0.2s', textShadow: prLift === k ? `0 0 12px ${color}90` : 'none' }}>
                     {label}
                   </button>
                 ))}
@@ -794,7 +794,7 @@ export default function ProfilePage() {
                   const active = prReps === r
                   return (
                     <button key={r} onClick={() => setPrReps(r)}
-                      style={{ padding: '6px 12px', background: active ? '#fff' : 'rgba(255,255,255,0.05)', border: `1px solid ${active ? '#fff' : 'rgba(255,255,255,0.1)'}`, color: active ? '#000' : 'rgba(255,255,255,0.6)', borderRadius: '8px', cursor: 'pointer', fontSize: '0.65rem', fontFamily: 'var(--fm)', fontWeight: 700, transition: 'all 0.15s', position: 'relative' }}>
+                      style={{ padding: '6px 12px', background: active ? '#fff' : 'rgba(255,255,255,0.05)', border: `1px solid ${active ? '#fff' : 'rgba(255,255,255,0.1)'}`, color: active ? '#000' : 'rgba(255,255,255,0.6)', borderRadius: 'var(--t-r-sm)', cursor: 'pointer', fontSize: '0.65rem', fontFamily: 'var(--fm)', fontWeight: 700, transition: 'all 0.15s', position: 'relative' }}>
                       {r}RM
                       {best && !active && <span style={{ position: 'absolute', top: '-4px', right: '-3px', width: '6px', height: '6px', borderRadius: '50%', background: liftColor[prLift] }} />}
                     </button>
@@ -844,7 +844,7 @@ export default function ProfilePage() {
                     {p.notes && <span style={{ marginLeft: '10px', fontSize: '0.68rem', color: 'rgba(255,255,255,0.55)' }}>{p.notes}</span>}
                   </div>
                   <div style={{ fontSize: '0.6rem', color: 'rgba(255,255,255,0.55)' }}>{new Date(p.date).toLocaleDateString('hr-HR')}</div>
-                  <div style={{ fontSize: '0.52rem', color: 'rgba(255,255,255,0.55)', padding: '2px 8px', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '5px' }}>{p.source}</div>
+                  <div style={{ fontSize: '0.52rem', color: 'rgba(255,255,255,0.55)', padding: '2px 8px', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 'var(--t-r-sm)' }}>{p.source}</div>
                   <button onClick={() => deletePrLog(p.id)} style={{ background: 'transparent', border: 'none', cursor: 'pointer', color: 'rgba(255,255,255,0.55)', padding: '2px', transition: 'color 0.15s', display: 'flex', alignItems: 'center' }}
                     onMouseEnter={e => e.currentTarget.style.color = '#ef4444'}
                     onMouseLeave={e => e.currentTarget.style.color = 'rgba(255,255,255,0.2)'}>
@@ -896,7 +896,7 @@ export default function ProfilePage() {
                   const medal = i === 0 ? '#facc15' : i === 1 ? '#d1d5db' : i === 2 ? '#cd7f32' : null
                   const pctColor = e.compPct >= 90 ? '#22c55e' : e.compPct >= 70 ? '#f59e0b' : e.compPct >= 50 ? '#6b8cff' : 'rgba(255,255,255,0.3)'
                   return (
-                    <div key={e.id} style={{ display: 'flex', alignItems: 'center', gap: '14px', padding: '14px 20px', background: isMe ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.025)', border: `1px solid ${isMe ? 'rgba(255,255,255,0.18)' : 'rgba(255,255,255,0.07)'}`, borderRadius: '14px', transition: 'all 0.15s', boxShadow: isMe ? '0 0 24px rgba(255,255,255,0.05)' : 'none', animation: `fadeUp 0.3s ease ${i * 0.04}s both` }}>
+                    <div key={e.id} style={{ display: 'flex', alignItems: 'center', gap: '14px', padding: '14px 20px', background: isMe ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.025)', border: `1px solid ${isMe ? 'rgba(255,255,255,0.18)' : 'rgba(255,255,255,0.07)'}`, borderRadius: 'var(--t-r)', transition: 'all 0.15s', boxShadow: isMe ? '0 0 24px rgba(255,255,255,0.05)' : 'none', animation: `fadeUp 0.3s ease ${i * 0.04}s both` }}>
                       <div style={{ width: '32px', textAlign: 'center', flexShrink: 0 }}>
                         {medal
                           ? <div style={{ fontFamily: 'var(--fd)', fontSize: '1.2rem', fontWeight: 800, color: medal, textShadow: `0 0 12px ${medal}60` }}>{i + 1}</div>
@@ -909,7 +909,7 @@ export default function ProfilePage() {
                       <div style={{ flex: 1, minWidth: 0 }}>
                         <div style={{ fontSize: '0.88rem', fontWeight: 600, color: isMe ? '#fff' : '#e0e0e0', display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
                           {e.full_name}
-                          {isMe && <span style={{ fontSize: '0.48rem', letterSpacing: '0.18em', color: '#ef3535', border: '1px solid rgba(239,53,53,0.35)', padding: '2px 7px', borderRadius: '5px' }}>TI</span>}
+                          {isMe && <span style={{ fontSize: '0.48rem', letterSpacing: '0.18em', color: 'var(--accent)', border: '1px solid rgb(var(--accent-rgb) / 0.35)', padding: '2px 7px', borderRadius: 'var(--t-r-sm)' }}>TI</span>}
                         </div>
                         <div style={{ height: '5px', background: 'rgba(255,255,255,0.06)', borderRadius: '3px', overflow: 'hidden' }}>
                           <div style={{ height: '100%', width: `${e.compPct}%`, background: pctColor, borderRadius: '3px', transition: 'width 0.8s cubic-bezier(0.16,1,0.3,1)', boxShadow: `0 0 8px ${pctColor}60` }} />
@@ -930,7 +930,7 @@ export default function ProfilePage() {
                 })}
               </div>
             )}
-            <div style={{ marginTop: '16px', padding: '12px 16px', background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.05)', borderRadius: '10px', fontSize: '0.6rem', color: 'rgba(255,255,255,0.55)', lineHeight: 1.7 }}>
+            <div style={{ marginTop: '16px', padding: '12px 16px', background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.05)', borderRadius: 'var(--t-r-sm)', fontSize: '0.6rem', color: 'rgba(255,255,255,0.55)', lineHeight: 1.7 }}>
               Rangirano po postotku završenih treninga. U slučaju jednakog postotka, više apsolutnih treninga dolazi više.
             </div>
           </div>
@@ -991,7 +991,7 @@ function AddPrForm({ prLift, prReps, onAdd }: {
   }
 
   return (
-    <div style={{ background: 'rgba(255,255,255,0.025)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '16px', padding: '20px 24px' }}>
+    <div style={{ background: 'rgba(255,255,255,0.025)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 'var(--t-r)', padding: '20px 24px' }}>
       <div style={{ fontSize: '0.52rem', letterSpacing: '0.3em', color: 'rgba(255,255,255,0.55)', fontWeight: 700, marginBottom: '14px' }}>
         DODAJ PR · {liftLabel} · {prReps}RM
       </div>
@@ -1000,16 +1000,16 @@ function AddPrForm({ prLift, prReps, onAdd }: {
           onChange={e => setWeight(e.target.value)}
           onKeyDown={e => e.key === 'Enter' && submit()}
           placeholder="Težina (kg)"
-          style={{ flex: 2, minWidth: '120px', background: 'rgba(255,255,255,0.04)', border: `1px solid rgba(255,255,255,0.1)`, color: '#e0e0e0', padding: '12px 16px', borderRadius: '12px', outline: 'none', fontSize: '0.95rem', fontFamily: 'var(--fm)', boxSizing: 'border-box', transition: 'border-color 0.15s' }}
+          style={{ flex: 2, minWidth: '120px', background: 'rgba(255,255,255,0.04)', border: `1px solid rgba(255,255,255,0.1)`, color: '#e0e0e0', padding: '12px 16px', borderRadius: 'var(--t-r)', outline: 'none', fontSize: '0.95rem', fontFamily: 'var(--fm)', boxSizing: 'border-box', transition: 'border-color 0.15s' }}
           onFocus={e => e.target.style.borderColor = color}
           onBlur={e => e.target.style.borderColor = 'rgba(255,255,255,0.1)'} />
         <input type="date" value={date}
           onChange={e => setDate(e.target.value)}
-          style={{ flex: 1, minWidth: '130px', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.1)', color: '#e0e0e0', padding: '12px 16px', borderRadius: '12px', outline: 'none', fontSize: '0.88rem', fontFamily: 'var(--fm)', boxSizing: 'border-box', transition: 'border-color 0.15s' }}
+          style={{ flex: 1, minWidth: '130px', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.1)', color: '#e0e0e0', padding: '12px 16px', borderRadius: 'var(--t-r)', outline: 'none', fontSize: '0.88rem', fontFamily: 'var(--fm)', boxSizing: 'border-box', transition: 'border-color 0.15s' }}
           onFocus={e => e.target.style.borderColor = 'rgba(255,255,255,0.3)'}
           onBlur={e => e.target.style.borderColor = 'rgba(255,255,255,0.1)'} />
         <button onClick={submit} disabled={saving || !weight}
-          style={{ padding: '12px 24px', background: weight ? '#fff' : 'rgba(255,255,255,0.08)', border: 'none', color: weight ? '#000' : 'rgba(255,255,255,0.3)', borderRadius: '12px', cursor: weight ? 'pointer' : 'not-allowed', fontSize: '0.68rem', fontWeight: 800, letterSpacing: '0.18em', fontFamily: 'var(--fm)', transition: 'all 0.2s', display: 'flex', alignItems: 'center', gap: '6px', whiteSpace: 'nowrap' }}>
+          style={{ padding: '12px 24px', background: weight ? '#fff' : 'rgba(255,255,255,0.08)', border: 'none', color: weight ? '#000' : 'rgba(255,255,255,0.3)', borderRadius: 'var(--t-r)', cursor: weight ? 'pointer' : 'not-allowed', fontSize: '0.68rem', fontWeight: 800, letterSpacing: '0.18em', fontFamily: 'var(--fm)', transition: 'all 0.2s', display: 'flex', alignItems: 'center', gap: '6px', whiteSpace: 'nowrap' }}>
           {saving ? <Loader2 size={12} style={{ animation: 'spin 1s linear infinite' }} /> : <Plus size={12} />}
           LOGIRAJ {prReps}RM
         </button>

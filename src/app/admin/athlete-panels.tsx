@@ -505,8 +505,8 @@ export function AthleteOverview({ athlete, onGoTraining, fixedTab }: {
                       return (
                         <button key={ci} onClick={() => setSelectedDay(isSelected ? null : dateStr)}
                           style={{
-                            background: isSelected ? 'rgba(239,53,53,0.15)' : dayPhases.length > 0 ? `${dayPhases[0].color}18` : 'transparent',
-                            border: isSelected ? '1px solid rgba(239,53,53,0.5)' : isToday ? '1px solid rgba(255,255,255,0.2)' : dayPhases.length > 0 ? `1px solid ${dayPhases[0].color}40` : '1px solid transparent',
+                            background: isSelected ? 'rgb(var(--accent-rgb) / 0.15)' : dayPhases.length > 0 ? `${dayPhases[0].color}18` : 'transparent',
+                            border: isSelected ? '1px solid rgb(var(--accent-rgb) / 0.5)' : isToday ? '1px solid rgba(255,255,255,0.2)' : dayPhases.length > 0 ? `1px solid ${dayPhases[0].color}40` : '1px solid transparent',
                             borderRadius: 'var(--t-r-sm)', cursor: 'pointer', padding: '4px 2px',
                             display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2px',
                             transition: 'all 0.15s', position: 'relative' as const,
@@ -1728,7 +1728,7 @@ export function AthletePanel({
               <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', maxHeight: '200px', overflowY: 'auto' }}>
                 {allAthletes.filter(a => a.id !== athlete.id).map(a => (
                   <button key={a.id} onClick={() => setDuplicateTarget(a.id)}
-                    style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '10px 14px', background: duplicateTarget === a.id ? 'rgba(239,53,53,0.08)' : 'transparent', border: `1px solid ${duplicateTarget === a.id ? 'rgba(239,53,53,0.35)' : 'rgba(255,255,255,0.06)'}`, borderRadius: 'var(--t-r-sm)', cursor: 'pointer', textAlign: 'left', transition: 'all 0.15s' }}>
+                    style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '10px 14px', background: duplicateTarget === a.id ? 'rgb(var(--accent-rgb) / 0.08)' : 'transparent', border: `1px solid ${duplicateTarget === a.id ? 'rgb(var(--accent-rgb) / 0.35)' : 'rgba(255,255,255,0.06)'}`, borderRadius: 'var(--t-r-sm)', cursor: 'pointer', textAlign: 'left', transition: 'all 0.15s' }}>
                     <div style={{ width: '30px', height: '30px', borderRadius: '50%', background: 'rgba(255,255,255,0.07)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.65rem', fontWeight: 800, color: '#fff', flexShrink: 0 }}>
                       {a.full_name?.split(' ').map((n: string) => n[0]).join('').slice(0,2).toUpperCase()}
                     </div>

@@ -13,31 +13,36 @@ Ovdje su pravila koja vrijede uvijek.
   - **javne stranice** (`/`, `/team`, `/records`…): oštri rubovi, Inter + Oswald;
   - **paneli**: admin/trener (`.lwl-admin-os`, `src/app/admin/admin-os.css`) i lifterov trening panel
     (`/training`, omotan u `.lwl-panel`, tokeni `--t-*` iz `src/app/globals.css`).
+- Paneli imaju **izgled javnih stranica** (iste plohe, rubovi, fontovi i naglasak), ali svoj CSS i svoje tokene.
 - U panelima koristi **tokene, ne hex vrijednosti**. Nove boje, radiusi i fontovi idu u tokene, ne u komponentu.
 
 ### Brand tokeni
 
 | Što | Token | Vrijednost |
 |---|---|---|
-| Pozadina i plohe | `--t-bg`, `--t-s1` … `--t-hi` (admin: `--bg`, `--surface-*`) | `#0a0a0a` → `#2a2a2a` |
-| Rubovi | `--t-border`, `--t-border-hi` | `#232323`, `#3a3a3a` |
-| Akcent | `--accent` (meet card `--acc`) | `#ef3535`, štedljivo: signal, glavna akcija, ključni broj |
-| Naslovi, veliki brojevi | `--fd`, `--font-display` | Oswald |
-| Tekst i podaci u panelima | `--fb`, `--font-body`, `--fm` (u adminu i `.lwl-panel`) | Archivo, brojke tablične |
-| Male oznake velikim slovima (eyebrow, KPI oznaka, oznaka polja) | `--font-mono` | JetBrains Mono |
-| Radius: kartice, sekcije, modali | `--t-r` (admin `--radius-md/lg/xl`) | 6px |
-| Radius: polja, gumbi, chipovi | `--t-r-sm` (admin `--radius-xs/sm`) | 4px |
+| Pozadina i plohe | `--t-bg`, `--t-s1` … `--t-hi` (admin: `--bg`, `--surface-*`) | `#0a0a0a`, `#161616` → `#303030` (= `--s-card*`) |
+| Rubovi | `--t-border`, `--t-border-hi` | `#2e2e2e`, `#464646` |
+| Akcent | `--accent`, `--accent-rgb` (meet card `--acc`) | `#9b5cff` (= `--s-accent`), štedljivo: signal, glavna akcija, ključni broj. Prozirno: `rgb(var(--accent-rgb) / 0.12)` |
+| Brisanje, greška | `--danger` | `#ef4444`, nikad `--accent` |
+| Naslovi, veliki brojevi | `--fd`, `--font-display` | Oswald, naslovi velikim slovima |
+| Tekst i podaci u panelima | `--fb`, `--font-body`, `--fm` (u adminu i `.lwl-panel`) | Inter, brojke tablične |
+| Male oznake velikim slovima (eyebrow, KPI oznaka, oznaka polja) | `--font-mono` (ime je ostalo) | Inter 800, razmak ~0.24em |
+| Radius: kartice, sekcije, modali | `--t-r` (admin `--radius-md/lg/xl`) | 0 |
+| Radius: polja, gumbi, chipovi | `--t-r-sm` (admin `--radius-xs/sm`) | 0 |
 
-- **Ništa u panelima nema veći radius od `--t-r`.** Iznimke su samo krugovi (`50%`) i pilule (`999px`).
+- **Oštri rubovi kao na javnim stranicama:** radius uvijek kroz `--t-r` / `--t-r-sm`, nikad broj u komponenti.
+  Iznimke su samo krugovi (`50%`: avatari, točke) i prekidači.
+- Gumbi kao `.s-btn`: glavna akcija bijela i puni se naglaskom odozdo, sporedna obrubljena i puni se bijelom
+  (admin `.btn-a`, `.btn-a.primary` / `.accent`). Oznaka sekcije ima crticu u boji naglaska (kao `.s-eyebrow`).
 - **Dubina u adminu** (tokeni u `admin-os.css`, tamna i svijetla tema): kartica = `.os-panel` ili
   `background: var(--card-bg); box-shadow: var(--card-shadow)` (hover `--card-shadow-hi`); udubljenje unutar
   kartice (kalendar, polja, statistike) = `.os-well` / `var(--well-bg)` + `var(--well-shadow)`.
   Dubinu nose svijetli gornji rub i razine svjetline, ne obojeni sjaj. Zrno postoji samo na pozadini ljuske
   (`.lwl-admin-os::before`) i gasi se u `html[data-perf]`. Ne dodaji nove inline kartice sa `surface-1` + `border`.
-- Monospace **samo** za male oznake velikim slovima i gumbe; tekst, vrijednosti i tablice idu u Archivo
+- Cijeli panel je u Interu; male oznake se razlikuju debljinom, velikim slovima i razmakom, ne fontom
   (`font-variant-numeric: tabular-nums` je već uključen na korijenu panela).
-- Bez ljubičasto-indigo gradijenata i bez novih fontova. Plava i ljubičasta postoje samo kao boje blokova
-  (`BLOCK_COLORS`), tj. kao podatkovne boje, ne kao ukras.
+- Bez ljubičasto-indigo gradijenata i bez novih fontova. Ljubičasta je naglasak (signal), a boje blokova
+  (`BLOCK_COLORS`) su podatkovne boje, ne ukras.
 - Dojam: **snažno, sportski, ozbiljno, powerlifting klub.** Mono eyebrow labele velikim slovima, veliki Oswald brojevi,
   tanke linije, crvena samo kao signal.
 

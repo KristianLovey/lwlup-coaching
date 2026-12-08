@@ -9,13 +9,13 @@
 /* ── gumbi u dijalozima ──
    Pod .ui-confirm namjerno: admin resetira gumbe s `.lwl-admin-os button` (0,1,1),
    pa bi sama klasa .ui-btn (0,1,0) izgubila pozadinu i rub. */
-.ui-confirm .ui-btn { height: 38px; padding: 0 16px; border-radius: var(--t-r-sm); border: 1px solid var(--t-border-hi); background: var(--t-s2); color: var(--text, #f5f4f1); font-family: var(--font-jb), ui-monospace, monospace; font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; cursor: pointer; transition: background 0.15s, border-color 0.15s; }
+.ui-confirm .ui-btn { height: 38px; padding: 0 16px; border-radius: var(--t-r-sm); border: 1px solid var(--t-border-hi); background: var(--t-s2); color: var(--text, #f5f4f1); font-family: var(--fb); font-size: 11px; font-weight: 800; letter-spacing: 0.2em; text-transform: uppercase; cursor: pointer; transition: background 0.15s, border-color 0.15s; }
 .ui-confirm .ui-btn:hover { background: var(--t-s3); }
 .ui-confirm .ui-btn:focus-visible { outline: 2px solid var(--text, #f5f4f1); outline-offset: 2px; }
 .ui-confirm .ui-btn-primary { background: var(--text, #f5f4f1); color: var(--t-bg, #0a0a0a); border-color: transparent; }
 .ui-confirm .ui-btn-primary:hover { background: var(--text, #f5f4f1); opacity: 0.9; }
-.ui-confirm .ui-btn-danger { background: var(--accent, #ef3535); color: #fff; border-color: transparent; }
-.ui-confirm .ui-btn-danger:hover { background: var(--accent, #ef3535); filter: brightness(1.1); }
+.ui-confirm .ui-btn-danger { background: var(--danger, #ef4444); color: #fff; border-color: transparent; }
+.ui-confirm .ui-btn-danger:hover { background: var(--danger, #ef4444); filter: brightness(1.1); }
 
 /* ── potvrda (Radix AlertDialog) ── */
 .ui-scrim { position: fixed; inset: 0; z-index: 4500; background: rgba(0, 0, 0, 0.72); animation: ui-fade 0.16s ease-out; }
@@ -34,8 +34,8 @@
   font-family: var(--fb);
 }
 [data-sonner-toaster] [data-sonner-toast].ui-toast { box-shadow: 0 16px 40px -12px rgba(0, 0, 0, 0.8); font-size: 0.86rem; }
-[data-sonner-toaster] [data-sonner-toast][data-type="error"] { border-left: 3px solid var(--accent, #ef3535); }
-[data-sonner-toaster] [data-sonner-toast][data-type="error"] [data-icon] { color: var(--accent, #ef3535); }
+[data-sonner-toaster] [data-sonner-toast][data-type="error"] { border-left: 3px solid var(--danger, #ef4444); }
+[data-sonner-toaster] [data-sonner-toast][data-type="error"] [data-icon] { color: var(--danger, #ef4444); }
 [data-sonner-toaster] [data-sonner-toast][data-type="success"] [data-icon] { color: #4ade80; }
 
 /* ── izbornici i popoveri (Radix) — bez portala, pa nasljeđuju tokene panela ── */

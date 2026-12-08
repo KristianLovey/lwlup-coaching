@@ -190,7 +190,7 @@ function _TrainingNavDeprecated({ athleteName, isAdmin, onLogout, avatarIcon }: 
                     <button className="nav-menu-item nav-menu-admin">
                       <Shield size={14} color="#ef4444"/>
                       <span>Admin panel</span>
-                      <span style={{ marginLeft: 'auto', fontSize: '0.5rem', background: 'rgba(239,68,68,0.12)', color: '#ef4444', padding: '2px 7px', letterSpacing: '0.1em', border: '1px solid rgba(239,68,68,0.28)', borderRadius: '4px' }}>ADMIN</span>
+                      <span style={{ marginLeft: 'auto', fontSize: '0.5rem', background: 'rgba(239,68,68,0.12)', color: '#ef4444', padding: '2px 7px', letterSpacing: '0.1em', border: '1px solid rgba(239,68,68,0.28)', borderRadius: 'var(--t-r-sm)' }}>ADMIN</span>
                     </button>
                   </Link>
                 )}
@@ -416,7 +416,7 @@ export function AppNav({ athleteName, isAdmin, role, onLogout, avatarIcon, userI
                   <Link href={role === 'trener' ? '/trainer' : '/admin'} className="appnav-item appnav-admin" style={{ textDecoration: 'none' }}>
                       <Shield size={14} color={role === 'trener' ? '#f59e0b' : '#ef4444'}/>
                       <span>{role === 'trener' ? 'Trener panel' : 'Admin panel'}</span>
-                      <span style={{ marginLeft: 'auto', fontSize: '0.5rem', background: role === 'trener' ? 'rgba(245,158,11,0.12)' : 'rgba(239,68,68,0.12)', color: role === 'trener' ? '#f59e0b' : '#ef4444', padding: '2px 7px', letterSpacing: '0.1em', border: `1px solid ${role === 'trener' ? 'rgba(245,158,11,0.25)' : 'rgba(239,68,68,0.28)'}`, borderRadius: '4px' }}>{role === 'trener' ? 'TRENER' : 'ADMIN'}</span>
+                      <span style={{ marginLeft: 'auto', fontSize: '0.5rem', background: role === 'trener' ? 'rgba(245,158,11,0.12)' : 'rgba(239,68,68,0.12)', color: role === 'trener' ? '#f59e0b' : '#ef4444', padding: '2px 7px', letterSpacing: '0.1em', border: `1px solid ${role === 'trener' ? 'rgba(245,158,11,0.25)' : 'rgba(239,68,68,0.28)'}`, borderRadius: 'var(--t-r-sm)' }}>{role === 'trener' ? 'TRENER' : 'ADMIN'}</span>
                   </Link>
                   </DropdownMenu.Item>
                 )}
@@ -642,13 +642,13 @@ export function CompetitionBanner({ userId }: { userId: string }) {
     <Popover.Root open={open} onOpenChange={setOpen}>
     <Popover.Anchor asChild>
     <div style={{ position: 'relative', height: '100%', animation: 'fadeUp 0.4s ease' }}>
-      <div className="comp-card" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', border: '1px solid var(--t-border)', borderLeft: '3px solid #ef3535', borderRadius: 'var(--t-r)', overflow: 'hidden', background: 'var(--t-s1)', padding: '10px 12px 10px 14px', flexWrap: 'wrap', position: 'relative', height: '100%', boxSizing: 'border-box' }}>
+      <div className="comp-card" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', border: '1px solid var(--t-border)', borderLeft: '3px solid var(--accent)', borderRadius: 'var(--t-r)', overflow: 'hidden', background: 'var(--t-s1)', padding: '10px 12px 10px 14px', flexWrap: 'wrap', position: 'relative', height: '100%', boxSizing: 'border-box' }}>
 
         {/* Lijevo: oznaka + ime + datum (otvara izbor natjecanja) */}
         <Popover.Trigger asChild>
         <button
           style={{ background: 'transparent', border: 'none', cursor: 'pointer', textAlign: 'left', display: 'flex', flexDirection: 'column', gap: '3px', flex: '1 1 150px', minWidth: 0, padding: 0, position: 'relative' }}>
-          <div style={{ fontSize: '0.44rem', letterSpacing: '0.32em', color: 'rgba(239,53,53,0.75)', fontFamily: 'var(--fm)', fontWeight: 700 }}>
+          <div style={{ fontSize: '0.44rem', letterSpacing: '0.32em', color: 'rgb(var(--accent-rgb) / 0.75)', fontFamily: 'var(--fm)', fontWeight: 700 }}>
             SLJEDEĆE NATJECANJE
           </div>
           {selected ? (
@@ -1567,7 +1567,7 @@ export function ExerciseRow({ we, isAdmin, userId, weekNumber, dayName, blockId,
             {rmButton}
             {/* Note/expand */}
             <button onClick={e => { e.stopPropagation(); setExpanded(!expanded) }}
-              style={{ background: hasNote ? 'rgba(245,158,11,0.12)' : 'var(--t-s3)', border: `1px solid ${hasNote ? 'rgba(245,158,11,0.3)' : 'var(--t-border)'}`, borderRadius: '4px', color: hasNote ? '#f59e0b' : '#555', fontSize: '0.52rem', fontWeight: 800, padding: '3px 7px', cursor: 'pointer', fontFamily: 'var(--fm)', flexShrink: 0, transition: 'all 0.15s' }}>
+              style={{ background: hasNote ? 'rgba(245,158,11,0.12)' : 'var(--t-s3)', border: `1px solid ${hasNote ? 'rgba(245,158,11,0.3)' : 'var(--t-border)'}`, borderRadius: 'var(--t-r-sm)', color: hasNote ? '#f59e0b' : '#555', fontSize: '0.52rem', fontWeight: 800, padding: '3px 7px', cursor: 'pointer', fontFamily: 'var(--fm)', flexShrink: 0, transition: 'all 0.15s' }}>
               {expanded ? '▲' : (hasNote ? '!' : '+')}
             </button>
             {/* Delete */}
@@ -1928,7 +1928,7 @@ export function WorkoutCard({ workout, exercises, isAdmin, userId, weekNumber, b
           style={{ background: workout.completed ? '#0a1c0e' : 'var(--t-s1)', borderBottom: open ? '1px solid var(--t-border)' : 'none', cursor: 'pointer', padding: '0' }}
           onClick={() => { const next = !open; setOpen(next); try { sessionStorage.setItem(ssKey, String(next)) } catch {} }}>
           {/* Top accent line / progress bar */}
-          <div style={{ height: '3px', position: 'relative', background: progressPct > 0 ? 'rgba(34,197,94,0.1)' : 'rgba(239,53,53,0.18)', overflow: 'hidden' }}>
+          <div style={{ height: '3px', position: 'relative', background: progressPct > 0 ? 'rgba(34,197,94,0.1)' : 'rgb(var(--accent-rgb) / 0.18)', overflow: 'hidden' }}>
             <div style={{ position: 'absolute', inset: '0 auto 0 0', width: `${progressPct}%`, background: progressPct >= 100 ? 'linear-gradient(90deg, #22c55e 0%, #16a34a 60%, #15803d 100%)' : '#22c55e', boxShadow: progressPct > 0 ? `0 0 ${progressPct >= 100 ? 14 : 6}px rgba(34,197,94,${progressPct >= 100 ? 0.4 : 0.3})` : 'none', transition: 'width 0.5s cubic-bezier(0.16,1,0.3,1)', borderRadius: '0 2px 2px 0' }} />
           </div>
 
@@ -2065,7 +2065,7 @@ export function WorkoutCard({ workout, exercises, isAdmin, userId, weekNumber, b
                 style={{
                   display: 'flex', alignItems: 'stretch',
                   opacity: dragState?.id === we.id ? 0.3 : 1,
-                  borderTop: dragState && dragState.overIdx === idx && dragState.id !== we.id ? '2px solid #ef3535' : undefined,
+                  borderTop: dragState && dragState.overIdx === idx && dragState.id !== we.id ? '2px solid var(--accent)' : undefined,
                   transition: 'opacity 0.15s',
                   userSelect: 'none',
                 }}
@@ -2082,17 +2082,17 @@ export function WorkoutCard({ workout, exercises, isAdmin, userId, weekNumber, b
                       borderLeft: '1px solid var(--t-border)',
                       cursor: dragState?.id === we.id ? 'grabbing' : 'grab',
                       touchAction: 'none',
-                      background: dragState?.id === we.id ? 'rgba(239,53,53,0.06)' : 'transparent',
+                      background: dragState?.id === we.id ? 'rgb(var(--accent-rgb) / 0.06)' : 'transparent',
                     }}
                   >
                     <div style={{
                       width: '18px', height: '18px',
-                      border: `1.5px dashed ${dragState?.id === we.id ? 'rgba(239,53,53,0.6)' : 'var(--t-border)'}`,
-                      borderRadius: '4px',
+                      border: `1.5px dashed ${dragState?.id === we.id ? 'rgb(var(--accent-rgb) / 0.6)' : 'var(--t-border)'}`,
+                      borderRadius: 'var(--t-r-sm)',
                       display: 'flex', alignItems: 'center', justifyContent: 'center',
                       transition: 'border-color 0.15s',
                     }}>
-                      <GripVertical size={11} color={dragState?.id === we.id ? '#ef3535' : 'rgba(255,255,255,0.15)'} />
+                      <GripVertical size={11} style={{ color: dragState?.id === we.id ? 'var(--accent)' : 'rgba(255,255,255,0.15)' }} />
                     </div>
                   </div>
                 )}
@@ -2215,7 +2215,7 @@ export function WeekPanel({ week, exercises, isAdmin, userId, onDeleteWeek, onCo
   const hasNotes = !!(week.notes?.trim())
 
   const allDone = done === total && total > 0
-  const accentColor = allDone ? '#22c55e' : pct > 0 ? '#ef3535' : 'rgba(255,255,255,0.1)'
+  const accentColor = allDone ? '#22c55e' : pct > 0 ? 'var(--accent)' : 'rgba(255,255,255,0.1)'
 
   return (
     <div style={{

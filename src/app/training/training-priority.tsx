@@ -353,7 +353,7 @@ export function LiftPriorityView({ athleteId, blockId }: { athleteId: string; bl
 
 // ── izgled (isti za admin i liftera; samo tokeni panela, pa radi u oba i u svijetloj temi admina) ──
 const PR_CSS = `
-.pr { --acc: var(--accent, #ef3535); --pr-text: var(--text, #f0f0f0); --pr-dim: var(--text-dim, rgba(255,255,255,0.7)); --pr-muted: var(--text-muted, rgba(255,255,255,0.5));
+.pr { --acc: var(--accent); --pr-text: var(--text, #f0f0f0); --pr-dim: var(--text-dim, rgba(255,255,255,0.7)); --pr-muted: var(--text-muted, rgba(255,255,255,0.5));
   --pr-mono: var(--font-jb), ui-monospace, monospace; font-family: var(--fm); color: var(--pr-text); }
 .pr-in { animation: prIn 0.3s cubic-bezier(0.16,1,0.3,1); }
 @keyframes prIn { from { opacity: 0; transform: translateY(10px); } }

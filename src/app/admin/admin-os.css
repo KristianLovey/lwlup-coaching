@@ -1,42 +1,51 @@
 /* ───────────────────────────────────────────────────────────
    LWL UP · ADMIN OS — design system (ported from Claude design)
    Scoped under .lwl-admin-os so it never clobbers the rest of the app.
-   B&W base + signal red accent. Dark default, light via [data-theme="light"].
+   Izgled javnih stranica: crna podloga, neprozirne plohe s jasnim rubom, oštri rubovi,
+   Inter + Oswald, ljubičasti naglasak samo kao signal. Dark default, light via [data-theme="light"].
    ─────────────────────────────────────────────────────────── */
 
 .lwl-admin-os {
+  /* iste vrijednosti kao javne stranice (site.css --s-*) i trening (globals.css --t-*) */
   --bg:           #0a0a0a;
-  --surface-1:    #121212;
-  --surface-2:    #181818;
-  --surface-3:    #202020;
-  --surface-hi:   #2a2a2a;
-  --border:       #232323;
-  --border-strong:#3a3a3a;
-  --text:         #f5f4f1;
-  --text-dim:     #a6a6a2;
-  --text-muted:   #7c7c77;
-  --text-faint:   #565650;
-  --accent:       #ef3535;
-  --accent-soft:  rgba(239, 53, 53, 0.12);
-  --accent-glow:  rgba(239, 53, 53, 0.35);
+  --surface-1:    #161616;
+  --surface-2:    #1d1d1d;
+  --surface-3:    #262626;
+  --surface-hi:   #303030;
+  --border:       #2e2e2e;
+  --border-strong:#464646;
+  --text:         #ffffff;
+  --text-dim:     #b8b8b8;
+  --text-muted:   #8a8a8a;
+  --text-faint:   #5e5e5e;
+  --accent:       #9b5cff;
+  --accent-rgb:   155 92 255;
+  --accent-soft:  rgb(155 92 255 / 0.12);
+  --accent-glow:  rgb(155 92 255 / 0.32);
+  --danger:       #ef4444;
+  --ease:         cubic-bezier(0.16, 1, 0.3, 1);
   --shadow-card:  0 1px 0 rgba(255,255,255,0.04) inset, 0 24px 60px -28px rgba(0,0,0,0.9), 0 2px 8px rgba(0,0,0,0.4);
 
   /* ── Dubina ──────────────────────────────────────────────────
      Na gotovo crnoj pozadini crna sjena se ne vidi, pa dubinu nose: svijetli gornji rub
      (inset highlight), blagi gradijent plohe odozgo, pozadina koja nije jednolično crna
      (svjetlo odozgo + zrno) i udubljenja (well) tamnija od kartice. Bez boje, bez sjaja. */
-  --bg-top:       #0f0f0f;
-  --bg-light:     rgba(255,255,255,0.05);
+  --bg-top:       #0a0a0a;
+  /* blagi ljubičasti sjaj pri vrhu, kao zaglavlje podstranice (site.css .ph-bg) */
+  --bg-light:     rgb(155 92 255 / 0.07);
   --bg-grain:     0.045;
-  --card-bg:      linear-gradient(180deg, rgba(255,255,255,0.045) 0%, rgba(255,255,255,0) 46%), var(--surface-1);
-  --card-shadow:  inset 0 1px 0 rgba(255,255,255,0.075), 0 1px 0 rgba(0,0,0,0.65), 0 14px 32px -16px rgba(0,0,0,0.95);
-  --card-shadow-hi: inset 0 1px 0 rgba(255,255,255,0.09), 0 2px 0 rgba(0,0,0,0.55), 0 26px 52px -20px rgba(0,0,0,1);
+  /* kartica kao .s-card: ravna ploha, jasan rub, svijetli gornji rub + duboka sjena */
+  --card-bg:      var(--surface-1);
+  --card-shadow:  inset 0 1px 0 rgba(255,255,255,0.06), 0 1px 0 rgba(0,0,0,0.6), 0 24px 48px -24px rgba(0,0,0,0.9);
+  --card-shadow-hi: inset 0 1px 0 rgba(255,255,255,0.08), 0 2px 0 rgba(0,0,0,0.55), 0 28px 56px -22px rgba(0,0,0,1);
   --well-bg:      rgba(0,0,0,0.34);
   --well-shadow:  inset 0 1px 3px rgba(0,0,0,0.6), inset 0 0 0 1px rgba(255,255,255,0.025);
-  --nav-bg:       linear-gradient(180deg, #141414 0%, #0e0e0e 55%, #0b0b0b 100%);
+  --nav-bg:       #0d0d0d;
 
   --font-display: var(--font-os), Oswald, system-ui, sans-serif;
-  --font-mono:    var(--font-jb), 'JetBrains Mono', ui-monospace, monospace;
+  /* Male oznake velikim slovima: Inter 800 sa širokim razmakom (kao .s-label), ne monospace.
+     Ime tokena je ostalo zbog postojećih pravila. */
+  --font-mono:    var(--fb);
   --font-body:    var(--fb);
 
   /* Ugrađene komponente (AthleteOverview, trening editor, meet card) pišu tekst kroz --fm.
@@ -95,19 +104,21 @@ html[data-perf] .lwl-admin-os::before { display: none; }
   --text:         #0a0a0a;
   --text-dim:     #4f4f4a;
   --text-muted:   #8a8780;
-  --text-faint:   #c1bdb0;
-  --accent:       #d92e26;
-  --accent-soft:  rgba(217, 46, 38, 0.10);
-  --accent-glow:  rgba(217, 46, 38, 0.25);
+  --text-faint:   #a8a499;
+  --accent:       #6a2fe0;
+  --accent-rgb:   106 47 224;
+  --accent-soft:  rgb(106 47 224 / 0.10);
+  --accent-glow:  rgb(106 47 224 / 0.25);
+  --danger:       #d92e26;
   --bg-top:       #f9f7f2;
   --bg-light:     rgba(255,255,255,0.75);
   --bg-grain:     0.05;
-  --card-bg:      linear-gradient(180deg, #ffffff 0%, #fcfbf8 100%);
+  --card-bg:      #ffffff;
   --card-shadow:  inset 0 1px 0 #ffffff, 0 1px 2px rgba(40,32,12,0.07), 0 12px 30px -16px rgba(40,32,12,0.2);
   --card-shadow-hi: inset 0 1px 0 #ffffff, 0 2px 4px rgba(40,32,12,0.08), 0 24px 48px -20px rgba(40,32,12,0.28);
   --well-bg:      rgba(40,32,12,0.04);
   --well-shadow:  inset 0 1px 2px rgba(40,32,12,0.09);
-  --nav-bg:       linear-gradient(180deg, #ffffff 0%, #faf8f3 100%);
+  --nav-bg:       #ffffff;
 }
 
 .lwl-admin-os * { box-sizing: border-box; }
@@ -543,7 +554,7 @@ html[data-perf] .lwl-admin-os::before { display: none; }
 .lwl-admin-os .comp-actions { display: flex; gap: 6px; }
 .lwl-admin-os .icon-sm { width: 34px; height: 34px; border-radius: var(--t-r); display: grid; place-items: center; border: 1px solid var(--border); color: var(--text-dim); transition: all 0.16s; }
 .lwl-admin-os .icon-sm:hover { border-color: var(--border-strong); color: var(--text); }
-.lwl-admin-os .icon-sm.danger:hover { border-color: var(--accent); color: var(--accent); }
+.lwl-admin-os .icon-sm.danger:hover { border-color: var(--danger); color: var(--danger); }
 
 .lwl-admin-os .notif-layout { display: grid; grid-template-columns: 1.4fr 1fr; gap: 14px; }
 .lwl-admin-os .compose textarea { width: 100%; min-height: 180px; resize: vertical; padding: 18px; border-radius: var(--radius-md); border: 1px solid var(--border); background: var(--surface-2); font-family: var(--font-body); font-size: 15px; line-height: 1.5; color: var(--text); outline: none; }
@@ -900,3 +911,90 @@ html[data-perf] .lwl-admin-os::before { display: none; }
 .lwl-admin-os .plan-comp .meta { font-family: var(--font-body); font-size: 11px; color: var(--text-muted); margin-top: 4px; }
 .lwl-admin-os .plan-comp .meta b { color: #fbbf24; font-weight: 700; }
 .lwl-admin-os .plan-hint { font-family: var(--font-body); font-size: 10px; line-height: 1.5; color: var(--text-muted); margin-top: 8px; }
+
+/* ═══════════════════════════════════════════════════════════════
+   IZGLED JAVNIH STRANICA (site.css) U ADMINU
+   Tokeni gore već daju plohe, rubove (0), Inter i ljubičasti naglasak.
+   Ovdje su oblici koji se ne mogu izraziti tokenom: oznake kao .s-label,
+   naslovi kao .s-h2, gumbi kao .s-btn, KPI traka kao .s-kpis.
+   ═══════════════════════════════════════════════════════════════ */
+
+/* Oznake: Inter 800, široki razmak, velika slova (bivši monospace) */
+.lwl-admin-os :is(.eyebrow, .card-head .t, .kpi .label, .nav-section, .readout .cell .k, .macro-foot .cell .k,
+  .compliance-row .k, .donut-sub, .comp-prep .week .lbl, .a-table thead th, .rail-head .t, .field label, .sd-label,
+  .tmpl-sub, .comp-date .mo, .nav-coach .meta .r, .nav-logo .txt small, .os-panel-t, .ath-e1rm .k, .plan-wd span,
+  .attempt-table th, .recipient.all .nm) {
+  font-weight: 800; letter-spacing: 0.24em;
+}
+
+/* Oznaka sekcije s ljubičastom crticom (kao .s-eyebrow) */
+.lwl-admin-os .topbar .eyebrow, .lwl-admin-os .card-head .t, .lwl-admin-os .os-panel-t {
+  display: inline-flex; align-items: center; gap: 10px;
+}
+.lwl-admin-os .topbar .eyebrow::before, .lwl-admin-os .card-head .t::before, .lwl-admin-os .os-panel-t::before {
+  content: ''; width: 16px; height: 2px; background: var(--accent); flex-shrink: 0;
+}
+.lwl-admin-os .topbar .eyebrow::before { width: 22px; }
+
+/* Naslovi: Oswald velikim slovima, bez stisnutog razmaka (kao .s-h2) */
+.lwl-admin-os .topbar h1 { font-weight: 700; text-transform: uppercase; letter-spacing: -0.01em; line-height: 1.02; }
+.lwl-admin-os .topbar h1 .dim { color: var(--text-faint); font-weight: 700; }
+.lwl-admin-os :is(.sd-title, .ath-hero .nm, .plan-month, .atc-head .t) { text-transform: uppercase; letter-spacing: 0; font-weight: 700; }
+.lwl-admin-os :is(.kpi .num, .donut-val, .ath-e1rm .v, .comp-prep .week .big, .rec-score .v) { font-weight: 700; letter-spacing: -0.01em; }
+.lwl-admin-os :is(.a-name, .rail-athlete .info .n, .lifter-cell .n, .comp-info .nm, .tmpl-name, .edit-card .ec-head .nm, .recent-item .lift) {
+  text-transform: uppercase; letter-spacing: 0.01em;
+}
+
+/* KPI traka: ćelije spojene tankim linijama (kao .s-kpis), bez zasebnih kartica */
+.lwl-admin-os .kpi-strip { gap: 1px; background: var(--border); border: 1px solid var(--border); box-shadow: var(--card-shadow); }
+.lwl-admin-os .kpi { border: 0; box-shadow: none; background: var(--surface-1); }
+.lwl-admin-os .kpi:hover { transform: none; border: 0; box-shadow: none; background: var(--surface-2); }
+@media (max-width: 900px) { .lwl-admin-os .kpi-strip { gap: 1px; } }
+
+/* Gumbi: kao .s-btn — obrubljeni, pri prijelazu se pune odozdo */
+.lwl-admin-os .btn-a, .lwl-admin-os .rail-cta, .lwl-admin-os .sd-reset {
+  position: relative; isolation: isolate; overflow: hidden;
+  font-family: var(--font-body); font-weight: 800; font-size: 11px; letter-spacing: 0.2em;
+}
+.lwl-admin-os .btn-a { background: transparent; border-color: var(--border-strong); }
+.lwl-admin-os .btn-a::before, .lwl-admin-os .rail-cta::before {
+  content: ''; position: absolute; inset: 0; z-index: -1;
+  background: var(--text); transform: scaleY(0); transform-origin: bottom; transition: transform 0.45s var(--ease);
+}
+.lwl-admin-os .btn-a:hover { color: var(--bg); border-color: var(--text); transform: none; box-shadow: none; }
+.lwl-admin-os .btn-a:hover::before { transform: scaleY(1); }
+/* glavna akcija: bijela, puni se ljubičastom */
+.lwl-admin-os .btn-a.primary, .lwl-admin-os .btn-a.accent, .lwl-admin-os .rail-cta { background: var(--text); color: var(--bg); border: 1px solid var(--text); }
+.lwl-admin-os .btn-a.primary::before, .lwl-admin-os .btn-a.accent::before, .lwl-admin-os .rail-cta::before { background: var(--accent); }
+.lwl-admin-os .btn-a.primary:hover, .lwl-admin-os .btn-a.accent:hover, .lwl-admin-os .rail-cta:hover { color: #fff; border-color: var(--accent); box-shadow: none; transform: none; }
+.lwl-admin-os .rail-cta:hover::before { transform: scaleY(1); }
+.lwl-admin-os .btn-a:disabled:hover { color: var(--text); border-color: var(--border-strong); }
+.lwl-admin-os .btn-a:disabled:hover::before { transform: scaleY(0); }
+.lwl-admin-os .btn-a:active, .lwl-admin-os .rail-cta:active { transform: translateY(1px); }
+
+/* Kontrole */
+.lwl-admin-os .ctrl { font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; font-size: 11px; }
+.lwl-admin-os .seg button { font-weight: 800; letter-spacing: 0.16em; }
+.lwl-admin-os .seg button.on { background: var(--text); color: var(--bg); }
+.lwl-admin-os :is(.tag, .comp-status, .nav-item .count) { border-radius: 0; }
+.lwl-admin-os .tag { font-weight: 800; letter-spacing: 0.18em; }
+.lwl-admin-os .nav-item.active::before { border-radius: 0; }
+
+/* Polja: jasniji rub, fokus bijeli (kao .s-input) */
+.lwl-admin-os .field input, .lwl-admin-os .field select, .lwl-admin-os .search-box, .lwl-admin-os .rail-search { border-color: var(--border-strong); }
+.lwl-admin-os .field input:focus, .lwl-admin-os .field select:focus, .lwl-admin-os .compose textarea:focus,
+.lwl-admin-os .os-select select:focus, .lwl-admin-os .lifter-pick:focus-visible, .lwl-admin-os .lifter-pick[data-state="open"] { border-color: var(--text); }
+
+/* Navigacija: stavke velikim slovima kao izbornik javnih stranica */
+.lwl-admin-os .nav-item { font-size: 12px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; }
+.lwl-admin-os .nav-item.active { background: var(--surface-2); }
+.lwl-admin-os .nav-logo .txt { text-transform: uppercase; letter-spacing: 0.02em; }
+
+/* Kartice: hover kao .s-card--hover */
+.lwl-admin-os :is(.lifter-cell, .tmpl-cell):hover { transform: translateY(-3px); }
+.lwl-admin-os .notif-layout .card { background: var(--card-bg); }
+.lwl-admin-os .ath-hero { background: radial-gradient(120% 160% at 0% 0%, rgb(var(--accent-rgb) / 0.1), transparent 55%), var(--card-bg); }
+
+@media (prefers-reduced-motion: reduce) {
+  .lwl-admin-os .btn-a::before, .lwl-admin-os .rail-cta::before { transition: none; }
+}
