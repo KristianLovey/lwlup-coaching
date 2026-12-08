@@ -243,7 +243,7 @@ export default function TeamClient({ initial }: { initial: AthleteStat[] }) {
                     <div className="tm-photo">
                       {member.img ? (
                         <Image src={member.img} alt={member.name} fill
-                          sizes="(max-width: 768px) calc(100vw - 40px), (max-width: 1200px) 50vw, 340px"
+                          sizes="(max-width: 560px) 50vw, (max-width: 768px) calc(100vw - 40px), (max-width: 1200px) 50vw, 340px"
                           unoptimized={!member.img.startsWith('/slike/')} loading="lazy" decoding="async"
                           style={{ objectFit: 'cover' }}
                           onError={e => { (e.currentTarget as HTMLImageElement).style.display = 'none' }} />
@@ -363,7 +363,6 @@ export default function TeamClient({ initial }: { initial: AthleteStat[] }) {
         .tm-unit { font-size: 0.42em; color: var(--s-mute); margin-left: 4px; font-family: var(--fm); font-weight: 700; letter-spacing: 0.06em; }
 
         .tm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: clamp(12px, 1.6vw, 20px); }
-        .tm-skel { aspect-ratio: 4 / 6.2; border: 1px solid var(--s-line); }
         .tm-card { position: relative; display: flex; flex-direction: column; overflow: hidden; transition: border-color 0.3s, transform 0.5s var(--s-ease); animation: tmIn 0.7s var(--s-ease) both; animation-delay: var(--d, 0ms); }
         .tm-card:hover { border-color: var(--s-line-3); transform: translateY(-3px); }
         @keyframes tmIn { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: none; } }
@@ -433,6 +432,32 @@ export default function TeamClient({ initial }: { initial: AthleteStat[] }) {
           .tm-row4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
           .tm-row2 { grid-template-columns: minmax(0, 1fr); }
           .s-chips .s-chip { flex: 1 1 0; justify-content: center; padding: 0 8px; }
+
+          /* mobitel: dvije kartice u redu umjesto jedne preko cijelog ekrana */
+          .tm-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+          .tm-photo { aspect-ratio: 4 / 4.6; }
+          .tm-photo-empty svg { width: 44px; height: 44px; }
+          .tm-nick { top: 6px; right: 6px; max-width: calc(100% - 12px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 4px 6px; font-size: 0.5rem; letter-spacing: 0.1em; }
+          .tm-cat { left: 6px; bottom: 6px; padding: 3px 6px; font-size: 0.66rem; }
+          .tm-edit { top: 6px; left: 6px; padding: 4px 6px; font-size: 0.5rem; }
+          .tm-body { padding: 10px 10px 12px; }
+          .tm-head { gap: 6px; margin-bottom: 8px; }
+          .tm-name { font-size: 1rem; line-height: 1.05; }
+          .tm-ig svg { width: 14px; height: 14px; }
+          .tm-lift { padding: 8px 0 8px 6px; gap: 4px; }
+          .tm-lift span, .tm-k { font-size: 0.42rem; letter-spacing: 0.12em; }
+          .tm-lift b { font-size: 0.98rem; }
+          .tm-total { padding: 8px 0 6px; }
+          .tm-total > div { gap: 4px; }
+          .tm-total-n { font-size: 1.45rem; }
+          .tm-total-n small { margin-left: 3px; }
+          .tm-glp b { font-size: 0.9rem; }
+          .tm-glp em { font-size: 0.4rem; letter-spacing: 0.1em; }
+          .tm-nodata { padding: 16px 0; font-size: 0.52rem; letter-spacing: 0.12em; }
+          .tm-hl { padding-top: 8px; gap: 5px; }
+          .tm-hl li { padding-left: 11px; font-size: 0.66rem; line-height: 1.4; }
+          .tm-hl li::before { width: 6px; top: 0.65em; }
+          .tm-add { min-height: 220px; }
         }
         @media (prefers-reduced-motion: reduce) { .tm-card, .tm-overlay, .tm-modal { animation: none; } }
       `}</style>

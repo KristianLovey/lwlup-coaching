@@ -403,6 +403,29 @@ export default function CompetitionsClient({ initial }: { initial: Competition[]
           .cm-n[data-l] { display: none; }
           .s-page .cm-sbd { display: block; color: var(--s-dim); font-variant-numeric: tabular-nums; }
         }
+        /* mobitel: niže kartice, manji datum i naslov */
+        @media (max-width: 560px) {
+          .cm-list { padding-top: 24px; }
+          .cm-year + .cm-year { margin-top: 32px; }
+          .cm-year-h { margin-bottom: 10px; gap: 12px; }
+          .cm-year-n { font-size: 2rem; -webkit-text-stroke-width: 1.2px; }
+          .cm-cards { gap: 8px; }
+          .cm-row { grid-template-columns: 50px minmax(0, 1fr); gap: 12px; padding: 14px; }
+          .cm-date { height: 58px; }
+          .cm-date b { font-size: 1.45rem; }
+          .cm-date span { font-size: 0.52rem; letter-spacing: 0.16em; }
+          .cm-date small { font-size: 0.48rem; }
+          .cm-name { font-size: 1.12rem; line-height: 1.1; margin: 6px 0 6px; }
+          .cm-meta { gap: 4px 12px; font-size: 0.74rem; }
+          .cm-desc { margin-top: 6px; font-size: 0.8rem; line-height: 1.5; }
+          .cm-side { padding-top: 10px; gap: 8px; }
+          .cm-count b { font-size: 1.5rem; }
+          .cm-actions .s-chip { height: 32px; }
+          .cm-next { padding: 18px; gap: 12px; margin-bottom: 28px; }
+          .cm-next-name { font-size: 1.5rem; margin: 10px 0; }
+          .cm-next-count b { font-size: 2.8rem; }
+          .cm-results { padding: 12px 14px 14px; }
+        }
         @media (max-width: 420px) {
           .cm-side { flex-wrap: wrap; }
           .cm-actions { width: 100%; justify-content: stretch; }

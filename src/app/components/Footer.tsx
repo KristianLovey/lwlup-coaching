@@ -72,7 +72,7 @@ export default function Footer() {
 
           <div>
             <Eyebrow>{t('footer.stats')}</Eyebrow>
-            <div>
+            <div className="ft-stats">
               {STATS.map((s, i) => (
                 <div key={i} className="ft-stat">
                   <span className="ft-stat-val">{s.val}</span>
@@ -169,8 +169,23 @@ export default function Footer() {
           .ft-bottom { grid-template-columns: 1fr; justify-items: start; }
           .ft-bottom > :last-child { justify-self: start; text-align: left; }
         }
-        @media (max-width: 480px) {
-          .ft-contact { grid-template-columns: 1fr; }
+        /* mobitel: brojke u jednom retku, kontakt u dva stupca, manji razmaci */
+        @media (max-width: 560px) {
+          .ft-main { padding-top: 44px; padding-bottom: 36px; }
+          .ft-grid { gap: 32px 20px; }
+          .ft-grid > div > img { width: 72px; height: auto; margin-bottom: 18px !important; }
+          .ft-desc { font-size: 0.82rem; line-height: 1.65; margin-bottom: 18px; max-width: none; }
+          .ft-eyebrow { margin-bottom: 14px; }
+          .ft-links { gap: 10px; }
+          .ft-link { font-size: 0.86rem; }
+          .ft-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.1); }
+          .ft-stat { flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 6px; padding: 12px 10px !important; border-bottom: none; background: var(--s-bg-2, #101010); }
+          .ft-stat-val { font-size: 1.3rem; }
+          .ft-stat-label { font-size: 0.58rem; line-height: 1.3; text-align: left; letter-spacing: 0.02em; }
+          .ft-contact { grid-template-columns: 1fr 1fr; gap: 20px 16px; padding-top: 26px; padding-bottom: 26px; }
+          .ft-contact > :last-child { grid-column: 1 / -1; }
+          .ft-value { font-size: 0.8rem; line-height: 1.6; }
+          .ft-bottom { gap: 8px; padding-top: 20px; padding-bottom: 26px; font-size: 0.6rem; }
         }
       `}</style>
     </footer>

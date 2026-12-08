@@ -652,6 +652,64 @@ export default function Landing() {
         .s-top.on { opacity: 1; transform: none; pointer-events: auto; }
         .s-top:hover { background: var(--s-accent); color: #fff; border-color: var(--s-accent); box-shadow: 0 10px 30px var(--s-accent-glow); }
 
+        /* ══ Mobitel: gušće, da hero stane na prvi ekran ═════════ */
+        @media (max-width: 560px) {
+          .hero { min-height: 100svh; padding-top: 80px !important; }
+          .hero-in { gap: 8px; padding: 8px 0 0; }
+          .hero-title { font-size: clamp(3rem, 15vw, 4rem); margin-bottom: 14px; }
+          .hero-title .s-outline { -webkit-text-stroke-width: 2px; }
+          .hero-btns { gap: 10px; }
+          .hero-btns .s-btn { flex: 1 1 auto; }
+          .hero-stage { max-width: 300px; }
+          .hero-est { left: -6px; }
+          .hero-est b { font-size: 1.4rem; }
+          .hero-foot { margin-top: 4px; padding: 6px 0 18px; }
+          .hero-scroll { gap: 8px; }
+          .hero-scroll i { height: 26px; }
+
+          .who-intro { margin-top: 16px; padding-left: 14px; }
+          .who-points { margin-top: 18px; gap: 14px; }
+          .who-points > div { padding-top: 14px; }
+          .who-pt { font-size: 1.05rem; margin-bottom: 4px; }
+          .who-gallery { margin-top: 28px; }
+          .stats { margin-top: 32px; }
+          .stat { padding: 16px 14px 18px; }
+          .stat-n { font-size: 2.2rem; }
+          .stat-l { margin-top: 8px; font-size: 0.56rem; letter-spacing: 0.2em; }
+
+          .ld-btn { --ld-h: clamp(380px, 106vw, 480px); }
+          .ld-front-body { padding: 20px; }
+          .ld-name { font-size: 2.1rem; margin-top: 8px; }
+          .ld-name--sm { font-size: 1.7rem; }
+          .ld-hint { margin-top: 14px; padding: 8px 10px; }
+          .ld-back { padding: 22px 20px; }
+          .ld-bio { font-size: 0.86rem; line-height: 1.6; }
+          .ld-ach-i { padding: 8px 0 8px 20px; font-size: 0.8rem; }
+          .ld-ach-i::before { top: calc(8px + 0.75em); }
+
+          .ages { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+          .age { min-height: 100px; padding: 12px 10px; }
+          .age-n { margin-top: 6px; font-size: 0.56rem; letter-spacing: 0.12em; }
+          .age-y { font-size: 1.5rem; }
+          .wt-h { padding: 11px 14px; }
+          .wt-cell { padding: 12px 2px; }
+          .wt-cell .s-num { font-size: 1.15rem; }
+
+          .of { padding: 22px 18px; }
+          .of-title { font-size: 1.6rem; }
+          .of-list li { grid-template-columns: 26px minmax(0, 1fr); gap: 8px; padding: 10px 0; }
+          .of-it { font-size: 0.72rem; margin-bottom: 4px; }
+          .of-d { font-size: 0.8rem; line-height: 1.5; }
+
+          .faq-item summary { grid-template-columns: 26px minmax(0, 1fr) 16px; gap: 10px; padding: 14px 0; }
+          .faq-q { font-size: 0.9rem; }
+          .faq-a { padding: 0 0 18px 36px; font-size: 0.86rem; line-height: 1.65; }
+
+          .cta { padding-top: 64px; padding-bottom: 64px; }
+          .cta-title { font-size: clamp(2.6rem, 13vw, 3.4rem); }
+          .cta-sub { margin-top: 14px; }
+        }
+
         @media (prefers-reduced-motion: reduce) {
           .ht > span, .hero-up, .hero-scroll i::after { animation: none; }
           .hero-bg, .hero-sky { transition: none; }

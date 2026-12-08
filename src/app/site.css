@@ -265,3 +265,36 @@ textarea.s-input { height: auto; min-height: 120px; padding: 14px 16px; line-hei
 @media (prefers-reduced-motion: reduce) {
   .ph-up, .ph-sky, .s-skel { animation: none; }
 }
+
+/* ── Mobitel: gušći ritam ────────────────────────────────────────────
+   Desktop ostaje isti. Na uskom ekranu manji naslovi, manji razmaci
+   između sekcija i niži gumbi, da na jedan ekran stane više sadržaja. */
+@media (max-width: 560px) {
+  :root { --s-sec-y: clamp(44px, 7vh, 60px); }
+  .s-section--tight { padding-top: 36px; padding-bottom: 44px; }
+  .s-eyebrow { margin-bottom: 12px; font-size: 0.6rem; letter-spacing: 0.28em; gap: 10px; }
+  .s-eyebrow::before { width: 16px; }
+  .s-h2 { font-size: clamp(1.9rem, 8.6vw, 2.4rem); line-height: 1.06; }
+  .s-h3 { font-size: 1.3rem; }
+  .s-lead { font-size: 0.93rem; line-height: 1.6; }
+  .s-body { font-size: 0.88rem; line-height: 1.62; }
+  .s-head { gap: 12px; margin-bottom: 22px; }
+  .s-btn { min-height: 48px; padding: 0 16px; gap: 10px; font-size: 0.66rem; letter-spacing: 0.16em; }
+  .s-chip { height: 34px; padding: 0 12px; font-size: 0.6rem; letter-spacing: 0.14em; }
+
+  .s-page section.ph { padding: calc(var(--s-nav) + 26px) 20px 30px !important; }
+  .ph-in { gap: 22px; }
+  .ph-title { font-size: clamp(2.6rem, 13vw, 3.4rem); }
+  .ph-desc { margin-top: 12px; }
+  .ph-extra { margin-top: 18px; }
+  .s-kpi { padding: 12px 14px; gap: 6px; }
+  .s-kpi b { font-size: 1.7rem; }
+  .s-kpi span { font-size: 0.52rem; letter-spacing: 0.2em; }
+
+  .s-cta { padding-top: 60px; padding-bottom: 60px; }
+  .s-cta-title { font-size: clamp(2.5rem, 12.5vw, 3.3rem); }
+  .s-cta-sub { margin-top: 14px; }
+  .s-cta-btns { margin-top: 22px; gap: 10px; }
+  /* gumbi jedan uz drugi; ako ne stanu, svaki ide u svoj red */
+  .s-cta-btns .s-btn { flex: 1 1 auto; }
+}
