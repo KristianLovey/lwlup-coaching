@@ -75,7 +75,7 @@ export default function CoachSelect({ head, coaches, stats, L, labels, cta }: {
             <button key={x.name} type="button" role="tab" aria-selected={k === i} className={'cs-pick' + (k === i ? ' on' : '')} onClick={() => pick(k)}>
               <span className="cs-pick-img"><Image src={x.photo} alt="" fill sizes="160px" quality={50} style={{ objectFit: 'cover', objectPosition: '50% 25%' }} /></span>
               <span className="cs-pick-n">{String(k + 1).padStart(2, '0')}</span>
-              <span className="cs-pick-name">{x.name}</span>
+              <span className="cs-pick-name"><span>{x.name.split(' ')[0]}</span> <span>{x.name.split(' ').slice(1).join(' ')}</span></span>
             </button>
           ))}
         </div>
@@ -87,7 +87,7 @@ export default function CoachSelect({ head, coaches, stats, L, labels, cta }: {
         <div className="cs-photo" onPointerDown={onDown} onPointerUp={onUp} onPointerCancel={() => { sw.current = null }}>
           {coaches.map((x, k) => (
             <div key={x.name} className={'cs-img' + (k === i ? ' on' : '')} aria-hidden={k !== i}>
-              <Image src={x.photo} alt={k === i ? x.name : ''} fill sizes="(max-width: 900px) 100vw, 46vw" quality={75} priority={k === 0}
+              <Image src={x.photo} alt={k === i ? x.name : ''} fill sizes="(max-width: 900px) 100vw, 60vw" quality={75} priority={k === 0}
                 style={{ objectFit: 'cover', objectPosition: '50% 25%' }} draggable={false} />
             </div>
           ))}
@@ -197,7 +197,7 @@ export default function CoachSelect({ head, coaches, stats, L, labels, cta }: {
         .cs-actions { display: flex; gap: 10px; margin-top: auto; padding-top: clamp(16px, 2.6vh, 28px); }
         .cs-ig { padding: 0 18px; }
 
-        .cs-roster { display: grid; grid-template-columns: repeat(${n}, minmax(0, 1fr)); gap: clamp(6px, 0.8vw, 10px); }
+        .cs-roster { container-type: inline-size; display: grid; grid-template-columns: repeat(${n}, minmax(0, 1fr)); gap: clamp(6px, 0.8vw, 10px); }
         .cs-pick { position: relative; display: flex; align-items: center; gap: 12px; padding: 6px; background: var(--s-card); border: 1px solid var(--s-line); color: var(--s-dim); font: inherit; text-align: left; cursor: pointer; transition: border-color 0.25s, background 0.25s, color 0.25s, transform 0.35s var(--s-ease); }
         .cs-pick:hover { border-color: var(--s-line-3); color: #fff; transform: translateY(-2px); }
         .cs-pick.on { border-color: var(--s-accent); color: #fff; background: linear-gradient(180deg, rgba(155,92,255,0.14), rgba(155,92,255,0.02)), var(--s-card); }
@@ -206,7 +206,16 @@ export default function CoachSelect({ head, coaches, stats, L, labels, cta }: {
         .cs-pick-img img { filter: grayscale(1); transition: filter 0.3s; }
         .cs-pick.on .cs-pick-img img, .cs-pick:hover .cs-pick-img img { filter: none; }
         .cs-pick-n { display: none; position: absolute; top: 6px; right: 8px; font-family: var(--fd); font-size: 0.7rem; color: var(--s-faint); }
-        .cs-pick-name { font-size: 0.66rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; line-height: 1.35;  min-width: 0; overflow-wrap: anywhere; }
+        .cs-pick-name { font-size: 0.66rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; line-height: 1.35; min-width: 0; overflow-wrap: break-word; }
+        .cs-pick-name > span { display: block; }
+        /* uzak popis (uz naslov iznad 1360 px, ili oko 900–1000 px): fotografija iznad imena,
+           da prezime ima cijelu širinu kartice i ne lomi se usred riječi */
+        @container (max-width: 860px) {
+          .cs-pick { flex-direction: column; align-items: stretch; gap: 8px; padding: 5px 5px 10px; }
+          .cs-pick-img { width: 100%; height: auto; aspect-ratio: 16 / 10; }
+          .cs-pick-n { display: block; top: 11px; right: 12px; color: #fff; text-shadow: 0 1px 6px rgba(0,0,0,0.7); }
+          .cs-pick-name { padding: 0 4px; }
+        }
 
         @media (max-width: 1360px) {
           .cs-head { grid-template-columns: minmax(0, 1fr); align-items: start; }
@@ -222,7 +231,7 @@ export default function CoachSelect({ head, coaches, stats, L, labels, cta }: {
           .cs-pick:hover { transform: none; }
           .cs-pick-img { width: 100%; height: auto; aspect-ratio: 1; }
           .cs-pick-n { display: block; top: 10px; right: 12px; color: #fff; text-shadow: 0 1px 6px rgba(0,0,0,0.7); }
-          .cs-pick-name { padding-right: 0; font-size: 0.54rem; }
+          .cs-pick-name { padding: 0; font-size: 0.54rem; }
           .cs-photo { aspect-ratio: 4 / 3.6; }
           .cs-more div { grid-template-columns: minmax(0, 1fr); gap: 4px; }
           .cs-actions .s-btn:first-child { flex: 1; }

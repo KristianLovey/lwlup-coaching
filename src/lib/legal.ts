@@ -25,8 +25,8 @@ export const LEGAL = {
   phone: '+385 95 820 4067',
   /** E-mail za upite, pritužbe i zahtjeve za podatke */
   email: 'lwlup.coaching@gmail.com',
-  instagram: 'https://www.instagram.com/lwlup/',
-  instagramHandle: '@lwlup',
+  instagram: 'https://www.instagram.com/plk.lwlup/',
+  instagramHandle: '@plk.lwlup',
   /** Datum stupanja na snagu zadnje verzije pravila */
   updated: '1. listopada 2026.',
 } as const

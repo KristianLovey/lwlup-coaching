@@ -2,12 +2,15 @@
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
-import { ArrowRight, ArrowUp, RotateCw } from 'lucide-react'
+import { ArrowRight, ArrowUp, ArrowDown, ArrowUpRight, RotateCw } from 'lucide-react'
 import Navbar from '@/app/components/Navbar'
 import Footer from '@/app/components/Footer'
 import BigThree from '@/app/components/big_three'
 import LogoMark from '@/app/components/home/LogoMark'
 import Gallery, { type GallerySlide } from '@/app/components/home/Gallery'
+import InstagramPhone from '@/app/components/home/InstagramPhone'
+import { HOME_PHOTOS } from '@/lib/galleries'
+import { LEGAL } from '@/lib/legal'
 import StarSky from '@/app/components/site/StarSky'
 import { useReveal } from '@/app/components/site/use-reveal'
 import { Num } from '@/components/ui/num'
@@ -21,28 +24,23 @@ import '@/app/site.css'
  * Naslovnica. Redoslijed sekcija:
  *   hero (znak logotipa + prikaz treninga) → 01 tko smo mi (+ 3D galerija, brojke)
  *   → 02 tko te vodi → 03 powerlifting i Big Three → 04 kategorije
- *   → 05 što dobivaš → 06 česta pitanja → poziv na akciju → podnožje.
+ *   → 05 što dobivaš → 06 kako do nas → 07 česta pitanja → poziv na akciju (#pridruzi) → podnožje.
  * Id-jevi sekcija (#club, #coach, #info, #kategorije, #system, #faq) su isti
  * kao prije, jer na njih vode izbornik, podnožje i vanjske poveznice.
  */
 
-const IMG_ALT = {
-  squatMeet:  'Natjecatelj izvodi čučanj na državnom prvenstvu u powerliftingu, uz pomoćnike na platformi',
-  portrait:   'Crno-bijeli portret mladog liftera sa slušalicama, usredotočenog pogleda',
-  chalk:      'Crno-bijela fotografija: član tima posipa magnezij po leđima liftera u zoni za zagrijavanje',
-  squatSetup: 'Lifter u natjecateljskom dresu s oznakom CRO, sa šipkom na leđima, priprema se za čučanj',
-  squatEffort:'Lifter u dresu s oznakom CRO viče od napora s teškom šipkom na leđima, uz pomoćnike na platformi',
-  hug:        'Dva liftera u zagrljaju nakon nastupa na natjecanju',
-}
-
-const SLIDES: GallerySlide[] = [
-  { src: '/slike/20251220-IMG_0729.jpg', alt: IMG_ALT.squatMeet,   quote: 'STRENGTH DOES NOT COME FROM THE BODY, BUT FROM THE WILL.', sub: 'Arnold Schwarzenegger' },
-  { src: '/slike/20251220-IMG_0943.jpg', alt: IMG_ALT.portrait,    quote: 'THE IRON NEVER LIES TO YOU.', sub: 'Henry Rollins' },
-  { src: '/slike/IMG_0063.jpg',          alt: IMG_ALT.chalk,       quote: "HATE ME OR LOVE ME, YOU WATCHED. THAT'S ALL YOU COULD DO.", sub: 'Russel Orhii' },
-  { src: '/slike/IMG_1844.jpg',          alt: IMG_ALT.squatSetup,  quote: 'JUST THE BAR.', sub: 'Crannon' },
-  { src: '/slike/IMG_1886-2.jpg',        alt: IMG_ALT.squatEffort, quote: 'AKO NE DIGNES P**** SI.', sub: 'Oliver Ozvačić' },
-  { src: '/slike/IMG_1890.jpg',          alt: IMG_ALT.hug,         quote: 'STVARAJ REZULTATE, NE ISPRIKE.', sub: 'Tvoj put do pobjedničkog postolja počinje ovdje.' },
+// Citati idu uz fotografije po redoslijedu; same fotografije (i njihov alt) su u
+// HOME_PHOTOS u lib/galleries.ts, pa se izbor mijenja na jednom mjestu.
+const QUOTES: { quote: string; sub: string }[] = [
+  { quote: 'STRENGTH DOES NOT COME FROM THE BODY, BUT FROM THE WILL.', sub: 'Arnold Schwarzenegger' },
+  { quote: 'THE IRON NEVER LIES TO YOU.', sub: 'Henry Rollins' },
+  { quote: "HATE ME OR LOVE ME, YOU WATCHED. THAT'S ALL YOU COULD DO.", sub: 'Russel Orhii' },
+  { quote: 'JUST THE BAR.', sub: 'Crannon' },
+  { quote: 'AKO NE DIGNES P**** SI.', sub: 'Oliver Ozvačić' },
+  { quote: 'STVARAJ REZULTATE, NE ISPRIKE.', sub: 'Tvoj put do pobjedničkog postolja počinje ovdje.' },
 ]
+
+const SLIDES: GallerySlide[] = HOME_PHOTOS.map((ph, i) => ({ src: ph.src, alt: ph.alt, ...QUOTES[i % QUOTES.length] }))
 
 const WEIGHT = {
   men:   ['-59', '-66', '-74', '-83', '-93', '-105', '-120', '+120'],
@@ -173,6 +171,7 @@ export default function Landing() {
   const catsHead = useReveal()
   const cats = useReveal()
   const offerRv = useReveal()
+  const reachRv = useReveal()
   const faqRv = useReveal()
   const ctaRv = useReveal()
 
@@ -183,7 +182,7 @@ export default function Landing() {
     { n: 2026, suffix: '', label: t('home.stats.founded'), plain: true },
   ]
   const LEADERS: Leader[] = [
-    { first: 'WALTER', last: 'SMAJLOVIĆ', nickname: 'Gica', img: '/slike/walter-s.jpg', pos: '50% 18%',
+    { first: 'WALTER', last: 'SMAJLOVIĆ', nickname: 'Gica', img: '/slike/walter-s-2026.jpg', pos: '50% 18%',
       role: t('home.f.role0'), bio: t('home.f.bio0'),
       achievements: [t('home.f.ach0.0'), t('home.f.ach0.1'), t('home.f.ach0.2'), t('home.f.ach0.3')] },
     { first: 'LUKA', last: 'GREŽINA', nickname: null, img: '/slike/luka-g.jpg', pos: '54% 30%',
@@ -267,6 +266,7 @@ export default function Landing() {
 
           <div className="who-gallery">
             <Gallery slides={SLIDES} labels={{ prev: t('home.gallery.prev'), next: t('home.gallery.next'), hint: t('home.gallery.hint'), of: t('home.gallery.of') }} />
+            <Link href="/competitions" className="who-gal-link">{t('home.gallery.all')} <ArrowRight size={14} strokeWidth={2.4} /></Link>
           </div>
 
           <div ref={stats.ref} className={'stats ' + stats.cls}>
@@ -381,13 +381,52 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* ══ 06 ČESTA PITANJA — isti tekst ide u FAQPage JSON-LD (src/lib/faq.ts) ══
+      {/* ══ 06 KAKO DO NAS — Instagram (mobitel) ili upitnik (vodi na "Ostavi svoj trag") ══ */}
+      <section id="kako-do-nas" className="s-section s-section--alt s-section--rule">
+        <div ref={reachRv.ref} className={'s-wrap ' + reachRv.cls}>
+          <div className="s-head">
+            <div>
+              <Eyebrow idx="06">{t('home.reach.eyebrow')}</Eyebrow>
+              <h2 className="s-h2">{t('home.reach.title1')}<br /><span className="s-dimword">{t('home.reach.title2')}</span></h2>
+            </div>
+            <p>{t('home.reach.desc')}</p>
+          </div>
+
+          <div className="reach">
+            <a href={LEGAL.instagram} target="_blank" rel="noopener noreferrer" className="reach-card reach-ig s-card">
+              <InstagramPhone labels={{ posts: t('home.reach.ig.posts'), followers: t('home.reach.ig.followers'), following: t('home.reach.ig.following'), follow: t('home.reach.ig.follow'), message: t('home.reach.ig.message') }} />
+              <div className="reach-txt">
+                <span className="s-label">01 · {t('home.reach.ig.label')}</span>
+                <h3 className="s-h3">{t('home.reach.ig.title')}</h3>
+                <p className="s-body">{t('home.reach.ig.desc')}</p>
+                <span className="s-btn reach-btn">{LEGAL.instagramHandle} <ArrowUpRight className="s-arrow" size={16} strokeWidth={2.4} /></span>
+              </div>
+            </a>
+
+            <a href="#pridruzi" className="reach-card reach-survey s-card">
+              <div className="reach-txt">
+                <span className="s-label">02 · {t('home.reach.survey.label')}</span>
+                <h3 className="s-h3">{t('home.reach.survey.title')}</h3>
+                <p className="s-body">{t('home.reach.survey.desc')}</p>
+                <ol className="reach-steps">
+                  {(['home.reach.s1', 'home.reach.s2', 'home.reach.s3', 'home.reach.s4'] as const).map((k, i) => (
+                    <li key={k}><span className="reach-step-n">{String(i + 1).padStart(2, '0')}</span>{t(k)}</li>
+                  ))}
+                </ol>
+                <span className="s-btn s-btn--ghost reach-btn">{t('home.reach.survey.btn')} <ArrowDown className="s-arrow reach-down" size={16} strokeWidth={2.4} /></span>
+              </div>
+            </a>
+          </div>
+        </div>
+      </section>
+
+      {/* ══ 07 ČESTA PITANJA — isti tekst ide u FAQPage JSON-LD (src/lib/faq.ts) ══
           <details> je nativan: radi bez JS-a i tipkovnicom, a odgovori su u HTML-u
           i kad su zatvoreni, pa ih tražilice i AI pretraživači čitaju. */}
       <section id="faq" className="s-section s-section--rule">
         <div ref={faqRv.ref} className={'s-wrap faq ' + faqRv.cls}>
           <div>
-            <Eyebrow idx="06">{t('home.faq.eyebrow')}</Eyebrow>
+            <Eyebrow idx="07">{t('home.faq.eyebrow')}</Eyebrow>
             <h2 className="s-h2">{t('home.faq.title')}</h2>
           </div>
           <div>
@@ -397,7 +436,8 @@ export default function Landing() {
       </section>
 
       {/* ══ POZIV NA AKCIJU ═══════════════════════════════════════ */}
-      <section className="cta s-section">
+      {/* id: na njega vodi kartica upitnika u "Kako do nas" */}
+      <section id="pridruzi" className="cta s-section">
         <LogoMark className="cta-mark" static />
         <div ref={ctaRv.ref} className={'s-wrap cta-in ' + ctaRv.cls}>
           <div className="s-eyebrow">{t('home.cta.eyebrow')}</div>
@@ -488,6 +528,68 @@ export default function Landing() {
         .who-points > div { padding-top: 18px; border-top: 1px solid var(--s-line-2); }
         .who-pt { font-family: var(--fd); font-size: 1.15rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.02em; margin-bottom: 8px; }
         .who-gallery { margin-top: clamp(32px, 5.5vh, 72px); }
+        .who-gal-link { display: flex; align-items: center; justify-content: center; gap: 10px; width: fit-content; margin: clamp(18px, 3vh, 28px) auto 0;
+          font-size: 0.68rem; font-weight: 800; letter-spacing: 0.24em; color: var(--s-dim); text-decoration: none; padding-bottom: 4px; border-bottom: 1px solid var(--s-line-2); transition: color 0.25s, border-color 0.25s; }
+        .who-gal-link:hover { color: #fff; border-bottom-color: var(--s-accent); }
+        .who-gal-link svg { transition: transform 0.35s var(--s-ease); }
+        .who-gal-link:hover svg { transform: translateX(4px); }
+
+        /* ══ 06 KAKO DO NAS ══════════════════════════════════════
+           Dvije kartice-poveznice: lijevo Instagram s mobitelom, desno upitnik.
+           Gumb u kartici reagira na hover cijele kartice (cijela kartica je poveznica). */
+        .reach { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: clamp(12px, 1.6vw, 20px); margin-top: clamp(28px, 5vh, 56px); }
+        .reach-card { position: relative; display: flex; text-decoration: none; color: inherit; overflow: hidden; transition: border-color 0.3s, transform 0.4s var(--s-ease); }
+        .reach-card:hover { border-color: var(--s-line-2); transform: translateY(-3px); }
+        .reach-card:hover .reach-btn { color: #fff; border-color: var(--s-accent); }
+        .reach-card:hover .reach-btn::before { transform: scaleY(1); }
+        .reach-card.reach-survey:hover .reach-btn { color: #000; border-color: #fff; }
+        .reach-card:hover .reach-btn .s-arrow { transform: translateX(4px); }
+        .reach-card:hover .reach-btn .reach-down { transform: translateY(3px); }
+        .reach-txt { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; padding: clamp(24px, 3vw, 40px); min-width: 0; }
+        .reach-txt .s-body { max-width: 46ch; }
+        .reach-btn { margin-top: auto; }
+        .reach-ig { align-items: stretch; }
+        .reach-ig .reach-txt { justify-content: center; }
+        .reach-survey .reach-txt { width: 100%; }
+        .reach-steps { list-style: none; margin: 4px 0 8px; padding: 0; width: 100%; border-top: 1px solid var(--s-line); }
+        .reach-steps li { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--s-line); font-size: 0.9rem; color: var(--s-dim); }
+        .reach-step-n { font-family: var(--fd); font-weight: 700; font-size: 0.82rem; color: var(--s-mute); min-width: 22px; }
+
+        /* mobitel: fizički predmet, pa jedini zaobljeni oblik na stranici */
+        .ig-phone { position: relative; flex-shrink: 0; align-self: center; width: clamp(190px, 19vw, 250px); aspect-ratio: 9 / 19; margin: clamp(22px, 3vw, 36px) 0 clamp(22px, 3vw, 36px) clamp(22px, 3vw, 40px);
+          padding: 9px; border-radius: 38px; background: linear-gradient(160deg, #2a2a2a, #0c0c0c 40%, #050505); border: 1px solid var(--s-line-2);
+          box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), 0 30px 60px -24px rgba(0,0,0,0.95), 0 0 0 1px rgba(0,0,0,0.6); }
+        .ig-phone::before { content: ''; position: absolute; top: 17px; left: 50%; transform: translateX(-50%); width: 64px; height: 18px; border-radius: 999px; background: #000; z-index: 2; }
+        .ig-screen { position: relative; width: 100%; height: 100%; border-radius: 30px; overflow: hidden; background: #000; }
+        .ig-prof { position: absolute; inset: 0; display: flex; flex-direction: column; padding: 36px 10px 10px; gap: 8px; font-family: var(--fm); color: #fff; }
+        .ig-bar { display: grid; grid-template-columns: 14px 1fr 14px; align-items: center; text-align: center; font-size: 0.66rem; }
+        .ig-bar b { font-weight: 700; }
+        .ig-head { display: flex; align-items: center; gap: 10px; }
+        .ig-av { width: 48px; height: 48px; flex-shrink: 0; border-radius: 50%; display: grid; place-items: center; background: #111; box-shadow: 0 0 0 1px var(--s-line-3); overflow: hidden; }
+        .ig-av img { width: 32px; height: auto; }
+        .ig-stats { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); text-align: center; }
+        .ig-stats span { display: flex; flex-direction: column; font-size: 0.5rem; color: rgba(255,255,255,0.72); }
+        .ig-stats b { font-size: 0.7rem; font-weight: 700; color: #fff; font-variant-numeric: tabular-nums; }
+        .ig-bio { display: flex; flex-direction: column; gap: 1px; font-size: 0.54rem; line-height: 1.35; color: rgba(255,255,255,0.86); }
+        .ig-bio b { font-size: 0.6rem; font-weight: 700; color: #fff; }
+        .ig-cat { color: rgba(255,255,255,0.5); }
+        .ig-link { display: inline-flex; align-items: center; gap: 3px; font-weight: 700; color: #e0f1ff; }
+        .ig-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+        .ig-btns span { text-align: center; padding: 5px 0; font-size: 0.56rem; font-weight: 700; border-radius: 6px; background: #262626; }
+        .ig-btns .ig-follow { background: #fff; color: #000; }
+        .ig-gtab { display: flex; justify-content: center; padding: 5px 0 4px; margin: 2px -10px -6px; border-bottom: 1px solid #fff; }
+        .ig-grid { flex: 1 1 0; min-height: 0; overflow: hidden; display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: max-content; align-content: start; gap: 2px; margin: 0 -10px; }
+        .ig-cell { position: relative; aspect-ratio: 3 / 4; background: #111; overflow: hidden; }
+        .ig-tabs { margin: auto -10px -10px; padding: 10px 14px 14px; display: flex; justify-content: space-between; color: #fff; border-top: 1px solid rgba(255,255,255,0.12); background: #000; }
+
+        @media (max-width: 1024px) {
+          .reach { grid-template-columns: minmax(0, 1fr); }
+        }
+        @media (max-width: 640px) {
+          .reach-ig { flex-direction: column; }
+          .ig-phone { width: min(210px, 58vw); margin: 28px auto 0; }
+          .reach-ig .reach-txt { padding-top: 22px; }
+        }
         .stats { margin-top: clamp(48px, 7vh, 96px); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); color: #fff; }
         .stat { padding: clamp(20px, 3vw, 40px) clamp(18px, 2.4vw, 32px); border-left: 1px solid var(--s-line-2); }
         .stat:first-child { border-left: none; padding-left: 0; }

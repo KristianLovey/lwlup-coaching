@@ -110,7 +110,7 @@ export type Coach = {
   style?: Record<Lang, string>
 }
 export const COACHES: Coach[] = [
-  { name: 'Walter Smajlović', photo: '/slike/walter-s.jpg', athletes: 10,
+  { name: 'Walter Smajlović', photo: '/slike/walter-s-2026.jpg', athletes: 10,
     role: { hr: 'Glavni trener i suosnivač', en: 'Head coach and co-founder' },
     bio: {
       hr: 'Izgradio je LWL UP na temeljima beskompromisnog rada. Deseterostruki državni prvak, vodi više od deset aktivnih natjecatelja.',

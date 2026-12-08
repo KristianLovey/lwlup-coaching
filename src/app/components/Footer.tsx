@@ -8,7 +8,7 @@ import { LEGAL, legalLines, contactLabel, contactHref, phoneE164 } from '@/lib/l
 import { EmailLink } from './EmailLink'
 
 /**
- * Podnožje: gore stupci (klub, navigacija, klub, brojke), u sredini pojas s
+ * Podnožje: gore stupci (klub, navigacija, klub), u sredini pojas s
  * podacima o pružatelju usluge (Zakon o elektroničkoj trgovini čl. 6 — naziv,
  * sjedište, kontakt), dolje copyright i pravila. Podaci dolaze iz legal.ts.
  */
@@ -32,12 +32,6 @@ export default function Footer() {
     [t('footer.links.survey'),       '/survey'],
     [t('footer.links.competitions'), '/competitions'],
     [t('footer.links.team'),         '/team'],
-  ]
-  const STATS = [
-    { val: '10+',  key: 'footer.stats.competitors' as const },
-    { val: '12',   key: 'footer.stats.records'     as const },
-    { val: '6',    key: 'footer.stats.european'    as const },
-    { val: '2026', key: 'footer.stats.founded'     as const },
   ]
 
   return (
@@ -67,18 +61,6 @@ export default function Footer() {
             <Eyebrow>{t('footer.club')}</Eyebrow>
             <div className="ft-links">
               {CLUB.map(([label, href]) => <Link key={href} href={href} className="ft-link">{label}</Link>)}
-            </div>
-          </div>
-
-          <div>
-            <Eyebrow>{t('footer.stats')}</Eyebrow>
-            <div className="ft-stats">
-              {STATS.map((s, i) => (
-                <div key={i} className="ft-stat">
-                  <span className="ft-stat-val">{s.val}</span>
-                  <span className="ft-stat-label">{t(s.key)}</span>
-                </div>
-              ))}
             </div>
           </div>
 
@@ -125,7 +107,7 @@ export default function Footer() {
         .ft-wrap { max-width: calc(var(--s-max, 1320px) + 2 * var(--s-pad-x, 60px)); margin: 0 auto; padding-left: var(--s-pad-x, 60px); padding-right: var(--s-pad-x, 60px); box-sizing: border-box; }
 
         .ft-main { padding-top: clamp(64px, 8vw, 104px); padding-bottom: clamp(56px, 7vw, 88px); }
-        .ft-grid { display: grid; grid-template-columns: 1.5fr 1fr 1fr 1.2fr; gap: clamp(40px, 5vw, 80px); align-items: start; }
+        .ft-grid { display: grid; grid-template-columns: 1.6fr 1fr 1fr; gap: clamp(40px, 5vw, 80px); align-items: start; }
 
         .ft-eyebrow { display: flex; align-items: center; gap: 10px; font-size: 0.6rem; letter-spacing: 0.3em; color: rgba(255,255,255,0.55); font-weight: 800; margin-bottom: 24px; text-transform: uppercase; }
         .ft-eyebrow::before { content: ''; width: 14px; height: 2px; background: var(--s-accent, #9b5cff); }
@@ -137,12 +119,6 @@ export default function Footer() {
         .ft-links { display: flex; flex-direction: column; gap: 18px; }
         .ft-link { font-size: 0.92rem; color: rgba(255,255,255,0.7); text-decoration: none; width: fit-content; transition: color 0.25s, transform 0.25s; }
         .ft-link:hover { color: #fff; transform: translateX(5px); }
-
-        .ft-stat { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 16px 0; border-bottom: 1px solid rgba(255,255,255,0.1); }
-        .ft-stat:first-child { padding-top: 0; }
-        .ft-stat:last-child { border-bottom: none; }
-        .ft-stat-val { font-family: var(--fd); font-size: 1.8rem; font-weight: 700; line-height: 1; color: #fff; }
-        .ft-stat-label { font-size: 0.72rem; color: rgba(255,255,255,0.55); letter-spacing: 0.06em; text-align: right; }
 
         .ft-band { border-top: 1px solid rgba(255,255,255,0.1); border-bottom: 1px solid rgba(255,255,255,0.1); background: var(--s-bg, #0a0a0a); }
         .ft-contact { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px 48px; padding-top: 40px; padding-bottom: 40px; }
@@ -156,20 +132,21 @@ export default function Footer() {
         .ft-bottom-link { color: rgba(255,255,255,0.6); text-decoration: none; transition: color 0.2s; }
         .ft-bottom-link:hover { color: #fff; }
 
+        /* tablet i mobitel: logo s opisom preko cijele širine, dvije liste poveznica jedna uz drugu */
         @media (max-width: 1024px) {
           .ft-grid { grid-template-columns: 1fr 1fr; }
+          .ft-grid > :first-child { grid-column: 1 / -1; }
           .ft-contact { grid-template-columns: 1fr 1fr; }
         }
         @media (max-width: 768px) {
           .ft-wrap { padding-left: 20px; padding-right: 20px; }
           .ft-grid { grid-template-columns: 1fr 1fr; gap: 44px 24px; }
-          .ft-grid > :first-child, .ft-grid > :last-child { grid-column: 1 / -1; }
           .ft-links { gap: 14px; }
           .ft-contact { gap: 28px; }
           .ft-bottom { grid-template-columns: 1fr; justify-items: start; }
           .ft-bottom > :last-child { justify-self: start; text-align: left; }
         }
-        /* mobitel: brojke u jednom retku, kontakt u dva stupca, manji razmaci */
+        /* mobitel: kontakt u dva stupca, manji razmaci */
         @media (max-width: 560px) {
           .ft-main { padding-top: 44px; padding-bottom: 36px; }
           .ft-grid { gap: 32px 20px; }
@@ -178,10 +155,6 @@ export default function Footer() {
           .ft-eyebrow { margin-bottom: 14px; }
           .ft-links { gap: 10px; }
           .ft-link { font-size: 0.86rem; }
-          .ft-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.1); }
-          .ft-stat { flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 6px; padding: 12px 10px !important; border-bottom: none; background: var(--s-bg-2, #101010); }
-          .ft-stat-val { font-size: 1.3rem; }
-          .ft-stat-label { font-size: 0.58rem; line-height: 1.3; text-align: left; letter-spacing: 0.02em; }
           .ft-contact { grid-template-columns: 1fr 1fr; gap: 20px 16px; padding-top: 26px; padding-bottom: 26px; }
           .ft-contact > :last-child { grid-column: 1 / -1; }
           .ft-value { font-size: 0.8rem; line-height: 1.6; }

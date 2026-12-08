@@ -9,6 +9,8 @@ import PageCta from '@/app/components/site/PageCta'
 import { useReveal } from '@/app/components/site/use-reveal'
 import { Collapse } from '@/components/ui/collapse'
 import { Num } from '@/components/ui/num'
+import { MeetGallery } from '@/app/components/site/MeetGallery'
+import { MEET_GALLERIES } from '@/lib/galleries'
 import type { CompAthlete, Competition } from '@/lib/public-data'
 import { useLanguage } from '@/context/LanguageContext'
 import '@/app/site.css'
@@ -49,6 +51,9 @@ function CompetitionCard({ comp, index }: { comp: Competition; index: number }) 
   const { t, lang } = useLanguage()
   const rv = useReveal<HTMLElement>()
   const [open, setOpen] = useState(false)
+  const [galOpen, setGalOpen] = useState(false)
+  // fotografije natjecanja (lib/galleries.ts); bez njih nema gumba ni bloka galerije
+  const photos = MEET_GALLERIES[comp.id] ?? []
   const locale = lang === 'en' ? 'en-GB' : 'hr-HR'
   const athletes = [...(comp.athletes ?? [])].sort(byResult)
   const has = athletes.length > 0
@@ -61,7 +66,7 @@ function CompetitionCard({ comp, index }: { comp: Competition; index: number }) 
   const label = { announced: t('comp.status.announced'), ongoing: t('comp.status.ongoing'), completed: t('comp.status.completed') }[comp.status]
 
   return (
-    <article ref={rv.ref} className={'cm-card ' + rv.cls + (open ? ' is-open' : '')} style={{ '--d': `${(index % 6) * 60}ms` } as CSSProperties}>
+    <article ref={rv.ref} className={'cm-card ' + rv.cls + (open || galOpen ? ' is-open' : '')} style={{ '--d': `${(index % 6) * 60}ms` } as CSSProperties}>
       <div className="cm-row">
         <DateBlock date={comp.date} locale={locale} />
 
@@ -87,6 +92,12 @@ function CompetitionCard({ comp, index }: { comp: Competition; index: number }) 
               <a href={comp.results_url} target="_blank" rel="noopener noreferrer" className="s-chip cm-link">
                 {t('comp.results')} <ExternalLink size={12} />
               </a>
+            )}
+            {photos.length > 0 && (
+              <button type="button" className="s-chip cm-toggle" aria-expanded={galOpen} onClick={() => setGalOpen(o => !o)}>
+                {galOpen ? t('comp.hide') : t('comp.gallery')} <span className="s-chip-n">{photos.length}</span>
+                <ChevronDown size={13} className="cm-chev" />
+              </button>
             )}
             {has && (
               <button type="button" className="s-chip cm-toggle" aria-expanded={open} onClick={() => setOpen(o => !o)}>
@@ -138,6 +149,14 @@ function CompetitionCard({ comp, index }: { comp: Competition; index: number }) 
               </div>
             ))}
           </div>
+        </div>
+      </Collapse>
+
+      <Collapse open={galOpen && photos.length > 0}>
+        <div className="cm-results">
+          <div className="s-label cm-results-l">{t('comp.gallery')}</div>
+          <MeetGallery photos={photos} title={name}
+            labels={{ open: t('comp.galleryOpen'), prev: t('comp.galleryPrev'), next: t('comp.galleryNext'), close: t('comp.galleryClose'), of: t('comp.galleryOf') }} />
         </div>
       </Collapse>
     </article>

@@ -36,9 +36,13 @@ const EMPTY: FormData = {
   category: '', comp_total: '', competitions: '', current_club: '',
 }
 
-const BASE_STEPS = ['OSOBNO', 'TRENING', 'PRs', 'CILJEVI']
-const ADVANCED_STEPS = ['OSOBNO', 'TRENING', 'PRs', 'NAPREDNI', 'CILJEVI']
-const CLUB_STEPS = ['OSOBNO', 'NATJECANJA']
+// Svaki korak mora stati na jedan ekran bez skrolanja: što ne stane, ide u zaseban korak.
+// Koraci se prepoznaju po imenu (ne po rednom broju), pa se popis smije mijenjati.
+const BASE_STEPS = ['OSOBNO', 'TRENING', 'PRs', 'CILJEVI', 'PRIVOLA']
+const ADVANCED_STEPS = ['OSOBNO', 'TRENING', 'PRs', 'NAPREDNI', 'PROGRAMI', 'NAVIKE', 'OPREMA', 'CILJEVI', 'PRIVOLA']
+const CLUB_STEPS = ['OSOBNO', 'KATEGORIJA', 'NATJECANJA', 'PRIVOLA']
+// Koraci koje dobiva samo napredni lifter (oznaka EXTRA u popisu koraka)
+const EXTRA_STEPS: readonly string[] = ['NAPREDNI', 'PROGRAMI', 'NAVIKE', 'OPREMA']
 
 // Polja koja postoje samo u obrascu za klub — ne šalju se u trenerski upitnik
 const CLUB_ONLY_KEYS: readonly string[] = ['citizenship', 'residence', 'birth_date', 'category', 'comp_total', 'competitions', 'current_club']
@@ -176,6 +180,11 @@ export default function SurveyPage() {
   }, [])
   const isAdvanced = !isClub && form.experience === 'Napredni'
   const STEPS = isClub ? CLUB_STEPS : isAdvanced ? ADVANCED_STEPS : BASE_STEPS
+  const cur = STEPS[step]
+
+  // Ulazak u obrazac i svaki novi korak počinju od vrha: inače stranica ostane
+  // skrolana s uvoda pa oznaka koraka i naslov završe iznad ekrana
+  useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior }) }, [step, showIntro])
 
   const set = (k: keyof FormData, v: string) => {
     setForm(p => ({ ...p, [k]: v }))
@@ -245,27 +254,27 @@ export default function SurveyPage() {
   }
 
   const canNext = () => {
-    if (isClub) {
-      if (step === 0) return !!(form.full_name && form.birth_date && form.citizenship && form.residence && form.email && form.phone_number)
-      return !!(form.category && form.competitions)
+    switch (cur) {
+      case 'OSOBNO': return isClub
+        ? !!(form.full_name && form.birth_date && form.citizenship && form.residence && form.email && form.phone_number)
+        : !!(form.full_name && form.email && form.age && form.gender && form.bodyweight)
+      case 'TRENING': return !!(form.experience && form.days_per_week)
+      case 'PRs': return !!(form.squat && form.bench && form.deadlift)
+      case 'NAPREDNI': return !!form.training_style
+      case 'NAVIKE': return !!form.nutrition_quality
+      case 'KATEGORIJA': return !!form.category
+      case 'NATJECANJA': return !!form.competitions
+      default: return true
     }
-    if (step === 0) return !!(form.full_name && form.email && form.age && form.gender && form.bodyweight)
-    if (step === 1) return !!(form.experience && form.days_per_week)
-    if (step === 2) return !!(form.squat && form.bench && form.deadlift)
-    if (step === 3 && isAdvanced) return !!(form.training_style && form.nutrition_quality)
-    return true
   }
 
   const navigate = (newStep: number) => {
     if (animating) return
     // Run validation before proceeding forward
     if (newStep > step) {
-      if (isClub) {
-        if (step === 0 && !validateClubStep0()) return
-      } else {
-        if (step === 0 && !validateStep0()) return
-        if (step === 2 && !validateStep2()) return
-      }
+      if (cur === 'OSOBNO' && !(isClub ? validateClubStep0() : validateStep0())) return
+      if (cur === 'PRs' && !validateStep2()) return
+      if (cur === 'NATJECANJA' && !validateClubStep1()) return
     }
     setDir(newStep > step ? 1 : -1)
     setAnimating(true)
@@ -340,8 +349,8 @@ export default function SurveyPage() {
   const cls = (name: keyof FormData) => 's-input' + (fieldErrors[name] ? ' is-err' : '')
 
   // Polje obrasca za klub: labela + input + greška (props mogu zamijeniti onChange)
-  const clubInput = (name: keyof FormData, label: string, placeholder: string, props: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
-    <div className="s-field">
+  const clubInput = (name: keyof FormData, label: string, placeholder: string, props: React.InputHTMLAttributes<HTMLInputElement> = {}, cell = '') => (
+    <div className={'s-field' + (cell ? ' ' + cell : '')}>
       <label htmlFor={`f-${name}`}>{label}</label>
       <input id={`f-${name}`} name={name} className={cls(name)} value={form[name]} onChange={e => set(name, e.target.value)} placeholder={placeholder} {...props} />
       {errMsg(fieldErrors[name])}
@@ -363,7 +372,7 @@ export default function SurveyPage() {
   )
   const stepTitle = (a: string, b: string, lead?: React.ReactNode) => (
     <div className="sv-step-head">
-      <h2 className="sv-h2">{a}<br /><span>{b}</span></h2>
+      <h2 className="sv-h2">{a}<br />{' '}<span>{b}</span></h2>
       {lead}
     </div>
   )
@@ -447,7 +456,7 @@ export default function SurveyPage() {
                 return (
                   <button key={c.name} type="button" role="radio" aria-checked={on} className="sv-coach"
                     onClick={() => setForm(p => ({ ...p, chosen_coach: c.name }))}>
-                    <span className="sv-coach-img"><Image src={c.photo} alt="" fill sizes="56px" quality={50} /></span>
+                    <span className="sv-coach-img"><Image src={c.photo} alt="" fill sizes="(max-width: 640px) 34vw, 130px" quality={75} /></span>
                     <span className="sv-coach-t"><b>{first}</b><small>{rest.join(' ')}</small></span>
                     <i aria-hidden>{on && <Check size={11} strokeWidth={3} />}</i>
                   </button>
@@ -483,7 +492,7 @@ export default function SurveyPage() {
             <p className="s-body">Ispuni kratki upitnik. Javit ćemo ti se i dogovoriti sve detalje.</p>
             {!isClub && coach && (
               <div className="sv-side-coach">
-                <span className="sv-coach-img"><Image src={coach.photo} alt="" fill sizes="56px" quality={50} /></span>
+                <span className="sv-coach-img"><Image src={coach.photo} alt="" fill sizes="56px" quality={75} /></span>
                 <span className="sv-coach-t"><small>Tvoj trener</small><b>{coach.name}</b></span>
                 <button type="button" className="sv-textbtn" onClick={() => setShowIntro(true)}>Promijeni</button>
               </div>
@@ -492,7 +501,7 @@ export default function SurveyPage() {
               {STEPS.map((s, i) => (
                 <li key={s + i} className={i < step ? 'done' : i === step ? 'on' : ''} aria-current={i === step ? 'step' : undefined}>
                   <span className="sv-steps-n">{i < step ? <Check size={12} strokeWidth={3} /> : String(i + 1).padStart(2, '0')}</span>
-                  <span className="sv-steps-l">{s}{s === 'NAPREDNI' && <em>EXTRA</em>}</span>
+                  <span className="sv-steps-l">{s}{EXTRA_STEPS.includes(s) && <em>EXTRA</em>}</span>
                 </li>
               ))}
             </ol>
@@ -517,24 +526,23 @@ export default function SurveyPage() {
           {/* Animirani sadržaj koraka */}
           <div ref={contentRef} className={'sv-step ' + (animating ? (dir > 0 ? 'out-l' : 'out-r') : (dir > 0 ? 'in-r' : 'in-l'))}>
 
-            {/* Trenerski upitnik — nepromijenjen, samo omotan u mode === 'coaching' */}
-            {mode === 'coaching' && (<>
-            {/* ── STEP 0: OSOBNI PODACI ─────────────────────── */}
-            {step === 0 && (
+            {/* ── TRENERSTVO ─────────────────────────────────── */}
+            {mode === 'coaching' && cur === 'OSOBNO' && (
               <div>
                 {stepTitle('Upoznajmo', 'se')}
-                <div className="sv-fields">
-                  <div className="s-field">
+                {/* dva stupca na računalu; na mobitelu duga polja idu preko cijele širine */}
+                <div className="sv-grid">
+                  <div className="s-field sv-m-full">
                     <label htmlFor="f-full_name">Puno ime</label>
                     <input id="f-full_name" name="full_name" className={cls('full_name')} value={form.full_name} onChange={e => set('full_name', e.target.value)} placeholder="Ime i prezime" autoComplete="name" />
                     {errMsg(fieldErrors.full_name)}
                   </div>
-                  <div className="s-field">
+                  <div className="s-field sv-m-full">
                     <label htmlFor="f-email">Email adresa</label>
                     <input id="f-email" name="email" type="email" className={cls('email')} value={form.email} onChange={e => set('email', e.target.value)} placeholder="tvoj@email.com" autoComplete="email" />
                     {errMsg(fieldErrors.email)}
                   </div>
-                  <div className="s-field">
+                  <div className="s-field sv-m-full">
                     <label htmlFor="f-phone_number">Telefon</label>
                     <input id="f-phone_number" name="phone_number" type="tel" className={cls('phone_number')} value={form.phone_number}
                       onChange={e => {
@@ -545,44 +553,41 @@ export default function SurveyPage() {
                       placeholder="091 234 567" autoComplete="tel" />
                     {errMsg(fieldErrors.phone_number)}
                   </div>
-                  <div className="sv-two">
-                    <div className="s-field">
-                      <label htmlFor="f-age">Dob</label>
-                      <input id="f-age" name="age" type="number" className={cls('age')} value={form.age}
-                        onChange={e => {
-                          const v = e.target.value.replace(/[^0-9]/g, '')
-                          set('age', v)
-                        }}
-                        placeholder="24" />
-                      {errMsg(fieldErrors.age)}
-                    </div>
-                    <div className="s-field">
-                      <label htmlFor="f-bodyweight">Težina (kg)</label>
-                      <input id="f-bodyweight" name="bodyweight" inputMode="decimal" className={cls('bodyweight')} value={form.bodyweight}
-                        onChange={e => set('bodyweight', filterLiftInput(e.target.value))}
-                        placeholder="83" />
-                      {errMsg(fieldErrors.bodyweight)}
-                    </div>
-                  </div>
-                  <div className="s-field">
+                  <div className="s-field sv-m-full">
                     <span className="s-field-label">Spol</span>
                     <div className="sv-chips">
                       {['Muško', 'Žensko', 'Drugo'].map(g => chip(g, form.gender, () => set('gender', g)))}
                     </div>
                     {errMsg(fieldErrors.gender)}
                   </div>
+                  <div className="s-field">
+                    <label htmlFor="f-age">Dob</label>
+                    <input id="f-age" name="age" type="number" className={cls('age')} value={form.age}
+                      onChange={e => {
+                        const v = e.target.value.replace(/[^0-9]/g, '')
+                        set('age', v)
+                      }}
+                      placeholder="24" />
+                    {errMsg(fieldErrors.age)}
+                  </div>
+                  <div className="s-field">
+                    <label htmlFor="f-bodyweight">Težina (kg)</label>
+                    <input id="f-bodyweight" name="bodyweight" inputMode="decimal" className={cls('bodyweight')} value={form.bodyweight}
+                      onChange={e => set('bodyweight', filterLiftInput(e.target.value))}
+                      placeholder="83" />
+                    {errMsg(fieldErrors.bodyweight)}
+                  </div>
                 </div>
               </div>
             )}
 
-            {/* ── STEP 1: TRENING ──────────────────────────── */}
-            {step === 1 && (
+            {mode === 'coaching' && cur === 'TRENING' && (
               <div>
                 {stepTitle('Tvoj', 'trening')}
                 <div className="sv-fields">
                   <div className="s-field">
                     <span className="s-field-label">Iskustvo u powerliftingu</span>
-                    <div className="sv-opts">
+                    <div className="sv-opts sv-opts--3">
                       {[
                         { val: 'Početnik', sub: 'Manje od 1 godine' },
                         { val: 'Srednji', sub: '1-3 godine treninga' },
@@ -590,49 +595,52 @@ export default function SurveyPage() {
                       ].map(({ val, sub }) => option(val, sub, form.experience, () => set('experience', val)))}
                     </div>
                     {form.experience === 'Napredni' && (
-                      <div className="sv-note">Dodat ćemo ti još jedan korak s naprednijim pitanjima.</div>
+                      <div className="sv-note">Dodat ćemo ti četiri kratka koraka s naprednijim pitanjima.</div>
                     )}
                   </div>
-                  <div className="s-field">
-                    <span className="s-field-label">Dana tjedno</span>
-                    <div className="sv-chips">
-                      {['2', '3', '4', '5', '6'].map(d => chip(d, form.days_per_week, () => set('days_per_week', d), ' sv-day'))}
+                  <div className="sv-grid">
+                    <div className="s-field sv-m-full">
+                      <span className="s-field-label">Dana tjedno</span>
+                      <div className="sv-chips">
+                        {['2', '3', '4', '5', '6'].map(d => chip(d, form.days_per_week, () => set('days_per_week', d), ' sv-day'))}
+                      </div>
                     </div>
-                  </div>
-                  <div className="s-field">
-                    <span className="s-field-label">Natjecao/la si se?</span>
-                    <div className="sv-chips">
-                      {['Da', 'Ne', 'Planiram'].map(v => chip(v, form.has_competed, () => set('has_competed', v)))}
+                    <div className="s-field sv-m-full">
+                      <span className="s-field-label">Natjecao/la si se?</span>
+                      <div className="sv-chips">
+                        {['Da', 'Ne', 'Planiram'].map(v => chip(v, form.has_competed, () => set('has_competed', v)))}
+                      </div>
                     </div>
                   </div>
                 </div>
               </div>
             )}
 
-            {/* ── STEP 2: PRs ──────────────────────────────── */}
-            {step === 2 && (
+            {mode === 'coaching' && cur === 'PRs' && (
               <div>
                 {stepTitle('Tvoje', 'brojke', <>
                   <p className="s-body">Unesi procijenjene 1RM maksimale ili zadnji težak set.</p>
                   <p className="sv-small">Decimale upiši zarezom, npr. 142,5</p>
                 </>)}
                 <div className="sv-fields">
-                  {([
-                    { key: 'squat', label: 'Squat' },
-                    { key: 'bench', label: 'Bench Press' },
-                    { key: 'deadlift', label: 'Deadlift' },
-                  ] as { key: keyof FormData; label: string }[]).map(f => (
-                    <div key={f.key} className="s-field">
-                      <label htmlFor={`f-${f.key}`}>{f.label}</label>
-                      <div className="sv-unit">
-                        <input id={`f-${f.key}`} name={f.key} inputMode="decimal" className={cls(f.key) + ' sv-lift'}
-                          value={form[f.key]} onChange={e => setLift(f.key, e.target.value)} placeholder="0" />
-                        <span>KG</span>
+                  <div className="sv-grid sv-grid--3">
+                    {([
+                      { key: 'squat', label: 'Squat' },
+                      { key: 'bench', label: 'Bench Press' },
+                      { key: 'deadlift', label: 'Deadlift' },
+                    ] as { key: keyof FormData; label: string }[]).map(f => (
+                      <div key={f.key} className="s-field sv-m-full">
+                        <label htmlFor={`f-${f.key}`}>{f.label}</label>
+                        <div className="sv-unit">
+                          <input id={`f-${f.key}`} name={f.key} inputMode="decimal" className={cls(f.key) + ' sv-lift'}
+                            value={form[f.key]} onChange={e => setLift(f.key, e.target.value)} placeholder="0" />
+                          <span>KG</span>
+                        </div>
+                        {errMsg(fieldErrors[f.key])}
                       </div>
-                      {errMsg(fieldErrors[f.key])}
-                    </div>
-                  ))}
+                    ))}
 
+                  </div>
                   {totalVal !== null && totalVal > 0 && (
                     <div className="sv-total">
                       <span className="s-label">Total</span>
@@ -643,14 +651,13 @@ export default function SurveyPage() {
               </div>
             )}
 
-            {/* ── STEP 3: NAPREDNI ─────────────────────────── */}
-            {step === 3 && isAdvanced && (
+            {mode === 'coaching' && cur === 'NAPREDNI' && (
               <div>
-                {stepTitle('Napredniji', 'profil', <p className="s-body">Budući da imaš iskustva, želimo znati više kako bismo program što bolje prilagodili.</p>)}
+                {stepTitle('Napredniji', 'profil', <p className="s-body">Imaš iskustva, pa želimo znati više da program bolje prilagodimo.</p>)}
                 <div className="sv-fields">
                   <div className="s-field">
                     <span className="s-field-label">Kakav tip treninga si dosad radio/la?</span>
-                    <div className="sv-opts">
+                    <div className="sv-opts sv-opts--2">
                       {[
                         { val: 'Powerlifting specifičan', sub: 'SBD fokus, peaking, comp prep' },
                         { val: 'Powerbuilding', sub: 'Miks snage i hipertrofije' },
@@ -659,10 +666,32 @@ export default function SurveyPage() {
                       ].map(({ val, sub }) => option(val, sub, form.training_style, () => set('training_style', val)))}
                     </div>
                   </div>
+                </div>
+              </div>
+            )}
+
+            {mode === 'coaching' && cur === 'PROGRAMI' && (
+              <div>
+                {stepTitle('Programi i', 'treneri')}
+                <div className="sv-fields">
                   <div className="s-field">
                     <label htmlFor="f-program_history">Koji programi / treneri su te oblikovali?</label>
                     <input id="f-program_history" name="program_history" className="s-input" value={form.program_history} onChange={e => set('program_history', e.target.value)} placeholder="npr. Sheiko, Juggernaut, Nučec, Sam..." />
                   </div>
+                  <div className="s-field">
+                    <span className="s-field-label">Jesi li imao/la trenera dosad?</span>
+                    <div className="sv-chips">
+                      {['Da, online', 'Da, in-person', 'Nikad', 'Trenutno imam'].map(v => chip(v, form.coaching_history, () => set('coaching_history', v)))}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {mode === 'coaching' && cur === 'NAVIKE' && (
+              <div>
+                {stepTitle('Tvoje', 'navike')}
+                <div className="sv-fields">
                   <div className="s-field">
                     <span className="s-field-label">Koliko traje tipična sesija?</span>
                     <div className="sv-chips">
@@ -684,6 +713,14 @@ export default function SurveyPage() {
                     <label htmlFor="f-supplements">Koje suplemente koristiš?</label>
                     <input id="f-supplements" name="supplements" className="s-input" value={form.supplements} onChange={e => set('supplements', e.target.value)} placeholder="npr. Kreatin, protein, kofein, vitamini..." />
                   </div>
+                </div>
+              </div>
+            )}
+
+            {mode === 'coaching' && cur === 'OPREMA' && (
+              <div>
+                {stepTitle('Oprema i', 'oporavak')}
+                <div className="sv-fields">
                   <div className="s-field">
                     <span className="s-field-label">Oprema koju koristiš / imaš</span>
                     <div className="sv-chips">
@@ -715,27 +752,20 @@ export default function SurveyPage() {
                       })}
                     </div>
                   </div>
-                  <div className="s-field">
-                    <span className="s-field-label">Jesi li imao/la trenera dosad?</span>
-                    <div className="sv-chips">
-                      {['Da, online', 'Da, in-person', 'Nikad', 'Trenutno imam'].map(v => chip(v, form.coaching_history, () => set('coaching_history', v)))}
-                    </div>
-                  </div>
                 </div>
               </div>
             )}
 
-            {/* ── STEP 3 (base) or 4 (advanced): CILJEVI ───── */}
-            {((step === 3 && !isAdvanced) || (step === 4 && isAdvanced)) && (
+            {mode === 'coaching' && cur === 'CILJEVI' && (
               <div>
                 {stepTitle('Tvoji', 'ciljevi', <p className="s-body">Ovo je opcionalno, ali što više znaš nam reći, to bolje možemo prilagoditi program.</p>)}
-                <div className="sv-fields">
+                <div className="sv-grid">
                   {[
-                    { key: 'goals', label: 'Ciljevi', ph: 'npr. Natjecanje, povećati total za 50kg, naučiti tehniku...' },
-                    { key: 'injuries', label: 'Ozljede ili ograničenja', ph: 'npr. Bol u koljenu, ozljeda ramena...' },
-                    { key: 'additional', label: 'Dodatno (opcionalno)', ph: 'Sve što misliš da je bitno...' },
+                    { key: 'goals', label: 'Ciljevi', ph: 'npr. Natjecanje, povećati total za 50kg, naučiti tehniku...', cell: 'sv-full' },
+                    { key: 'injuries', label: 'Ozljede ili ograničenja', ph: 'npr. Bol u koljenu, ozljeda ramena...', cell: 'sv-m-full' },
+                    { key: 'additional', label: 'Dodatno (opcionalno)', ph: 'Sve što misliš da je bitno...', cell: 'sv-m-full' },
                   ].map(f => (
-                    <div key={f.key} className="s-field">
+                    <div key={f.key} className={'s-field ' + f.cell}>
                       <label htmlFor={`f-${f.key}`}>{f.label}</label>
                       <textarea id={`f-${f.key}`} name={f.key} className="s-input" value={(form as any)[f.key]}
                         onChange={e => set(f.key as keyof FormData, e.target.value)}
@@ -745,35 +775,31 @@ export default function SurveyPage() {
                 </div>
               </div>
             )}
-            </>)}
 
-            {/* ── KLUB · STEP 0: OSOBNI PODACI ─────────────── */}
-            {isClub && step === 0 && (
+            {/* ── KLUB ───────────────────────────────────────── */}
+            {isClub && cur === 'OSOBNO' && (
               <div>
                 {stepTitle('Upoznajmo', 'se')}
-                <div className="sv-fields">
-                  {clubInput('full_name', 'Ime i prezime', 'Ime i prezime', { autoComplete: 'name' })}
-                  {clubInput('birth_date', 'Datum rođenja', '', { type: 'date', max: today, autoComplete: 'bday' })}
-                  <div className="sv-two">
-                    {clubInput('citizenship', 'Državljanstvo', 'npr. Hrvatsko')}
-                    {clubInput('residence', 'Mjesto prebivališta', 'npr. Zagreb')}
-                  </div>
-                  {clubInput('email', 'Email adresa', 'tvoj@email.com', { type: 'email', autoComplete: 'email' })}
+                <div className="sv-grid">
+                  {clubInput('full_name', 'Ime i prezime', 'Ime i prezime', { autoComplete: 'name' }, 'sv-m-full')}
+                  {clubInput('birth_date', 'Datum rođenja', '', { type: 'date', max: today, autoComplete: 'bday' }, 'sv-m-full')}
+                  {clubInput('citizenship', 'Državljanstvo', 'npr. Hrvatsko')}
+                  {clubInput('residence', 'Mjesto prebivališta', 'npr. Zagreb')}
+                  {clubInput('email', 'Email adresa', 'tvoj@email.com', { type: 'email', autoComplete: 'email' }, 'sv-m-full')}
                   {clubInput('phone_number', 'Mobitel', '091 234 567', {
                     type: 'tel', autoComplete: 'tel',
                     onChange: e => set('phone_number', e.target.value.replace(/[^0-9\s\+\-\(\)]/g, '')),
-                  })}
+                  }, 'sv-m-full')}
                 </div>
               </div>
             )}
 
-            {/* ── KLUB · STEP 1: NATJECANJA ────────────────── */}
-            {isClub && step === 1 && (
+            {isClub && cur === 'KATEGORIJA' && (
               <div>
-                {stepTitle('Natjecateljski', 'profil')}
+                {stepTitle('Težinska', 'kategorija')}
                 <div className="sv-fields">
                   <div className="s-field">
-                    <span className="s-field-label">Težinska kategorija</span>
+                    <span className="s-field-label">Kategorija u kojoj nastupaš</span>
                     {WEIGHT_CLASSES.map(g => (
                       <div key={g.sex} className="sv-cat">
                         <span className="sv-cat-l">{g.label}</span>
@@ -787,7 +813,20 @@ export default function SurveyPage() {
                     ))}
                     {errMsg(fieldErrors.category)}
                   </div>
+                  <div>
+                    {clubInput('current_club', 'Trenutni klub (ako postoji)', 'Ostavi prazno ako nisi član kluba')}
+                    {form.current_club.trim() && (
+                      <div className="sv-note sv-note--warn">Članstvo u LWL UP-u moguće je tek nakon ispisa iz trenutnog kluba.</div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
 
+            {isClub && cur === 'NATJECANJA' && (
+              <div>
+                {stepTitle('Natjecateljski', 'profil')}
+                <div className="sv-fields">
                   <div>
                     <div className="sv-two">
                       {clubInput('competitions', 'Broj natjecanja', '0', {
@@ -803,45 +842,39 @@ export default function SurveyPage() {
                       Najbolji natjecateljski total. Ako se još nisi natjecao/la, upiši 0 natjecanja i ostavi total prazan.
                     </p>
                   </div>
+                </div>
+              </div>
+            )}
 
-                  <div>
-                    {clubInput('current_club', 'Trenutni klub (ako postoji)', 'Ostavi prazno ako nisi član kluba')}
-                    {form.current_club.trim() && (
-                      <div className="sv-note sv-note--warn">Članstvo u LWL UP-u moguće je tek nakon ispisa iz trenutnog kluba.</div>
-                    )}
+            {/* ── PRIVOLA (zadnji korak oba obrasca) ─────────── */}
+            {cur === 'PRIVOLA' && (
+              <div>
+                {stepTitle('Još samo', 'privola')}
+                <div className="sv-consent">
+                  <ConsentCheck id="consent-general" checked={consent} onChange={setConsent}>
+                    {CONSENT.general}
+                  </ConsentCheck>
+
+                  {hasHealthData && (
+                    <ConsentCheck id="consent-health" checked={healthConsent} onChange={setHealthConsent}>
+                      {CONSENT.health}
+                    </ConsentCheck>
+                  )}
+
+                  {isMinor && (
+                    <ConsentCheck id="consent-guardian" checked={guardianConsent} onChange={setGuardianConsent}>
+                      {CONSENT.guardian}
+                    </ConsentCheck>
+                  )}
+
+                  <div className="sv-consent-foot">
+                    <Link href="/pravila" target="_blank" rel="noopener noreferrer" className="sv-textbtn sv-ul">Pravila privatnosti i korištenja</Link>
+                    {hasHealthData && <span className="sv-small">Polje o ozljedama možeš i isprazniti, prijava se šalje i bez njega.</span>}
                   </div>
                 </div>
               </div>
             )}
           </div>
-
-          {/* ── PRIVOLA ─────────────────────────────────────── */}
-          {last && (
-            <div className="sv-consent">
-              <span className="s-label">Privola</span>
-
-              <ConsentCheck id="consent-general" checked={consent} onChange={setConsent}>
-                {CONSENT.general}
-              </ConsentCheck>
-
-              {hasHealthData && (
-                <ConsentCheck id="consent-health" checked={healthConsent} onChange={setHealthConsent}>
-                  {CONSENT.health}
-                </ConsentCheck>
-              )}
-
-              {isMinor && (
-                <ConsentCheck id="consent-guardian" checked={guardianConsent} onChange={setGuardianConsent}>
-                  {CONSENT.guardian}
-                </ConsentCheck>
-              )}
-
-              <div className="sv-consent-foot">
-                <Link href="/pravila" target="_blank" rel="noopener noreferrer" className="sv-textbtn sv-ul">Pravila privatnosti i korištenja</Link>
-                {hasHealthData && <span className="sv-small">Polje o ozljedama možeš i isprazniti, prijava se šalje i bez njega.</span>}
-              </div>
-            </div>
-          )}
 
           {/* ── NAVIGACIJA ──────────────────────────────────── */}
           <div className="sv-nav">
@@ -934,26 +967,26 @@ const styles = (
 
     /* obrazac */
     .sv-layout { display: grid; grid-template-columns: clamp(260px, 28vw, 380px) minmax(0, 1fr); min-height: 100svh; }
-    .sv-side { position: sticky; top: 0; align-self: start; height: 100vh; display: flex; flex-direction: column; justify-content: space-between; gap: 32px; padding: calc(var(--s-nav) + clamp(28px, 5vh, 56px)) clamp(24px, 3vw, 44px) clamp(28px, 5vh, 48px); border-right: 1px solid var(--s-line); background: radial-gradient(ellipse 120% 50% at 0% 100%, rgba(155,92,255,0.1), transparent 70%), #0c0c0c; overflow: hidden; }
-    .sv-side-h { font-family: var(--fd); font-weight: 700; text-transform: uppercase; font-size: clamp(2rem, 3.2vw, 2.9rem); line-height: 1.02; margin: 16px 0 16px; }
-    .sv-steps { list-style: none; margin: clamp(24px, 5vh, 44px) 0 0; padding: 0; display: flex; flex-direction: column; }
-    .sv-steps li { position: relative; display: flex; align-items: center; gap: 14px; padding: 10px 0; color: var(--s-faint); transition: color 0.3s; }
-    .sv-steps li + li::before { content: ''; position: absolute; left: 15px; top: -10px; height: 20px; width: 1px; background: var(--s-line); }
+    .sv-side { position: sticky; top: 0; align-self: start; height: 100vh; display: flex; flex-direction: column; justify-content: space-between; gap: clamp(14px, 3vh, 32px); padding: calc(var(--s-nav) + clamp(16px, 4vh, 56px)) clamp(24px, 3vw, 44px) clamp(16px, 4vh, 48px); border-right: 1px solid var(--s-line); background: radial-gradient(ellipse 120% 50% at 0% 100%, rgba(155,92,255,0.1), transparent 70%), #0c0c0c; overflow: hidden; }
+    .sv-side-h { font-family: var(--fd); font-weight: 700; text-transform: uppercase; font-size: clamp(1.7rem, min(3.2vw, 5.4vh), 2.9rem); line-height: 1.02; margin: clamp(10px, 2vh, 16px) 0; }
+    .sv-steps { --li-pad: clamp(4px, 1.1vh, 10px); --n: clamp(26px, 4.2vh, 31px); list-style: none; margin: clamp(14px, 3.6vh, 44px) 0 0; padding: 0; display: flex; flex-direction: column; }
+    .sv-steps li { position: relative; display: flex; align-items: center; gap: 14px; padding: var(--li-pad) 0; color: var(--s-faint); transition: color 0.3s; }
+    .sv-steps li + li::before { content: ''; position: absolute; left: calc(var(--n) / 2 - 1px); top: calc(-1 * var(--li-pad)); height: calc(2 * var(--li-pad)); width: 1px; background: var(--s-line); }
     .sv-steps li.done + li::before { background: var(--s-accent); }
-    .sv-steps-n { width: 31px; height: 31px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--s-line-2); font-family: var(--fd); font-size: 0.82rem; font-weight: 700; letter-spacing: 0.04em; background: #0c0c0c; transition: all 0.3s; }
+    .sv-steps-n { width: var(--n); height: var(--n); flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--s-line-2); font-family: var(--fd); font-size: 0.82rem; font-weight: 700; letter-spacing: 0.04em; background: #0c0c0c; transition: all 0.3s; }
     .sv-steps li.on { color: #fff; }
     .sv-steps li.on .sv-steps-n { border-color: #fff; color: #fff; }
     .sv-steps li.done { color: var(--s-dim); }
     .sv-steps li.done .sv-steps-n { background: var(--s-accent); border-color: var(--s-accent); color: #fff; }
     .sv-steps-l { font-size: 0.66rem; font-weight: 800; letter-spacing: 0.22em; text-transform: uppercase; }
     .sv-steps-l em { font-style: normal; margin-left: 8px; padding: 2px 6px; font-size: 0.5rem; letter-spacing: 0.16em; color: var(--s-accent); border: 1px solid rgba(155,92,255,0.4); }
-    .sv-side-total { border-top: 1px solid var(--s-line); padding-top: 20px; animation: svUp 0.4s var(--s-ease) both; }
-    .sv-side-total b, .sv-total b { display: block; font-family: var(--fd); font-weight: 700; font-size: clamp(2.8rem, 4vw, 3.6rem); line-height: 1; margin-top: 8px; font-variant-numeric: tabular-nums; color: var(--s-accent); }
+    .sv-side-total { border-top: 1px solid var(--s-line); padding-top: clamp(12px, 2.4vh, 20px); animation: svUp 0.4s var(--s-ease) both; }
+    .sv-side-total b, .sv-total b { display: block; font-family: var(--fd); font-weight: 700; font-size: clamp(2.2rem, min(4vw, 6vh), 3.6rem); line-height: 1; margin-top: 8px; font-variant-numeric: tabular-nums; color: var(--s-accent); }
     .sv-side-total small, .sv-total small, .sv-done-kpis small { font-size: 0.35em; margin-left: 6px; color: var(--s-mute); font-family: var(--fm); }
 
-    .sv-main { padding: calc(var(--s-nav) + clamp(28px, 6vh, 64px)) clamp(20px, 6vw, 96px) clamp(48px, 8vh, 96px); min-width: 0; }
+    .sv-main { --gap: clamp(12px, 2.4vh, 24px); padding: calc(var(--s-nav) + clamp(16px, 4.5vh, 56px)) clamp(20px, 6vw, 96px) clamp(16px, 4vh, 56px); min-width: 0; }
     .sv-main > * { max-width: 600px; }
-    .sv-progress { display: grid; grid-template-columns: auto auto minmax(0, 1fr); align-items: center; gap: 14px; margin-bottom: clamp(28px, 5vh, 48px); font-size: 0.62rem; font-weight: 800; letter-spacing: 0.24em; color: var(--s-dim); }
+    .sv-progress { display: grid; grid-template-columns: auto auto minmax(0, 1fr); align-items: center; gap: 14px; margin-bottom: clamp(14px, 3.4vh, 40px); font-size: 0.62rem; font-weight: 800; letter-spacing: 0.24em; color: var(--s-dim); }
     .sv-progress-l { color: var(--s-mute); }
     .sv-progress i { height: 2px; background: var(--s-line); position: relative; overflow: hidden; }
     .sv-progress i b { position: absolute; inset: 0 auto 0 0; background: var(--s-accent); transition: width 0.6s var(--s-ease); }
@@ -962,11 +995,17 @@ const styles = (
     .sv-step.in-l { animation: svInL 0.45s var(--s-ease) both; }
     .sv-step.out-l { animation: svOutL 0.32s cubic-bezier(0.4,0,1,1) forwards; }
     .sv-step.out-r { animation: svOutR 0.32s cubic-bezier(0.4,0,1,1) forwards; }
-    .sv-step-head { margin-bottom: clamp(24px, 4.5vh, 40px); display: flex; flex-direction: column; gap: 10px; }
-    .sv-h2 { font-family: var(--fd); font-weight: 700; text-transform: uppercase; font-size: clamp(2.6rem, min(5.4vw, 8vh), 4.2rem); line-height: 1; letter-spacing: -0.01em; margin: 0 0 6px; }
+    .sv-step-head { margin-bottom: clamp(14px, 3vh, 36px); display: flex; flex-direction: column; gap: clamp(4px, 1vh, 10px); }
+    .sv-h2 { font-family: var(--fd); font-weight: 700; text-transform: uppercase; font-size: clamp(2rem, min(5.4vw, 6.6vh), 4.2rem); line-height: 1; letter-spacing: -0.01em; margin: 0 0 6px; }
     .sv-small { font-size: 0.78rem; color: var(--s-mute); margin: 0; line-height: 1.6; }
     .sv-after { margin-top: 10px; }
-    .sv-fields { display: flex; flex-direction: column; gap: clamp(20px, 3.4vh, 28px); }
+    .sv-fields { display: flex; flex-direction: column; gap: var(--gap); }
+    /* mreža polja: dva (ili tri) stupca; na mobitelu .sv-m-full ide preko cijele širine, a kratka polja ostaju u paru */
+    .sv-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap) 16px; align-items: start; }
+    .sv-grid--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .sv-full { grid-column: 1 / -1; }
+    .sv .s-input { height: clamp(44px, 6.6vh, 52px); }
+    .sv textarea.s-input { height: clamp(72px, 12vh, 120px); min-height: 0; }
     .sv-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
     .sv input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; }
     .sv input[type=date] { color-scheme: dark; }
@@ -974,13 +1013,15 @@ const styles = (
     .sv-err { font-size: 0.76rem; color: #ff8a8a; }
 
     .sv-chips { display: flex; flex-wrap: wrap; gap: 8px; }
-    .s-page .sv-chip { min-height: 46px; padding: 0 18px; background: var(--s-card); color: var(--s-dim); border: 1px solid var(--s-line-2); font: inherit; font-size: 0.86rem; font-weight: 600; cursor: pointer; transition: border-color 0.2s, color 0.2s, background 0.2s; }
+    .s-page .sv-chip { min-height: clamp(40px, 6vh, 46px); padding: 0 18px; background: var(--s-card); color: var(--s-dim); border: 1px solid var(--s-line-2); font: inherit; font-size: 0.86rem; font-weight: 600; cursor: pointer; transition: border-color 0.2s, color 0.2s, background 0.2s; }
     .s-page .sv-chip:hover { border-color: var(--s-line-3); color: #fff; }
     .s-page .sv-chip[aria-pressed="true"] { background: #fff; border-color: #fff; color: #000; }
     .s-page .sv-chip[aria-pressed="true"]:hover { background: var(--s-accent); border-color: var(--s-accent); color: #fff; }
-    .s-page .sv-day { width: 54px; padding: 0; font-family: var(--fd); font-size: 1.2rem; font-weight: 700; }
+    .s-page .sv-day { width: 50px; padding: 0; font-family: var(--fd); font-size: 1.2rem; font-weight: 700; }
     .sv-opts { display: flex; flex-direction: column; gap: 8px; }
-    .s-page .sv-opt { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 15px 18px; text-align: left; background: var(--s-card); border: 1px solid var(--s-line-2); color: inherit; font: inherit; cursor: pointer; transition: border-color 0.2s, background 0.2s; }
+    .sv-opts--2, .sv-opts--3 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .sv-opts--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .s-page .sv-opt { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: clamp(10px, 1.8vh, 15px) clamp(12px, 1.4vw, 18px); text-align: left; background: var(--s-card); border: 1px solid var(--s-line-2); color: inherit; font: inherit; cursor: pointer; transition: border-color 0.2s, background 0.2s; }
     .s-page .sv-opt:hover { border-color: var(--s-line-3); }
     .s-page .sv-opt[aria-pressed="true"] { border-color: var(--s-accent); background: linear-gradient(90deg, rgba(155,92,255,0.12), transparent 70%), var(--s-card); }
     .sv-opt span { display: flex; flex-direction: column; gap: 3px; }
@@ -1001,17 +1042,17 @@ const styles = (
     .sv-cat-l { font-size: 0.56rem; font-weight: 800; letter-spacing: 0.24em; color: var(--s-faint); }
 
     .sv-unit { position: relative; }
-    .sv-unit .sv-lift { height: 64px; padding-right: 56px; font-family: var(--fd); font-size: 1.7rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .sv-unit .sv-lift { height: clamp(52px, 8.4vh, 64px); padding-right: 56px; font-family: var(--fd); font-size: 1.7rem; font-weight: 600; font-variant-numeric: tabular-nums; }
     .sv-unit span { position: absolute; right: 18px; top: 50%; transform: translateY(-50%); font-size: 0.62rem; font-weight: 800; letter-spacing: 0.2em; color: var(--s-mute); pointer-events: none; }
-    .sv-total { display: flex; justify-content: space-between; align-items: center; padding: 18px 22px; background: var(--s-card); border: 1px solid var(--s-line-2); border-top: 2px solid var(--s-accent); animation: svUp 0.3s ease both; }
-    .sv-total b { margin: 0; font-size: 2.4rem; }
+    .sv-total { display: flex; justify-content: space-between; align-items: center; padding: clamp(10px, 2vh, 18px) 22px; background: var(--s-card); border: 1px solid var(--s-line-2); border-top: 2px solid var(--s-accent); animation: svUp 0.3s ease both; }
+    .sv-total b { margin: 0; font-size: clamp(1.8rem, 4.4vh, 2.4rem); }
 
-    .sv-consent { margin-top: clamp(28px, 5vh, 44px); padding: 20px 22px; border: 1px solid var(--s-line-2); background: var(--s-card); display: flex; flex-direction: column; gap: 16px; }
-    .sv-consent label { display: flex; align-items: flex-start; gap: 12px; cursor: pointer; font-size: 0.84rem; line-height: 1.7; color: var(--s-dim); }
+    .sv-consent { margin-top: 0; padding: clamp(14px, 2.6vh, 20px) 22px; border: 1px solid var(--s-line-2); background: var(--s-card); display: flex; flex-direction: column; gap: 16px; }
+    .sv-consent label { display: flex; align-items: flex-start; gap: 12px; cursor: pointer; font-size: 0.84rem; line-height: 1.6; color: var(--s-dim); }
     .sv-consent input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; margin-top: 3px; accent-color: var(--s-accent); cursor: pointer; }
     .sv-consent-foot { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: baseline; padding-top: 14px; border-top: 1px solid var(--s-line); }
 
-    .sv-nav { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: clamp(32px, 6vh, 52px); }
+    .sv-nav { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: clamp(18px, 4vh, 48px); }
     .sv-next { min-width: 200px; }
     .sv-spin { width: 14px; height: 14px; border: 2px solid rgba(0,0,0,0.2); border-top-color: #000; border-radius: 50%; animation: svSpin 0.7s linear infinite; }
     .sv-msg { margin-top: 16px; padding: 13px 16px; border: 1px solid rgba(239,53,53,0.35); background: rgba(239,53,53,0.07); color: #ff8a8a; font-size: 0.86rem; }
@@ -1035,11 +1076,21 @@ const styles = (
     @keyframes svDraw { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
     @keyframes svSpin { to { transform: rotate(360deg); } }
 
+    /* nizak ekran: naslov koraka u jednom redu, bočna traka bez uvodnog teksta (a ispod 720 px i bez naslova) */
+    @media (max-height: 800px), (max-width: 860px) { .sv-h2 br { display: none; } }
+    @media (min-width: 861px) and (max-height: 780px) { .sv-side .s-body { display: none; } }
+    @media (min-width: 861px) and (max-height: 720px) { .sv-side-h { display: none; } .sv-steps { --n: 24px; --li-pad: 3px; } }
+    .sv-nav .s-btn { min-height: clamp(46px, 7vh, 54px); }
     @media (max-width: 860px) {
       .sv-layout { grid-template-columns: minmax(0, 1fr); }
-      .sv-side { position: relative; height: auto; padding: calc(var(--s-nav) + 24px) 20px 0; border-right: none; background: none; gap: 0; }
+      .sv-side { position: relative; height: auto; padding: calc(var(--s-nav) + clamp(12px, 2.4vh, 24px)) 20px 0; border-right: none; background: none; gap: 0; }
       .sv-side .sv-eyebrow, .sv-side-h, .sv-side .s-body, .sv-side-total { display: none; }
-      .sv-side-coach { margin: 0 0 16px; }
+      .sv-side-coach { margin: 0 0 10px; padding: 6px 10px 6px 6px; gap: 10px; }
+      .sv-side-coach .sv-coach-img { width: 32px; height: 32px; }
+      .sv-side-coach .sv-coach-t b { font-size: 0.95rem; }
+      .sv-main { --gap: clamp(10px, 1.8vh, 16px); }
+      .sv textarea.s-input { height: clamp(64px, 10vh, 96px); }
+      .sv-consent label { font-size: 0.8rem; line-height: 1.5; }
       .sv-steps { flex-direction: row; margin: 0; gap: 6px; }
       .sv-steps li { flex: 1; flex-direction: column; align-items: flex-start; gap: 8px; padding: 0; }
       .sv-steps li + li::before { display: none; }
@@ -1047,19 +1098,22 @@ const styles = (
       .sv-steps-n svg { display: none; }
       .sv-steps li.on .sv-steps-n { background: #fff; }
       .sv-steps li.done .sv-steps-n { background: var(--s-accent); }
-      .sv-steps-l { font-size: 0.5rem; letter-spacing: 0.14em; }
+      .sv-steps-l { font-size: 0.5rem; letter-spacing: 0.14em; white-space: nowrap; }
       .sv-steps-l em { display: none; }
-      .sv-steps li:not(.on) .sv-steps-l { color: var(--s-faint); }
-      .sv-main { padding-top: 28px; }
+      /* do 8 koraka u redu: ime se piše samo za trenutni korak */
+      .sv-steps li:not(.on) .sv-steps-l { visibility: hidden; }
+      .sv-main { padding-top: clamp(14px, 2.8vh, 28px); }
       .sv-progress { display: none; }
       .sv-done-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
     @media (max-width: 560px) {
       .sv-modes { grid-template-columns: minmax(0, 1fr); }
       .sv-coaches { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-      .sv-two { grid-template-columns: minmax(0, 1fr); }
+      .sv-grid, .sv-grid--3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .sv-m-full { grid-column: 1 / -1; }
+      .sv-opts--2, .sv-opts--3 { grid-template-columns: minmax(0, 1fr); }
       .sv-rates { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .sv-nav { position: sticky; bottom: 0; margin-left: -20px; margin-right: -20px; padding: 12px 20px calc(12px + env(safe-area-inset-bottom)); background: rgba(10,10,10,0.92); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-top: 1px solid var(--s-line); }
+      .sv-nav { position: sticky; bottom: 0; margin-left: -20px; margin-right: -20px; padding: 8px 20px calc(8px + env(safe-area-inset-bottom)); background: rgba(10,10,10,0.92); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-top: 1px solid var(--s-line); }
       .sv-back { padding: 0 18px; }
       .sv-next { flex: 1; min-width: 0; }
     }

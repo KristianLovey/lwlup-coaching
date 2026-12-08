@@ -83,6 +83,9 @@ Zamke koje su se već dogodile:
 - Portali (Radix, Vaul, Sonner) moraju naslijediti tokene panela: montiraj ih unutar `.lwl-admin-os` odnosno
   `.lwl-panel` (prop `container`), inače dobiju font i boje javnih stranica.
 - Jednostavni ulazi (fade, stagger) ostaju CSS keyframes. Uvijek poštuj `prefers-reduced-motion`.
+- `next/image`: `sizes` mora odgovarati stvarnoj širini okvira, inače slika bude pikselasta (`sizes="56px"` na kartici
+  od 106 px). Vodoravna fotografija u uspravnom okviru (`objectFit: 'cover'`) treba i širu verziju. Dopuštene
+  kvalitete su samo `40, 50, 65, 75` (`next.config`).
 
 ### Pravila
 
