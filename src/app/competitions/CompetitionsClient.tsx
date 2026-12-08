@@ -9,39 +9,14 @@ import PageCta from '@/app/components/site/PageCta'
 import { useReveal } from '@/app/components/site/use-reveal'
 import { Collapse } from '@/components/ui/collapse'
 import { Num } from '@/components/ui/num'
-import { createClient } from '@/lib/supabase/client'
+import type { CompAthlete, Competition } from '@/lib/public-data'
 import { useLanguage } from '@/context/LanguageContext'
 import '@/app/site.css'
 
-const supabase = createClient()
-
-type Athlete = {
-  id: string
-  name: string
-  nickname: string | null
-  img: string | null
-  category: string
-  result_squat: number | null
-  result_bench: number | null
-  result_deadlift: number | null
-  result_total: number | null
-  result_place: number | null
-  result_notes: string | null
-}
-
-type Competition = {
-  id: string
-  name: string
-  date: string
-  location: string | null
-  status: 'announced' | 'ongoing' | 'completed'
-  description: string | null
-  results_url: string | null
-  athletes?: Athlete[]
-}
+type Athlete = CompAthlete
 
 const DAY = 86_400_000
-const daysUntil = (d: string) => Math.ceil((new Date(d + 'T00:00:00').getTime() - Date.now()) / DAY)
+const daysUntil = (d: string, now: number) => Math.ceil((new Date(d + 'T00:00:00').getTime() - now) / DAY)
 const kg = (v: number | null) => (v == null ? '—' : String(v).replace('.', ','))
 /** Poredak u tablici: plasman, pa total; bez rezultata na kraj. */
 const byResult = (a: Athlete, b: Athlete) =>
