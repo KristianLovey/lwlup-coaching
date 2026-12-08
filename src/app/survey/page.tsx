@@ -1106,6 +1106,8 @@ const styles = (
       .sv-progress { display: none; }
       .sv-done-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
+    /* mali mobitel: kartica trenera ustupa mjesto obrascu (trener se vidi i bira na uvodu) */
+    @media (max-width: 860px) and (max-height: 700px) { .sv-side-coach { display: none; } }
     @media (max-width: 560px) {
       .sv-modes { grid-template-columns: minmax(0, 1fr); }
       .sv-coaches { grid-template-columns: repeat(3, minmax(0, 1fr)); }
