@@ -207,7 +207,7 @@ export default function TeamClient({ initial }: { initial: AthleteStat[] }) {
 
       <PageHero eyebrow={t('team.eyebrow')} title="LWL UP" dim="TEAM" desc={t('team.desc')}
         aside={
-          <div className="s-kpis">
+          <div className="s-kpis tm-kpis">
             {TEAM_STATS.map((st, i) => (
               <div key={i} className={'s-kpi' + (i === 1 ? ' s-kpi--accent' : '')}>
                 <b><Num value={st.value} />{st.unit && <small className="tm-unit">{st.unit}</small>}</b>
@@ -360,6 +360,10 @@ export default function TeamClient({ initial }: { initial: AthleteStat[] }) {
         .tm-source { margin: clamp(28px, 4vh, 44px) 0 0; font-size: 0.78rem; color: var(--s-mute); }
         .tm-source a { color: var(--s-dim); text-decoration: underline; text-underline-offset: 3px; }
         .tm-source a:hover { color: #fff; }
+        /* kombinirani total ima 7 znamenki: manji broj, a "kg" ostaje u istom redu */
+        .tm-kpis .s-kpi b { font-size: clamp(1.5rem, 2.6vw, 2.6rem); white-space: nowrap; }
+        @media (max-width: 900px) { .tm-kpis .s-kpi b { font-size: 2.2rem; } }
+        @media (max-width: 560px) { .tm-kpis .s-kpi b { font-size: 1.7rem; } }
         .tm-unit { font-size: 0.42em; color: var(--s-mute); margin-left: 4px; font-family: var(--fm); font-weight: 700; letter-spacing: 0.06em; }
 
         .tm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: clamp(12px, 1.6vw, 20px); }
