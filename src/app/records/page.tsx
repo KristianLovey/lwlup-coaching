@@ -1,10 +1,15 @@
 'use client'
 import { useState, useMemo, useEffect } from 'react'
+import type { CSSProperties } from 'react'
 import Footer from '@/app/components/Footer'
 import Navbar from '@/app/components/Navbar'
+import PageHero from '@/app/components/site/PageHero'
+import PageCta from '@/app/components/site/PageCta'
+import { Num } from '@/components/ui/num'
 import { Search, Trophy } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useLanguage } from '@/context/LanguageContext'
+import '@/app/site.css'
 
 const supabase = createClient()
 
@@ -358,33 +363,21 @@ function isClubMember(name: string, members: string[]) {
   return members.some(m => name.toLowerCase().includes(m.toLowerCase()) || m.toLowerCase().includes(name.toLowerCase()))
 }
 
-function RecordCell({ entry, highlight, clubMembers }: { entry: RecordEntry | null; highlight: boolean; clubMembers: string[] }) {
+function RecordCell({ entry, label, highlight, clubMembers }: { entry: RecordEntry | null; label: string; highlight: boolean; clubMembers: string[] }) {
   if (!entry) {
-    return (
-      <td style={{ padding: '14px 12px', borderBottom: '1px solid rgba(255,255,255,0.07)', color: 'rgba(255,255,255,0.55)', fontSize: '0.75rem', textAlign: 'center' }}>
-        —
-      </td>
-    )
+    return <div className="rc-cell rc-cell--empty"><span className="rc-lab">{label}</span><span className="rc-dash">—</span></div>
   }
   const isClub = isClubMember(entry.lifter, clubMembers)
-  const nameMatch = highlight && isClub
   return (
-    <td style={{ padding: '14px 12px', borderBottom: '1px solid rgba(255,255,255,0.07)', background: nameMatch ? 'rgba(250,204,21,0.07)' : 'rgba(255,255,255,0.015)', transition: 'background 0.2s' }}>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
-        <span style={{ fontFamily: 'var(--fd)', fontSize: '1.1rem', fontWeight: 800, color: nameMatch ? '#facc15' : '#fff' }}>
-          {entry.weight} <span style={{ fontSize: '0.65rem', fontWeight: 400, color: 'rgba(255,255,255,0.55)' }}>kg</span>
-        </span>
-        <span style={{ fontSize: '0.7rem', color: nameMatch ? 'rgba(250,204,21,0.9)' : 'rgba(255,255,255,0.82)', fontWeight: nameMatch ? 700 : 500, display: 'flex', alignItems: 'center', gap: '6px' }}>
-          {entry.lifter}
-          {isClub && (
-            <span style={{ fontSize: '0.48rem', letterSpacing: '0.2em', padding: '2px 6px', background: 'rgba(250,204,21,0.15)', color: '#facc15', border: '1px solid rgba(250,204,21,0.3)', fontWeight: 700, flexShrink: 0 }}>LWL UP</span>
-          )}
-        </span>
-        <span style={{ fontSize: '0.58rem', color: 'rgba(255,255,255,0.55)', letterSpacing: '0.05em' }}>
-          {new Date(entry.date).toLocaleDateString('hr-HR', { day: 'numeric', month: 'short', year: 'numeric' })} · {entry.fed}
-        </span>
-      </div>
-    </td>
+    <div className={'rc-cell' + (isClub ? ' is-club' : '') + (highlight ? ' is-hit' : '')}>
+      <span className="rc-lab">{label}</span>
+      <span className="rc-kg">{entry.weight}<small>kg</small></span>
+      <span className="rc-who">
+        {entry.lifter}
+        {isClub && <span className="rc-badge">LWL UP</span>}
+      </span>
+      <span className="rc-meta">{new Date(entry.date).toLocaleDateString('hr-HR', { day: 'numeric', month: 'short', year: 'numeric' })} · {entry.fed}</span>
+    </div>
   )
 }
 
@@ -429,186 +422,171 @@ export default function RecordsPage() {
     )
   }, [search, classes, records, agesToShow])
 
+  // brojke za zaglavlje: svi državni rekordi i oni koje drže članovi kluba
+  const kpi = useMemo(() => {
+    let total = 0, club = 0
+    for (const set of [MEN_RECORDS, WOMEN_RECORDS]) {
+      for (const cls of Object.values(set)) for (const cat of Object.values(cls)) {
+        if (!cat) continue
+        for (const l of LIFTS) { const e = cat[l.key]; if (e) { total++; if (clubMembers.length && isClubMember(e.lifter, clubMembers)) club++ } }
+      }
+    }
+    return { total, club }
+  }, [clubMembers])
+
+  const q = search.trim().toLowerCase()
+
   return (
-    <div style={{ background: '#131317', color: '#fff', minHeight: '100vh', fontFamily: 'var(--fm)', overflowX: 'hidden' }}>
+    <div className="s-page">
       <Navbar variant="solid" />
 
-      {/* HERO */}
-      <section style={{ paddingTop: 'clamp(100px,14vw,150px)', paddingBottom: '24px', position: 'relative' }}>
-        <div className="rec-glow" style={{ position: 'absolute', top: 0, left: '50%', transform: 'translateX(-50%)', width: '800px', height: '400px', background: 'radial-gradient(ellipse at center top, rgba(255,255,255,0.05) 0%, transparent 70%)', pointerEvents: 'none' }} />
-        <div style={{ maxWidth: '1300px', margin: '0 auto', padding: '0 clamp(16px,4vw,60px)', position: 'relative', zIndex: 1 }}>
-          <div className="rec-eyebrow section-eyebrow">
-            {t('rec.eyebrow')}
+      <PageHero eyebrow={t('rec.eyebrow')} title={t('rec.title1')} dim={t('rec.title2')}
+        aside={
+          <div className="s-kpis">
+            <div className="s-kpi s-kpi--accent"><b>{clubMembers.length ? <Num value={kpi.club} /> : '—'}</b><span>{t('rec.kpi.club')}</span></div>
+            <div className="s-kpi"><b><Num value={kpi.total} /></b><span>{t('rec.kpi.total')}</span></div>
           </div>
-          <h1 style={{ fontFamily: 'var(--fd)', fontSize: 'clamp(3rem,8vw,6rem)', lineHeight: 1, margin: '0 0 40px', letterSpacing: '-0.02em' }}>
-            <span className="rec-t1">{t('rec.title1')}</span><br />
-            <span className="rec-t2" style={{ color: 'rgba(255,255,255,0.55)' }}>{t('rec.title2')}</span>
-          </h1>
+        } />
 
-          {/* Controls — 3 rows */}
-          <div className="rec-controls" style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-
-            {/* Row 1: Gender */}
-            <div style={{ display: 'flex', border: '1px solid rgba(255,255,255,0.1)', overflow: 'hidden', width: 'fit-content' }}>
-              {(['men','women'] as const).map(g => (
-                <button key={g} onClick={() => { setGender(g); setAgeFilter('Open') }}
-                  style={{ padding: '10px 24px', fontSize: '0.65rem', fontWeight: 700, letterSpacing: '0.2em', cursor: 'pointer', fontFamily: 'var(--fm)', border: 'none', transition: 'all 0.2s', background: gender === g ? '#fff' : 'transparent', color: gender === g ? '#000' : 'rgba(255,255,255,0.65)' }}>
-                  {g === 'men' ? t('rec.men') : t('rec.women')}
-                </button>
-              ))}
-            </div>
-
-            {/* Row 2: Age category */}
-            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-              <button onClick={() => setAgeFilter('all')}
-                style={{ padding: '9px 14px', fontSize: '0.62rem', fontWeight: 700, letterSpacing: '0.12em', cursor: 'pointer', fontFamily: 'var(--fm)', border: `1px solid ${ageFilter === 'all' ? 'rgba(255,255,255,0.3)' : 'rgba(255,255,255,0.08)'}`, background: ageFilter === 'all' ? 'rgba(255,255,255,0.08)' : 'transparent', color: ageFilter === 'all' ? '#fff' : 'rgba(255,255,255,0.65)', transition: 'all 0.2s' }}>
-                {t('rec.allAges')}
+      {/* KONTROLE (ljepljive ispod navigacije) */}
+      <div className="rc-bar">
+        <div className="s-wrap rc-bar-in">
+          <div className="rc-seg" role="group" aria-label="Spol">
+            {(['men', 'women'] as const).map(g => (
+              <button key={g} type="button" aria-pressed={gender === g} onClick={() => { setGender(g); setAgeFilter('Open') }}>
+                {g === 'men' ? t('rec.men') : t('rec.women')}
               </button>
-              {availableAgeCats.map(age => (
-                <button key={age} onClick={() => setAgeFilter(age)}
-                  style={{ padding: '9px 14px', fontSize: '0.62rem', fontWeight: 700, letterSpacing: '0.12em', cursor: 'pointer', fontFamily: 'var(--fm)', border: `1px solid ${ageFilter === age ? 'rgba(255,255,255,0.3)' : 'rgba(255,255,255,0.08)'}`, background: ageFilter === age ? 'rgba(255,255,255,0.08)' : 'transparent', color: ageFilter === age ? '#fff' : 'rgba(255,255,255,0.65)', transition: 'all 0.2s' }}>
-                  {age.toUpperCase()}
-                </button>
-              ))}
-            </div>
-
-            {/* Row 3: Lift filter + search */}
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', alignItems: 'center' }}>
-              <button onClick={() => setLiftFilter('all')}
-                style={{ padding: '9px 16px', fontSize: '0.62rem', fontWeight: 700, letterSpacing: '0.15em', cursor: 'pointer', fontFamily: 'var(--fm)', border: `1px solid ${liftFilter === 'all' ? 'rgba(255,255,255,0.3)' : 'rgba(255,255,255,0.08)'}`, background: liftFilter === 'all' ? 'rgba(255,255,255,0.08)' : 'transparent', color: liftFilter === 'all' ? '#fff' : 'rgba(255,255,255,0.65)', transition: 'all 0.2s' }}>
-                {t('rec.all')}
-              </button>
+            ))}
+          </div>
+          <div className="s-chips rc-chips" role="group" aria-label="Dob">
+            <button type="button" className="s-chip" aria-pressed={ageFilter === 'all'} onClick={() => setAgeFilter('all')}>{t('rec.allAges')}</button>
+            {availableAgeCats.map(age => (
+              <button key={age} type="button" className="s-chip" aria-pressed={ageFilter === age} onClick={() => setAgeFilter(age)}>{age}</button>
+            ))}
+          </div>
+          <div className="rc-row2">
+            <div className="s-chips rc-chips" role="group" aria-label="Disciplina">
+              <button type="button" className="s-chip" aria-pressed={liftFilter === 'all'} onClick={() => setLiftFilter('all')}>{t('rec.all')}</button>
               {LIFTS.map(l => (
-                <button key={l.key} onClick={() => setLiftFilter(l.key)}
-                  style={{ padding: '9px 16px', fontSize: '0.62rem', fontWeight: 700, letterSpacing: '0.15em', cursor: 'pointer', fontFamily: 'var(--fm)', border: `1px solid ${liftFilter === l.key ? 'rgba(255,255,255,0.3)' : 'rgba(255,255,255,0.08)'}`, background: liftFilter === l.key ? 'rgba(255,255,255,0.08)' : 'transparent', color: liftFilter === l.key ? '#fff' : 'rgba(255,255,255,0.65)', transition: 'all 0.2s' }}>
-                  {l.label}
-                </button>
+                <button key={l.key} type="button" className="s-chip" aria-pressed={liftFilter === l.key} onClick={() => setLiftFilter(l.key)}>{l.label}</button>
               ))}
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '9px 16px', border: '1px solid rgba(255,255,255,0.1)', background: 'rgba(255,255,255,0.03)', minWidth: '220px' }}>
-                <Search size={14} color="rgba(255,255,255,0.3)" />
-                <input
-                  value={search}
-                  onChange={e => setSearch(e.target.value)}
-                  placeholder={t('rec.search')}
-                  style={{ background: 'transparent', border: 'none', outline: 'none', color: '#fff', fontSize: '0.78rem', fontFamily: 'var(--fm)', width: '100%' }}
-                />
-              </div>
             </div>
-
+            <label className="rc-search">
+              <Search size={15} aria-hidden />
+              <input value={search} onChange={e => setSearch(e.target.value)} placeholder={t('rec.search')} aria-label={t('rec.search')} />
+            </label>
           </div>
+        </div>
+      </div>
+
+      {/* TABLICE PO TEŽINSKIM KATEGORIJAMA */}
+      <section className="s-section s-section--tight rc-list">
+        <div className="s-wrap">
+          {matchingClasses.length === 0 ? (
+            <div className="s-empty rc-empty">
+              <Trophy size={32} style={{ opacity: 0.25, display: 'block', margin: '0 auto 14px' }} />
+              {t('rec.noResults')} „{search}“
+            </div>
+          ) : matchingClasses.map((cls, i) => {
+            const clsData = records[cls]
+            if (!clsData) return null
+            return (
+              <div key={gender + cls} className="rc-class" style={{ '--d': `${Math.min(i, 7) * 60}ms` } as CSSProperties}>
+                <div className="rc-class-h">
+                  <span className="rc-class-n">{cls}<small>KG</small></span>
+                  <i />
+                </div>
+                <div className="rc-rows">
+                  {agesToShow.map(age => {
+                    const cat = clsData[age]
+                    if (!cat) return null
+                    const hasAny = LIFTS.some(l => cat[l.key] !== null)
+                    return (
+                      <div key={age} className="rc-age">
+                        <div className="rc-age-l">{age}</div>
+                        {!hasAny ? (
+                          <div className="rc-none">{t('rec.noRecords')}</div>
+                        ) : (
+                          <div className="rc-cells" style={{ '--n': visibleLifts.length } as CSSProperties}>
+                            {visibleLifts.map(l => {
+                              const entry = cat[l.key]
+                              const hit = !!q && !!entry && entry.lifter.toLowerCase().includes(q)
+                              return <RecordCell key={l.key} entry={entry} label={l.label} highlight={hit} clubMembers={clubMembers} />
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    )
+                  })}
+                </div>
+              </div>
+            )
+          })}
         </div>
       </section>
 
-      {/* TABLE */}
-      <section style={{ maxWidth: '1300px', margin: '0 auto', padding: '0 clamp(16px,4vw,60px) 80px', position: 'relative', zIndex: 1, marginTop: '8px' }}>
-        {matchingClasses.length === 0 ? (
-          <div className="rec-empty" style={{ textAlign: 'center', padding: '80px 0', color: 'rgba(255,255,255,0.55)' }}>
-            <Trophy size={36} style={{ opacity: 0.15, display: 'block', margin: '0 auto 16px' }} />
-            <div style={{ fontSize: '0.75rem', letterSpacing: '0.3em' }}>{t('rec.noResults')} "{search}"</div>
-          </div>
-        ) : (
-          matchingClasses.map((cls, i) => {
-            const clsData = records[cls]
-            if (!clsData) return null
-
-            return (
-              <div key={gender + cls} className="rec-class"
-                style={{ marginBottom: '48px', '--d': `${0.42 + Math.min(i, 7) * 0.07}s` } as React.CSSProperties}>
-                {/* Weight class header */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: '16px', padding: '16px 0 10px' }}>
-                  <div style={{ display: 'flex', alignItems: 'baseline', gap: '6px' }}>
-                    <span style={{ fontFamily: 'var(--fd)', fontSize: '2.2rem', fontWeight: 800, color: 'rgba(255,255,255,0.55)', lineHeight: 1 }}>{cls}</span>
-                    <span style={{ fontSize: '0.65rem', color: 'rgba(255,255,255,0.5)', letterSpacing: '0.2em' }}>KG</span>
-                  </div>
-                  <div className="rec-line" style={{ flex: 1, height: '1px', background: 'rgba(255,255,255,0.06)' }} />
-                </div>
-
-                {agesToShow.map(age => {
-                  const cat = clsData[age]
-                  if (!cat) return null
-                  const hasAny = LIFTS.some(l => cat[l.key] !== null)
-
-                  return (
-                    <div key={age} style={{ marginBottom: '16px' }}>
-                      {/* Age category label */}
-                      <div style={{ fontSize: '0.55rem', letterSpacing: '0.35em', color: 'rgba(255,255,255,0.55)', fontWeight: 700, padding: '6px 0 4px', borderBottom: '1px solid rgba(255,255,255,0.08)', marginBottom: '2px' }}>
-                        {age.toUpperCase()}
-                      </div>
-
-                      {!hasAny ? (
-                        <div style={{ padding: '14px 0', color: 'rgba(255,255,255,0.55)', fontSize: '0.7rem', letterSpacing: '0.2em' }}>
-                          {t('rec.noRecords')}
-                        </div>
-                      ) : (
-                        <div style={{ overflowX: 'auto' }}>
-                          <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '600px' }}>
-                            <thead>
-                              <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
-                                {visibleLifts.map(l => (
-                                  <th key={l.key} style={{ padding: '10px 12px', textAlign: 'left', fontSize: '0.55rem', letterSpacing: '0.3em', color: 'rgba(255,255,255,0.5)', fontWeight: 700, fontFamily: 'var(--fm)' }}>
-                                    {l.label}
-                                  </th>
-                                ))}
-                              </tr>
-                            </thead>
-                            <tbody>
-                              <tr>
-                                {visibleLifts.map(l => {
-                                  const entry = cat[l.key]
-                                  const isHighlighted = highlight && !!entry && entry.lifter.toLowerCase().includes(search.trim().toLowerCase())
-                                  return <RecordCell key={l.key} entry={entry} highlight={isHighlighted} clubMembers={clubMembers} />
-                                })}
-                              </tr>
-                            </tbody>
-                          </table>
-                        </div>
-                      )}
-                    </div>
-                  )
-                })}
-              </div>
-            )
-          })
-        )}
-      </section>
+      <PageCta title={t('team.cta.title1') + ' ' + t('team.cta.title2')} sub={t('team.cta.desc')}
+        primary={{ href: '/survey', label: t('team.cta.btn') }} secondary={{ href: '/team', label: t('nav.team') }} />
 
       <Footer />
 
       <style>{`
-        input::placeholder { color: rgba(255,255,255,0.55); }
-        @media (max-width: 768px) { table { font-size: 0.85rem; } }
+        .rc-bar { position: sticky; top: var(--s-nav); z-index: 40; background: rgba(10,10,10,0.94); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid var(--s-line); padding: 14px var(--s-pad-x); }
+        .rc-bar-in { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+        .rc-seg { display: inline-flex; border: 1px solid var(--s-line-2); }
+        .rc-seg button { height: 38px; padding: 0 18px; background: transparent; border: none; color: var(--s-dim); font: inherit; font-size: 0.64rem; font-weight: 800; letter-spacing: 0.2em; cursor: pointer; transition: background 0.2s, color 0.2s; }
+        .rc-seg button[aria-pressed="true"] { background: #fff; color: #000; }
+        .rc-seg button[aria-pressed="true"]:hover { background: var(--s-accent); color: #fff; }
+        .rc-chips { gap: 6px; }
+        .rc-chips .s-chip { height: 34px; padding: 0 12px; font-size: 0.6rem; letter-spacing: 0.14em; }
+        .rc-row2 { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; flex: 1 1 100%; }
+        .rc-search { display: flex; align-items: center; gap: 10px; height: 38px; padding: 0 14px; margin-left: auto; min-width: 240px; border: 1px solid var(--s-line-2); background: var(--s-card); color: var(--s-mute); transition: border-color 0.2s; }
+        .rc-search:focus-within { border-color: #fff; color: #fff; }
+        .rc-search input { flex: 1; min-width: 0; background: transparent; border: none; outline: none; color: #fff; font: inherit; font-size: 0.85rem; }
+        .rc-search input::placeholder { color: var(--s-faint); }
 
-        /* Ulaz stranice: hero se slaže odozdo, pa kaskada težinskih kategorija. */
-        @keyframes recIn   { from { opacity: 0; transform: translateY(26px); } to { opacity: 1; transform: none; } }
-        @keyframes recFade { from { opacity: 0; } to { opacity: 1; } }
-        @keyframes recLine { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+        .rc-class { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: clamp(16px, 3vw, 40px); padding: clamp(28px, 4vh, 44px) 0; border-top: 1px solid var(--s-line); animation: rcIn 0.7s var(--s-ease) both; animation-delay: var(--d, 0ms); }
+        .rc-class:first-child { border-top: none; padding-top: 0; }
+        .rc-class-h { position: sticky; top: calc(var(--s-nav) + 140px); align-self: start; }
+        .rc-class-h i { display: none; }
+        .rc-class-n { font-family: var(--fd); font-weight: 700; font-size: clamp(2.8rem, 4.4vw, 4rem); line-height: 0.9; display: flex; align-items: baseline; gap: 6px; }
+        .rc-class-n small { font-size: 0.24em; letter-spacing: 0.22em; color: var(--s-mute); font-family: var(--fm); font-weight: 800; }
+        .rc-rows { display: flex; flex-direction: column; gap: 14px; }
+        .rc-age { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 14px; align-items: stretch; }
+        .rc-age-l { display: flex; align-items: center; font-size: 0.6rem; font-weight: 800; letter-spacing: 0.22em; text-transform: uppercase; color: var(--s-dim); border-left: 2px solid var(--s-accent); padding-left: 12px; }
+        .rc-none { display: flex; align-items: center; padding: 18px; border: 1px dashed var(--s-line-2); font-size: 0.62rem; font-weight: 700; letter-spacing: 0.2em; color: var(--s-mute); }
+        .rc-cells { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 1px; background: var(--s-line); border: 1px solid var(--s-line); }
+        .rc-cell { position: relative; background: var(--s-card); padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; min-width: 0; transition: background 0.2s; }
+        .rc-cell:hover { background: var(--s-card-2); }
+        .rc-lab { font-size: 0.5rem; font-weight: 800; letter-spacing: 0.24em; color: var(--s-faint); margin-bottom: 4px; }
+        .rc-kg { font-family: var(--fd); font-weight: 700; font-size: 1.5rem; line-height: 1; font-variant-numeric: tabular-nums; }
+        .rc-kg small { font-size: 0.46em; color: var(--s-mute); margin-left: 4px; font-family: var(--fm); font-weight: 600; }
+        .rc-who { font-size: 0.78rem; font-weight: 600; color: rgba(255,255,255,0.86); display: flex; flex-wrap: wrap; align-items: center; gap: 6px; line-height: 1.35; }
+        .rc-meta { font-size: 0.62rem; color: var(--s-mute); letter-spacing: 0.04em; }
+        .rc-dash { color: var(--s-faint); font-family: var(--fd); font-size: 1.4rem; }
+        .rc-badge { font-size: 0.48rem; font-weight: 800; letter-spacing: 0.18em; padding: 3px 6px; background: var(--s-accent); color: #fff; }
+        .rc-cell.is-club { background: linear-gradient(180deg, rgba(155,92,255,0.12), rgba(155,92,255,0.03)), var(--s-card); }
+        .rc-cell.is-club::before { content: ''; position: absolute; left: 0; top: 0; right: 0; height: 2px; background: var(--s-accent); }
+        .rc-cell.is-hit { outline: 1px solid #fff; outline-offset: -1px; }
+        .rc-cell.is-hit .rc-who { color: #fff; }
+        .rc-empty { margin-top: 8px; }
+        @keyframes rcIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: none; } }
 
-        .rec-glow    { animation: recFade 1.6s ease backwards; }
-        .rec-eyebrow,
-        .rec-t1, .rec-t2,
-        .rec-class,
-        .rec-empty   { animation: recIn 0.7s cubic-bezier(0.16,1,0.3,1) backwards; }
-        .rec-t1, .rec-t2 { display: inline-block; }
-
-        .rec-eyebrow { animation-delay: 0.05s; }
-        .rec-t1      { animation-delay: 0.12s; }
-        .rec-t2      { animation-delay: 0.20s; }
-        .rec-empty   { animation-delay: 0.30s; }
-
-        .rec-controls > div { animation: recIn 0.6s cubic-bezier(0.16,1,0.3,1) backwards; }
-        .rec-controls > div:nth-child(1) { animation-delay: 0.26s; }
-        .rec-controls > div:nth-child(2) { animation-delay: 0.32s; }
-        .rec-controls > div:nth-child(3) { animation-delay: 0.38s; }
-
-        /* --d je redoslijed kategorije (inline); custom property se nasljeđuje pa
-           linija kreće zajedno sa svojim blokom */
-        .rec-class { animation-delay: var(--d, 0s); }
-        .rec-line  { transform-origin: left; animation: recLine 0.9s cubic-bezier(0.16,1,0.3,1) backwards; animation-delay: calc(var(--d, 0s) + 0.08s); }
-
-        @media (prefers-reduced-motion: reduce) {
-          .rec-glow, .rec-eyebrow, .rec-t1, .rec-t2, .rec-class, .rec-empty,
-          .rec-controls > div, .rec-line { animation: none !important; }
+        @media (max-width: 1000px) {
+          .rc-class { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+          .rc-class-h { position: static; display: flex; align-items: center; gap: 16px; }
+          .rc-class-h i { display: block; flex: 1; height: 1px; background: var(--s-line); }
+          .rc-search { margin-left: 0; flex: 1 1 100%; }
         }
+        @media (max-width: 640px) {
+          .rc-bar { position: static; padding: 14px 20px; }
+          .rc-age { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+          .rc-age-l { padding: 2px 0 2px 10px; }
+          .rc-cells { grid-template-columns: repeat(min(var(--n), 2), minmax(0, 1fr)); }
+          .rc-chips { flex-wrap: nowrap; overflow-x: auto; margin: 0 -20px; padding: 0 20px; scrollbar-width: none; }
+          .rc-chips::-webkit-scrollbar { display: none; }
+        }
+        @media (prefers-reduced-motion: reduce) { .rc-class { animation: none; } }
       `}</style>
     </div>
   )

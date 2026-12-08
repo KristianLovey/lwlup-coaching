@@ -52,7 +52,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Privola za obradu podataka je obavezna' }, { status: 400 })
     }
     const tot = total(data.squat, data.bench, data.deadlift)
-    const subject = `Nova prijava — ${val(data.full_name)}${tot ? ` · ${tot}kg total` : ''}${data.experience === 'Napredni' ? ' ★' : ''}`
+    const subject = `Nova prijava — ${val(data.full_name)}${data.chosen_coach ? ` → ${data.chosen_coach}` : ''}${tot ? ` · ${tot}kg total` : ''}${data.experience === 'Napredni' ? ' ★' : ''}`
 
     const { error } = await resend.emails.send({
       from: FROM,

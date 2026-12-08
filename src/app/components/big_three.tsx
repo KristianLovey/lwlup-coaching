@@ -1,411 +1,371 @@
 'use client'
-import { useState, useRef, useEffect } from 'react'
+import { useState, type CSSProperties } from 'react'
 import Image from 'next/image'
+import * as Dialog from '@radix-ui/react-dialog'
+import { Drawer } from 'vaul'
+import { Plus, X } from 'lucide-react'
 import { useLanguage } from '@/context/LanguageContext'
 import type { TranslationKey } from '@/lib/i18n'
+import { useMediaQuery } from '@/components/ui/use-media-query'
+import { useReveal } from './site/use-reveal'
 
-const LIFT_DETAILS = {
-  SQUAT: {
-    img: '/slike/squat.jpg',
+/**
+ * Powerlifting ukratko + tri discipline (SBD).
+ *
+ * Kartica otvara tehničku analizu: fotografija s numeriranim točkama i popis
+ * ključnih točaka. Na računalu je to Radix Dialog, na mobitelu bottom sheet
+ * (vaul) — oba zaključaju skrol, zatvaraju se na Escape / povlačenjem i drže
+ * fokus unutra. Točke su u postocima okvira koji ima točan omjer fotografije,
+ * pa stoje na istom mjestu na svakoj širini.
+ */
+type Point = { top: string; left: string; label: TranslationKey; desc: TranslationKey }
+type Lift = {
+  key: 'squat' | 'bench' | 'dead'
+  name: string
+  num: string
+  img: string; w: number; h: number
+  alt: string
+  cardPos: string
+  sub: TranslationKey
+  muscles: TranslationKey
+  cue: string
+  points: Point[]
+}
+
+const CARD_Q = 65
+const CARD_SIZES = '(max-width: 768px) 84vw, 34vw'
+
+const P = (top: string, left: string, base: string): Point => ({ top, left, label: `${base}.label` as TranslationKey, desc: `${base}.desc` as TranslationKey })
+
+const LIFTS: Lift[] = [
+  {
+    key: 'squat', name: 'SQUAT', num: '01',
+    img: '/slike/squat.jpg', w: 1600, h: 2400,
     alt: 'Natjecatelj sa šipkom na leđima izvodi čučanj na powerlifting natjecanju, uz pomoćnike sa strane',
-    orientation: 'portrait' as const,
-    meta: {
-      num: '01',
-      sub: 'bt.squat.sub' as TranslationKey,
-      muscles: 'bt.squat.muscles' as TranslationKey,
-      cue: 'Chest up. Knees out. Drive.',
-    },
-    points: [
-      { top: '33%', left: '50%', label: 'bt.squat.p0.label' as TranslationKey, desc: 'bt.squat.p0.desc' as TranslationKey },
-      { top: '46%', left: '45%', label: 'bt.squat.p1.label' as TranslationKey, desc: 'bt.squat.p1.desc' as TranslationKey },
-      { top: '62%', left: '44%', label: 'bt.squat.p2.label' as TranslationKey, desc: 'bt.squat.p2.desc' as TranslationKey },
-      { top: '76%', left: '48%', label: 'bt.squat.p3.label' as TranslationKey, desc: 'bt.squat.p3.desc' as TranslationKey },
-    ],
+    cardPos: '50% 45%',
+    sub: 'bt.squat.sub', muscles: 'bt.squat.muscles', cue: 'Chest up. Knees out. Drive.',
+    points: [P('33%', '50%', 'bt.squat.p0'), P('46%', '45%', 'bt.squat.p1'), P('62%', '44%', 'bt.squat.p2'), P('76%', '48%', 'bt.squat.p3')],
   },
-  'BENCH PRESS': {
-    img: '/slike/bench.jpg',
+  {
+    key: 'bench', name: 'BENCH PRESS', num: '02',
+    img: '/slike/bench.jpg', w: 2400, h: 1600,
     alt: 'Natjecatelj izvodi bench press na natjecateljskoj klupi, uz pomoćnike na platformi',
-    orientation: 'landscape' as const,
-    meta: {
-      num: '02',
-      sub: 'bt.bench.sub' as TranslationKey,
-      muscles: 'bt.bench.muscles' as TranslationKey,
-      cue: 'Arch. Leg drive. Stay tight.',
-    },
-    points: [
-      { top: '26%', left: '42%', label: 'bt.bench.p0.label' as TranslationKey, desc: 'bt.bench.p0.desc' as TranslationKey },
-      { top: '60%', left: '30%', label: 'bt.bench.p1.label' as TranslationKey, desc: 'bt.bench.p1.desc' as TranslationKey },
-      { top: '50%', left: '47%', label: 'bt.bench.p2.label' as TranslationKey, desc: 'bt.bench.p2.desc' as TranslationKey },
-      { top: '60%', left: '53%', label: 'bt.bench.p3.label' as TranslationKey, desc: 'bt.bench.p3.desc' as TranslationKey },
-      { top: '80%', left: '67%', label: 'bt.bench.p4.label' as TranslationKey, desc: 'bt.bench.p4.desc' as TranslationKey },
-    ],
+    cardPos: '36% 50%',
+    sub: 'bt.bench.sub', muscles: 'bt.bench.muscles', cue: 'Arch. Leg drive. Stay tight.',
+    points: [P('26%', '42%', 'bt.bench.p0'), P('60%', '30%', 'bt.bench.p1'), P('50%', '47%', 'bt.bench.p2'), P('60%', '53%', 'bt.bench.p3'), P('80%', '67%', 'bt.bench.p4')],
   },
-  DEADLIFT: {
-    img: '/slike/deadlift.jpg',
+  {
+    key: 'dead', name: 'DEADLIFT', num: '03',
+    img: '/slike/deadlift.jpg', w: 1600, h: 2400,
     alt: 'Natjecatelj u završnom, zaključanom položaju mrtvog dizanja na natjecanju',
-    orientation: 'portrait' as const,
-    meta: {
-      num: '03',
-      sub: 'bt.dead.sub' as TranslationKey,
-      muscles: 'bt.dead.muscles' as TranslationKey,
-      cue: 'Push floor away. Bar stays close.',
-    },
-    points: [
-      { top: '34%', left: '30%', label: 'bt.dead.p0.label' as TranslationKey, desc: 'bt.dead.p0.desc' as TranslationKey },
-      { top: '45%', left: '44%', label: 'bt.dead.p1.label' as TranslationKey, desc: 'bt.dead.p1.desc' as TranslationKey },
-      { top: '57%', left: '58%', label: 'bt.dead.p2.label' as TranslationKey, desc: 'bt.dead.p2.desc' as TranslationKey },
-      { top: '60%', left: '34%', label: 'bt.dead.p3.label' as TranslationKey, desc: 'bt.dead.p3.desc' as TranslationKey },
-      { top: '75%', left: '56%', label: 'bt.dead.p4.label' as TranslationKey, desc: 'bt.dead.p4.desc' as TranslationKey },
-    ],
+    cardPos: '50% 38%',
+    sub: 'bt.dead.sub', muscles: 'bt.dead.muscles', cue: 'Push floor away. Bar stays close.',
+    points: [P('34%', '30%', 'bt.dead.p0'), P('45%', '44%', 'bt.dead.p1'), P('57%', '58%', 'bt.dead.p2'), P('60%', '34%', 'bt.dead.p3'), P('75%', '56%', 'bt.dead.p4')],
   },
-}
+]
 
-type LiftKey = keyof typeof LIFT_DETAILS
-
-// Kadar za usku vodoravnu kolonu kartice. Portretne fotke (squat/deadlift) prelijevaju
-// se po visini, pa postotak bira koji pojas se vidi: squat je centriran na dizača,
-// deadlift malo više gore da uhvati trup i šipku.
-const OBJECT_POS: Record<LiftKey, string> = {
-  SQUAT: 'center 50%',
-  'BENCH PRESS': 'center 30%',
-  DEADLIFT: 'center 35%',
-}
-
-// ── FIXED useReveal: fallback timer prevents cards from staying hidden ──
-function useReveal() {
-  const ref = useRef<HTMLDivElement>(null)
-  const [visible, setVisible] = useState(false)
-  useEffect(() => {
-    // Force visible after 900ms — handles mobile where observer never fires
-    const fallback = setTimeout(() => setVisible(true), 900)
-    const obs = new IntersectionObserver(
-      ([e]) => { if (e.isIntersecting) { setVisible(true); clearTimeout(fallback) } },
-      { threshold: 0, rootMargin: '0px 0px -40px 0px' }
-    )
-    if (ref.current) obs.observe(ref.current)
-    return () => { obs.disconnect(); clearTimeout(fallback) }
-  }, [])
-  return { ref, visible }
-}
-
-function CloseBtn({ onClick }: { onClick: () => void }) {
+function LiftDetail({ lift, onClose, TitleEl }: { lift: Lift; onClose: () => void; TitleEl: typeof Dialog.Title }) {
   const { t } = useLanguage()
+  const [active, setActive] = useState<number | null>(null)
+  const landscape = lift.w > lift.h
+  const cur = active !== null ? lift.points[active] : null
   return (
-    <button onClick={onClick}
-      style={{ background: 'transparent', border: '1px solid rgba(255,255,255,0.2)', color: 'rgba(255,255,255,0.6)', padding: '6px 16px', cursor: 'pointer', fontSize: '0.58rem', letterSpacing: '0.2em', transition: '0.2s', fontFamily: 'var(--fm)', whiteSpace: 'nowrap' }}
-      onMouseEnter={e => { e.currentTarget.style.background = '#fff'; e.currentTarget.style.color = '#000'; e.currentTarget.style.borderColor = '#fff' }}
-      onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = 'rgba(255,255,255,0.6)'; e.currentTarget.style.borderColor = 'rgba(255,255,255,0.2)' }}
-    >✕ {t('bt.close')}</button>
-  )
-}
-
-function PointsList({ lift, hoveredHotspot, setHoveredHotspot }: {
-  lift: LiftKey; hoveredHotspot: number | null; setHoveredHotspot: (i: number | null) => void
-}) {
-  const { t } = useLanguage()
-  const points = LIFT_DETAILS[lift].points
-  return (
-    <div style={{ overflowY: 'auto', flex: 1 }}>
-      {points.map((p, i) => (
-        <div key={i} onMouseEnter={() => setHoveredHotspot(i)} onMouseLeave={() => setHoveredHotspot(null)}
-          onClick={() => setHoveredHotspot(hoveredHotspot === i ? null : i)}
-          style={{ padding: '18px 28px', transition: 'all 0.2s', cursor: 'pointer', borderBottom: i < points.length - 1 ? '1px solid rgba(255,255,255,0.07)' : 'none', background: hoveredHotspot === i ? 'rgba(255,255,255,0.05)' : 'transparent', opacity: hoveredHotspot === null || hoveredHotspot === i ? 1 : 0.4, display: 'flex', gap: '14px', alignItems: 'flex-start' }}>
-          <div style={{ width: '24px', height: '24px', borderRadius: '50%', flexShrink: 0, marginTop: '2px', background: hoveredHotspot === i ? '#fff' : 'transparent', border: `1px solid ${hoveredHotspot === i ? '#fff' : 'rgba(255,255,255,0.3)'}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.55rem', fontWeight: 800, color: hoveredHotspot === i ? '#000' : 'rgba(255,255,255,0.5)', transition: 'all 0.2s' }}>{i + 1}</div>
+    <div className={'btm' + (landscape ? ' btm--land' : '')}>
+      <div className="btm-head">
+        <div className="btm-head-row">
           <div>
-            <div style={{ fontSize: '0.63rem', letterSpacing: '0.22em', fontWeight: 700, color: hoveredHotspot === i ? '#fff' : 'rgba(255,255,255,0.85)', marginBottom: '6px', transition: 'color 0.2s', fontFamily: 'var(--fm)' }}>{t(p.label)}</div>
-            <p style={{ fontSize: '0.78rem', lineHeight: 1.75, color: 'rgba(255,255,255,0.6)', margin: 0, fontWeight: 300 }}>{t(p.desc)}</p>
+            <div className="s-label">{t('bt.technical')} · {lift.num}</div>
+            <TitleEl className="btm-title">{lift.name}</TitleEl>
+            <p className="btm-sub">{t(lift.sub)}</p>
+          </div>
+          <button type="button" className="btm-x" onClick={onClose} aria-label={t('bt.close')}><X size={18} /></button>
+        </div>
+        <div className="btm-meta">
+          <span>{t(lift.muscles)}</span>
+          <span className="btm-cue">“{lift.cue}”</span>
+        </div>
+      </div>
+
+      <div className="btm-media">
+        <div className="btm-img" style={{ aspectRatio: `${lift.w} / ${lift.h}` }}>
+          {/* Isti quality i sizes kao slika na kartici: preglednik odabere istu datoteku
+              iz srcseta koja je već učitana, pa se modal otvara bez čekanja. */}
+          <Image src={lift.img} alt={lift.alt} fill quality={CARD_Q} sizes={CARD_SIZES} style={{ objectFit: 'cover' }} />
+          <span className="btm-shade" />
+          {lift.points.map((p, i) => (
+            <button key={i} type="button" className={'btm-dot' + (active === i ? ' on' : '')}
+              style={{ top: p.top, left: p.left }}
+              aria-label={`${i + 1}. ${t(p.label)}`} aria-pressed={active === i}
+              onMouseEnter={() => setActive(i)}
+              onClick={() => setActive(a => (a === i ? null : i))}>
+              {i + 1}
+            </button>
+          ))}
+          <div className={'btm-cap' + (cur ? ' on' : '')} aria-live="polite">
+            {cur && (<>
+              <div className="btm-cap-l"><span>{String((active ?? 0) + 1).padStart(2, '0')}</span>{t(cur.label)}</div>
+              <p>{t(cur.desc)}</p>
+            </>)}
           </div>
         </div>
-      ))}
+      </div>
+
+      <div className="btm-points">
+        <div className="s-label btm-kp">{t('bt.keypoints')}</div>
+        <ol className="btm-list">
+          {lift.points.map((p, i) => (
+            <li key={i}>
+              <button type="button" className={active === i ? 'on' : ''} aria-pressed={active === i}
+                onMouseEnter={() => setActive(i)} onClick={() => setActive(a => (a === i ? null : i))}>
+                <span className="btm-n">{i + 1}</span>
+                <span className="btm-txt">
+                  <span className="btm-l">{t(p.label)}</span>
+                  <span className="btm-d">{t(p.desc)}</span>
+                </span>
+              </button>
+            </li>
+          ))}
+        </ol>
+      </div>
     </div>
   )
 }
 
-function LiftNameTag({ lift }: { lift: LiftKey }) {
+export default function BigThree({ index = '04' }: { index?: string }) {
   const { t } = useLanguage()
-  return (
-    <div style={{ zIndex: 4 }}>
-      <div style={{ fontSize: '0.55rem', letterSpacing: '0.5em', color: 'rgba(255,255,255,0.6)', marginBottom: '8px', fontFamily: 'var(--fm)' }}>{t('bt.technical')}</div>
-      <div className="bt-lift-name" style={{ fontFamily: 'var(--fd)', fontSize: 'clamp(2.6rem,4vw,4rem)', fontWeight: 800, lineHeight: 1, letterSpacing: '-0.02em', textShadow: '0 4px 32px rgba(0,0,0,0.8)', color: '#fff' }}>{lift}</div>
-    </div>
-  )
-}
+  const [open, setOpen] = useState<Lift['key'] | null>(null)
+  const mobile = useMediaQuery('(max-width: 768px)')
+  const head = useReveal()
+  const cards = useReveal()
+  const lift = LIFTS.find(l => l.key === open) ?? null
+  const close = () => setOpen(null)
 
-function PortraitModal({ lift, hoveredHotspot, setHoveredHotspot, onClose }: {
-  lift: LiftKey; hoveredHotspot: number | null; setHoveredHotspot: (i: number | null) => void; onClose: () => void
-}) {
-  const { t } = useLanguage()
   return (
-    <div className="bt-modal bt-modal-portrait" style={{ width: '100%', maxWidth: '1000px', background: '#1a1a20', border: '1px solid rgba(255,255,255,0.12)', display: 'grid', gridTemplateColumns: '1fr 380px', overflow: 'hidden', boxShadow: '0 60px 120px rgba(0,0,0,0.8)', animation: 'slideUp 0.45s cubic-bezier(0.16,1,0.3,1)', maxHeight: '90vh' }}
-      onClick={e => e.stopPropagation()}>
-      <div style={{ background: '#000', overflowY: 'auto' }}>
-        {/* Omotač je visok koliko i slika — bez njega bi se postoci hotspotova
-            računali prema visini kontejnera koji skrola i točke bi bile pomaknute. */}
-        <div style={{ position: 'relative' }}>
-          <Image src={LIFT_DETAILS[lift].img} alt={LIFT_DETAILS[lift].alt} width={1000} height={1500} style={{ width: '100%', height: 'auto', display: 'block', opacity: 0.88 }} sizes="(max-width: 768px) 100vw, 620px" />
-          <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to bottom, transparent 55%, rgba(0,0,0,0.92) 100%)' }} />
-          <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to right, transparent 65%, #1a1a20 100%)' }} />
-          {LIFT_DETAILS[lift].points.map((p, i) => (
-            <div key={i} style={{ position: 'absolute', top: p.top, left: p.left, transform: 'translate(-50%, -50%)', zIndex: 3 }}
-              onMouseEnter={() => setHoveredHotspot(i)} onMouseLeave={() => setHoveredHotspot(null)}
-              onClick={e => { e.stopPropagation(); setHoveredHotspot(hoveredHotspot === i ? null : i) }}>
-              <div className={`hotspot${hoveredHotspot === i ? ' hotspot--active' : ''}`} style={{ transform: hoveredHotspot === i ? 'scale(1.3)' : 'scale(1)', transition: '0.3s' }}>
-                <div className="hotspot-core" /><div className="hotspot-ring" />
-                <div className="hotspot-label" style={{ opacity: hoveredHotspot === i ? 1 : 0, transform: hoveredHotspot === i ? 'translate(-50%, 8px)' : 'translate(-50%, 0)' }}>{t(p.label)}</div>
+    <section id="info" className="s-section s-section--alt bt3">
+      <div className="s-wrap">
+        {/* Raspored je složen da cijela sekcija stane u jedan ekran kad se do nje
+            dođe iz izbornika: naslov + opis u jednom redu, pa pravila kao prvi
+            stupac uz tri discipline. */}
+        <div ref={head.ref} className={'s-head bt3-head ' + head.cls}>
+          <div>
+            <div className="s-eyebrow"><span className="s-idx">{index}</span><span className="s-sep" />{t('bt.eyebrow')}</div>
+            <h2 className="s-h2">{t('bt.title1')}<br /><span className="s-dimword">{t('bt.title2')}</span></h2>
+          </div>
+          <p className="s-lead">{t('bt.desc')}</p>
+        </div>
+
+        <div className="bt3-bar">
+          <div className="bt3-sbd">SBD <span>· BIG THREE</span></div>
+          <i aria-hidden />
+          <p className="s-body">{t('bt.click_desc')}</p>
+        </div>
+
+        <div className="bt3-row">
+          <ol className="bt3-rules s-card">
+            {(['bt.item0', 'bt.item1', 'bt.item2'] as const).map((k, i) => (
+              <li key={k}>
+                <span className="bt3-rn">{String(i + 1).padStart(2, '0')}</span>
+                <div>
+                  <div className="bt3-rt">{t(`${k}.title` as TranslationKey)}</div>
+                  <p className="s-body">{t(`${k}.desc` as TranslationKey)}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+
+        <div ref={cards.ref} className="bt3-grid">
+          {LIFTS.map((l, i) => (
+            <button key={l.key} type="button" className={'bt3-card ' + cards.cls} style={{ '--d': `${i * 90}ms` } as CSSProperties}
+              onClick={() => setOpen(l.key)} aria-haspopup="dialog" aria-label={`${l.name}: ${t('bt.explore')}`}>
+              <span className="bt3-img">
+                <Image src={l.img} alt="" fill quality={CARD_Q} sizes={CARD_SIZES} style={{ objectFit: 'cover', objectPosition: l.cardPos }} />
+              </span>
+              <span className="bt3-shade" />
+              <span className="bt3-num">{l.num}</span>
+              <span className="bt3-body">
+                <span className="bt3-sub">{t(l.sub)}</span>
+                <span className="bt3-name">{l.name}</span>
+                <span className="bt3-mus">{t(l.muscles)}</span>
+                <span className="bt3-foot">
+                  <span className="bt3-cue">“{l.cue}”</span>
+                  <span className="bt3-go"><Plus size={14} strokeWidth={2.5} /> {t('bt.explore')}</span>
+                </span>
+              </span>
+            </button>
+          ))}
+        </div>
+        </div>
+      </div>
+
+      {/* Desktop: Radix Dialog */}
+      {!mobile && (
+        <Dialog.Root open={!!lift} onOpenChange={o => { if (!o) close() }}>
+          <Dialog.Portal>
+            <Dialog.Overlay className="btm-overlay" />
+            <Dialog.Content className="btm-dialog" aria-describedby={undefined}>
+              {lift && <LiftDetail key={lift.key} lift={lift} onClose={close} TitleEl={Dialog.Title} />}
+            </Dialog.Content>
+          </Dialog.Portal>
+        </Dialog.Root>
+      )}
+
+      {/* Mobitel: bottom sheet */}
+      {mobile && (
+        <Drawer.Root open={!!lift} onOpenChange={o => { if (!o) close() }}>
+          <Drawer.Portal>
+            <Drawer.Overlay className="btm-overlay" />
+            <Drawer.Content className="btm-sheet" aria-describedby={undefined}>
+              <div className="btm-handle" aria-hidden />
+              <div className="btm-scroll">
+                {lift && <LiftDetail key={lift.key} lift={lift} onClose={close} TitleEl={Drawer.Title as typeof Dialog.Title} />}
               </div>
-            </div>
-          ))}
-          <div style={{ position: 'absolute', bottom: '32px', left: '36px', zIndex: 4 }}><LiftNameTag lift={lift} /></div>
-        </div>
-      </div>
-      <div style={{ display: 'flex', flexDirection: 'column', borderLeft: '1px solid rgba(255,255,255,0.1)', height: '90vh' }}>
-        <div style={{ padding: '20px 24px', borderBottom: '1px solid rgba(255,255,255,0.08)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexShrink: 0 }}>
-          <div style={{ fontSize: '0.55rem', letterSpacing: '0.4em', color: 'rgba(255,255,255,0.5)', fontFamily: 'var(--fm)' }}>{t('bt.keypoints')}</div>
-          <CloseBtn onClick={onClose} />
-        </div>
-        <PointsList lift={lift} hoveredHotspot={hoveredHotspot} setHoveredHotspot={setHoveredHotspot} />
-      </div>
-    </div>
-  )
-}
-
-function LandscapeModal({ lift, hoveredHotspot, setHoveredHotspot, onClose }: {
-  lift: LiftKey; hoveredHotspot: number | null; setHoveredHotspot: (i: number | null) => void; onClose: () => void
-}) {
-  const { t } = useLanguage()
-  return (
-    <div className="bt-modal bt-modal-landscape" style={{ width: '100%', maxWidth: '900px', background: '#1a1a20', border: '1px solid rgba(255,255,255,0.12)', display: 'flex', flexDirection: 'column', overflow: 'hidden', boxShadow: '0 60px 120px rgba(0,0,0,0.8)', animation: 'slideUp 0.45s cubic-bezier(0.16,1,0.3,1)', maxHeight: '90vh' }}
-      onClick={e => e.stopPropagation()}>
-      <div style={{ position: 'relative', background: '#000', flexShrink: 0 }}>
-        <Image src={LIFT_DETAILS[lift].img} alt={LIFT_DETAILS[lift].alt} width={1200} height={900} style={{ width: '100%', height: 'auto', display: 'block', opacity: 0.88 }} sizes="(max-width: 768px) 100vw, 900px" />
-        <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to bottom, transparent 40%, rgba(0,0,0,0.88) 100%)' }} />
-        <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to right, rgba(0,0,0,0.15) 0%, transparent 30%, transparent 70%, rgba(0,0,0,0.15) 100%)' }} />
-        {LIFT_DETAILS[lift].points.map((p, i) => (
-          <div key={i} style={{ position: 'absolute', top: p.top, left: p.left, transform: 'translate(-50%, -50%)', zIndex: 3 }}
-            onMouseEnter={() => setHoveredHotspot(i)} onMouseLeave={() => setHoveredHotspot(null)}
-            onClick={e => { e.stopPropagation(); setHoveredHotspot(hoveredHotspot === i ? null : i) }}>
-            <div className={`hotspot${hoveredHotspot === i ? ' hotspot--active' : ''}`} style={{ transform: hoveredHotspot === i ? 'scale(1.3)' : 'scale(1)', transition: '0.3s' }}>
-              <div className="hotspot-core" /><div className="hotspot-ring" />
-              <div className="hotspot-label" style={{ opacity: hoveredHotspot === i ? 1 : 0, transform: hoveredHotspot === i ? 'translate(-50%, 8px)' : 'translate(-50%, 0)' }}>{t(p.label)}</div>
-            </div>
-          </div>
-        ))}
-        <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, zIndex: 4, padding: '20px 32px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
-          <LiftNameTag lift={lift} />
-          <CloseBtn onClick={onClose} />
-        </div>
-      </div>
-      <div style={{ overflowY: 'auto', borderTop: '1px solid rgba(255,255,255,0.08)' }}>
-        <div className="bt-points-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)' }}>
-          {LIFT_DETAILS[lift].points.map((p, i) => (
-            <div key={i} onMouseEnter={() => setHoveredHotspot(i)} onMouseLeave={() => setHoveredHotspot(null)}
-              style={{ padding: '20px', transition: 'all 0.2s', cursor: 'default', borderRight: i < LIFT_DETAILS[lift].points.length - 1 ? '1px solid rgba(255,255,255,0.07)' : 'none', background: hoveredHotspot === i ? 'rgba(255,255,255,0.05)' : 'transparent', opacity: hoveredHotspot === null || hoveredHotspot === i ? 1 : 0.4 }}>
-              <div style={{ width: '22px', height: '22px', borderRadius: '50%', background: hoveredHotspot === i ? '#fff' : 'transparent', border: `1px solid ${hoveredHotspot === i ? '#fff' : 'rgba(255,255,255,0.3)'}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.52rem', fontWeight: 800, color: hoveredHotspot === i ? '#000' : 'rgba(255,255,255,0.5)', transition: 'all 0.2s', marginBottom: '12px' }}>{i + 1}</div>
-              <div style={{ fontSize: '0.6rem', letterSpacing: '0.2em', fontWeight: 700, color: hoveredHotspot === i ? '#fff' : 'rgba(255,255,255,0.85)', marginBottom: '8px', transition: 'color 0.2s', fontFamily: 'var(--fm)', lineHeight: 1.3 }}>{t(p.label)}</div>
-              <p style={{ fontSize: '0.72rem', lineHeight: 1.7, color: 'rgba(255,255,255,0.6)', margin: 0, fontWeight: 300 }}>{t(p.desc)}</p>
-            </div>
-          ))}
-        </div>
-      </div>
-    </div>
-  )
-}
-
-export default function BigThree() {
-  const [activeLift, setActiveLift] = useState<LiftKey | null>(null)
-  const [hoveredHotspot, setHoveredHotspot] = useState<number | null>(null)
-  const { ref, visible } = useReveal()
-  const { t } = useLanguage()
-  const close = () => { setActiveLift(null); setHoveredHotspot(null) }
-
-  return (
-    <>
-      <section id="info" style={{ padding: 'clamp(60px,10vw,150px) 0 clamp(60px,8vw,120px)', background: '#131317', overflow: 'hidden' }}>
-        <div ref={ref} style={{
-          maxWidth: '1400px', margin: '0 auto', padding: '0 clamp(20px,5vw,60px)',
-          opacity: visible ? 1 : 0,
-          transform: visible ? 'none' : 'translateY(40px)',
-          transition: 'opacity 0.9s cubic-bezier(0.16,1,0.3,1), transform 0.9s cubic-bezier(0.16,1,0.3,1)',
-        }}>
-
-          {/* ── Powerlifting opis ── */}
-          <div className="bt-intro-grid" style={{ borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: 'clamp(40px,6vw,72px)' }}>
-            <div>
-              <div style={{ fontSize: '0.58rem', letterSpacing: '0.5em', color: 'rgba(255,255,255,0.5)', marginBottom: '20px', fontFamily: 'var(--fm)' }}>{t('bt.eyebrow')}</div>
-              <h2 style={{ fontFamily: 'var(--fd)', fontSize: 'clamp(2rem,3.5vw,3.2rem)', fontWeight: 800, lineHeight: 1.02, margin: '0 0 clamp(16px,3vw,28px)', letterSpacing: '-0.02em' }}>
-                {t('bt.title1')}<br /><span style={{ color: 'rgba(255,255,255,0.55)' }}>{t('bt.title2')}</span>
-              </h2>
-              <p style={{ fontSize: 'clamp(0.88rem,2.5vw,1.1rem)', lineHeight: 1.85, color: 'rgba(255,255,255,0.8)', margin: 0, fontWeight: 300 }}>
-                {t('bt.desc')}
-              </p>
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0' }}>
-              {[
-                { num: '01', title: t('bt.item0.title'), desc: t('bt.item0.desc') },
-                { num: '02', title: t('bt.item1.title'), desc: t('bt.item1.desc') },
-                { num: '03', title: t('bt.item2.title'), desc: t('bt.item2.desc') },
-              ].map((item, i) => (
-                <div key={i} style={{ display: 'flex', gap: 'clamp(12px,2vw,20px)', padding: 'clamp(16px,2.5vw,22px) 0', borderBottom: i < 2 ? '1px solid rgba(255,255,255,0.1)' : 'none', alignItems: 'flex-start' }}>
-                  <div style={{ fontSize: '0.6rem', letterSpacing: '0.15em', color: 'rgba(255,255,255,0.55)', fontFamily: 'var(--fd)', fontWeight: 800, paddingTop: '3px', flexShrink: 0 }}>{item.num}</div>
-                  <div>
-                    <div style={{ fontSize: 'clamp(0.62rem,1.8vw,0.7rem)', letterSpacing: '0.22em', fontWeight: 700, color: 'rgba(255,255,255,0.9)', marginBottom: '7px', fontFamily: 'var(--fm)' }}>{item.title}</div>
-                    <p style={{ fontSize: 'clamp(0.78rem,2vw,0.88rem)', lineHeight: 1.75, color: 'rgba(255,255,255,0.65)', margin: 0, fontWeight: 300 }}>{item.desc}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* ── Big Three header ── */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: 'clamp(40px,6vw,72px)', marginTop: 'clamp(60px,8vw,100px)', flexWrap: 'wrap', gap: '20px' }}>
-            <div>
-              <div style={{ fontSize: '0.6rem', letterSpacing: '0.5em', color: 'rgba(255,255,255,0.55)', marginBottom: '16px', fontFamily: 'var(--fm)' }}>{t('bt.discipline')}</div>
-              <h2 style={{ fontFamily: 'var(--fd)', fontSize: 'clamp(3rem,7vw,6rem)', lineHeight: 1, margin: 0 }}>
-                SBD<br /><span style={{ color: 'rgba(255,255,255,0.55)' }}>LIFTS</span>
-              </h2>
-            </div>
-            <p style={{ maxWidth: '320px', color: 'rgba(255,255,255,0.6)', fontSize: 'clamp(0.78rem,2vw,0.9rem)', lineHeight: 1.8, textAlign: 'right' }}>
-              {t('bt.click_desc')}
-            </p>
-          </div>
-
-          {/* ── Cards ── */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-            {(Object.keys(LIFT_DETAILS) as LiftKey[]).map((lift, idx) => {
-              const { meta } = LIFT_DETAILS[lift]
-              return (
-                <div key={lift} onClick={() => setActiveLift(lift)} className="bt-card"
-                  role="button" tabIndex={0} aria-label={`${lift}: ${t('bt.explore')}`}
-                  onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setActiveLift(lift) } }}
-                  style={{ display: 'grid', gridTemplateColumns: '80px 1fr 340px', alignItems: 'stretch', background: '#1a1a20', border: '1px solid rgba(255,255,255,0.08)', cursor: 'pointer', overflow: 'hidden', position: 'relative' }}>
-                  <div className="bt-num-col" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', borderRight: '1px solid rgba(255,255,255,0.07)', padding: 'clamp(32px,4vw,48px) 0' }}>
-                    <span style={{ fontFamily: 'var(--fd)', fontSize: '0.75rem', fontWeight: 800, letterSpacing: '0.1em', color: 'rgba(255,255,255,0.55)', writingMode: 'vertical-rl', transform: 'rotate(180deg)', transition: 'color 0.3s' }}>{meta.num}</span>
-                  </div>
-                  <div style={{ padding: 'clamp(24px,4vw,48px) clamp(16px,4vw,52px)', display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 'clamp(12px,2vw,20px)' }}>
-                    <div>
-                      <div style={{ fontSize: 'clamp(0.5rem,1.5vw,0.58rem)', letterSpacing: '0.4em', color: 'rgba(255,255,255,0.55)', marginBottom: '12px', fontFamily: 'var(--fm)', textTransform: 'uppercase' }}>{t(meta.sub)}</div>
-                      <div style={{ fontFamily: 'var(--fd)', fontSize: 'clamp(2rem,5vw,4.5rem)', fontWeight: 800, lineHeight: 1.02, letterSpacing: '-0.02em', color: '#fff' }}>{lift}</div>
-                    </div>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                        <div style={{ width: '20px', height: '1px', background: 'rgba(255,255,255,0.3)', flexShrink: 0 }} />
-                        <span style={{ fontSize: 'clamp(0.6rem,1.8vw,0.7rem)', color: 'rgba(255,255,255,0.55)', letterSpacing: '0.15em', fontFamily: 'var(--fm)' }}>{t(meta.muscles)}</span>
-                      </div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                        <div style={{ width: '20px', height: '1px', background: 'rgba(255,255,255,0.1)', flexShrink: 0 }} />
-                        <span style={{ fontSize: 'clamp(0.58rem,1.6vw,0.68rem)', color: 'rgba(255,255,255,0.55)', letterSpacing: '0.1em', fontStyle: 'italic', fontFamily: 'var(--fm)' }}>"{meta.cue}"</span>
-                      </div>
-                    </div>
-                    <div className="bt-explore" style={{ display: 'flex', alignItems: 'center', gap: '14px', marginTop: '8px' }}>
-                      <div className="bt-explore-line" />
-                      <span style={{ fontSize: 'clamp(0.58rem,1.5vw,0.65rem)', letterSpacing: '0.35em', fontWeight: 700, color: '#fff', fontFamily: 'var(--fm)', whiteSpace: 'nowrap' }}>{t('bt.explore')}</span>
-                      <span style={{ fontSize: '0.8rem', color: 'rgba(255,255,255,0.6)' }}>→</span>
-                    </div>
-                  </div>
-                  <div className="bt-img-col" style={{ position: 'relative', overflow: 'hidden' }}>
-                    <Image src={LIFT_DETAILS[lift].img} alt={LIFT_DETAILS[lift].alt} fill quality={65} className="bt-img" style={{ objectFit: 'cover', objectPosition: OBJECT_POS[lift], transition: 'transform 0.6s cubic-bezier(0.16,1,0.3,1)' }} sizes="(max-width: 768px) 100vw, 340px" />
-                    <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to right, #1a1a20 0%, rgba(10,10,10,0.1) 40%, transparent 100%)' }} />
-                    <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(0,0,0,0.35) 0%, transparent 55%)' }} />
-                    <div style={{ position: 'absolute', bottom: '24px', right: '24px', fontFamily: 'var(--fd)', fontSize: '0.65rem', fontWeight: 800, letterSpacing: '0.35em', color: 'rgba(255,255,255,0.55)', textTransform: 'uppercase' }}>{lift}</div>
-                  </div>
-                </div>
-              )
-            })}
-          </div>
-
-        </div>
-      </section>
-
-      {activeLift && (
-        <div className="bt-overlay" style={{ position: 'fixed', inset: 0, zIndex: 2000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '32px', background: 'rgba(0,0,0,0.96)', backdropFilter: 'blur(20px)', animation: 'fadeIn 0.25s ease' }}
-          onClick={close}>
-          {LIFT_DETAILS[activeLift].orientation === 'portrait' ? (
-            <PortraitModal lift={activeLift} hoveredHotspot={hoveredHotspot} setHoveredHotspot={setHoveredHotspot} onClose={close} />
-          ) : (
-            <LandscapeModal lift={activeLift} hoveredHotspot={hoveredHotspot} setHoveredHotspot={setHoveredHotspot} onClose={close} />
-          )}
-        </div>
+            </Drawer.Content>
+          </Drawer.Portal>
+        </Drawer.Root>
       )}
 
       <style>{`
-        /* ── Intro grid ── */
-        .bt-intro-grid {
-          display: grid;
-          grid-template-columns: 1fr 1fr;
-          gap: clamp(32px,6vw,80px);
-          align-items: start;
+        .bt3-head > p { max-width: 52ch; }
+        .bt3-bar { display: flex; align-items: center; gap: clamp(16px, 2vw, 28px); margin-bottom: clamp(14px, 2.2vh, 22px); }
+        .bt3-bar > i { flex: 1; height: 1px; background: var(--s-line); }
+        .bt3-bar > p { margin: 0; max-width: 40ch; font-size: 0.84rem; line-height: 1.55; text-align: right; }
+        .bt3-sbd { font-family: var(--fd); font-weight: 700; font-size: clamp(1.4rem, 2.2vw, 2rem); line-height: 1; white-space: nowrap; }
+        .bt3-sbd span { color: rgba(255,255,255,0.32); }
+
+        /* pravila (1 stupac) + tri discipline; kartice su visoke koliko dopušta ekran */
+        .bt3-row { display: grid; grid-template-columns: minmax(0, 1.16fr) minmax(0, 3fr); gap: clamp(12px, 1.6vw, 20px); align-items: stretch; }
+        .bt3-rules { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+        .bt3-rules li { flex: 1; display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 10px; align-content: start; padding: clamp(14px, 2vh, 22px) clamp(16px, 1.6vw, 22px); border-top: 1px solid var(--s-line); }
+        .bt3-rules li:first-child { border-top: none; }
+        .bt3-rn { font-family: var(--fd); font-weight: 700; font-size: 1rem; color: var(--s-accent); line-height: 1.3; }
+        .bt3-rt { font-size: 0.7rem; font-weight: 800; letter-spacing: 0.16em; color: #fff; margin-bottom: 8px; text-transform: uppercase; line-height: 1.4; }
+        .bt3-rules .s-body { font-size: 0.84rem; line-height: 1.6; }
+
+        .bt3-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(12px, 1.6vw, 20px); }
+        .bt3-card {
+          position: relative; display: block; width: 100%; padding: 0; margin: 0;
+          border: 1px solid var(--s-line-2); background: #161616; color: #fff; text-align: left; cursor: pointer; overflow: hidden;
+          font: inherit; box-shadow: var(--s-card-shadow);
         }
+        /* Visina: omjer 4:5.4 (padding u % širine), ali najviše koliko dopušta ekran.
+           Bez aspect-ratio na samoj kartici, pa se u redu rastegne do visine stupca
+           s pravilima kad je on viši (npr. dulji engleski tekst). */
+        .bt3-card::before { content: ''; display: block; padding-top: max(320px, min(135%, calc(100svh - 470px))); }
+        .bt3-card.s-rv { transition: opacity 0.9s var(--s-ease), transform 0.9s var(--s-ease), border-color 0.3s; transition-delay: var(--d, 0ms), var(--d, 0ms), 0s; }
+        .bt3-img { position: absolute; inset: 0; }
+        .bt3-img img { transition: transform 0.9s var(--s-ease); filter: grayscale(0.25) contrast(1.05); }
+        .bt3-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(10,10,10,0.25) 0%, rgba(10,10,10,0) 30%, rgba(10,10,10,0.55) 58%, rgba(10,10,10,0.96) 100%); }
+        .bt3-num { position: absolute; top: 18px; left: 20px; font-family: var(--fd); font-weight: 700; font-size: 0.9rem; letter-spacing: 0.14em; padding: 6px 9px; background: #0a0a0a; border: 1px solid var(--s-line-2); }
+        .bt3-body { position: absolute; left: 0; right: 0; bottom: 0; padding: clamp(18px, 2vw, 26px); display: flex; flex-direction: column; }
+        .bt3-sub { font-size: 0.58rem; font-weight: 700; letter-spacing: 0.2em; line-height: 1.5; text-transform: uppercase; color: rgba(255,255,255,0.7); }
+        .bt3-name { font-family: var(--fd); font-weight: 700; font-size: clamp(1.7rem, 2.3vw, 2.35rem); line-height: 1; margin: 10px 0 10px; white-space: nowrap; }
+        .bt3-mus { font-size: 0.78rem; color: rgba(255,255,255,0.68); line-height: 1.5; }
+        .bt3-foot { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; margin-top: 16px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,0.16); }
+        .bt3-cue { font-size: 0.74rem; font-style: italic; line-height: 1.45; color: rgba(255,255,255,0.6); }
+        .bt3-go { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; font-size: 0.6rem; font-weight: 800; letter-spacing: 0.18em; padding: 8px 10px; background: #fff; color: #000; transition: background 0.25s, color 0.25s; }
+        .bt3-card:hover { border-color: rgba(255,255,255,0.45); }
+        .bt3-card:hover .bt3-img img { transform: scale(1.05); }
+        .bt3-card:hover .bt3-go { background: var(--s-accent); color: #fff; }
 
-        /* ── Card hover ── (ostalo je u globals.css) */
-        .bt-card:hover .bt-num-col span { color: rgba(255,255,255,0.5) !important; }
-
-        /* ── Hotspots ── */
-        .hotspot { position: relative; width: 16px; height: 16px; cursor: pointer; }
-        .hotspot-core { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); width: 8px; height: 8px; background: #fff; border-radius: 50%; transition: background 0.2s; }
-        .hotspot-ring { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); width: 16px; height: 16px; border: 1px solid rgba(255,255,255,0.5); border-radius: 50%; animation: pulse 2s infinite; transition: border-color 0.2s; }
-        .hotspot-label { position: absolute; top: 100%; left: 50%; transform: translate(-50%, 4px); white-space: nowrap; background: rgba(0,0,0,0.85); border: 1px solid rgba(255,255,255,0.2); padding: 4px 10px; font-size: 0.55rem; letter-spacing: 0.15em; color: #fff; font-family: var(--fm); pointer-events: none; transition: all 0.2s; }
-        /* Active hotspot — yellow */
-        .hotspot--active .hotspot-core { background: #facc15; }
-        .hotspot--active .hotspot-ring { border-color: rgba(250,204,21,0.7); animation: pulseYellow 2s infinite; }
-        @keyframes pulseYellow { 0%,100% { transform: translate(-50%,-50%) scale(1); opacity: 0.7; } 50% { transform: translate(-50%,-50%) scale(1.5); opacity: 0; } }
-
-        @keyframes pulse { 0%,100% { transform: translate(-50%,-50%) scale(1); opacity: 0.6; } 50% { transform: translate(-50%,-50%) scale(1.5); opacity: 0; } }
-        @keyframes fadeIn  { from { opacity: 0 } to { opacity: 1 } }
-        @keyframes slideUp { from { opacity: 0; transform: translateY(24px) } to { opacity: 1; transform: translateY(0) } }
-
-        /* ── Mobile ── */
+        /* uži ekrani: pravila kao vodoravna traka iznad kartica */
+        @media (max-width: 1100px) {
+          .bt3-row { grid-template-columns: minmax(0, 1fr); }
+          .bt3-rules { flex-direction: row; }
+          .bt3-rules li { border-top: none; border-left: 1px solid var(--s-line); }
+          .bt3-rules li:first-child { border-left: none; }
+        }
         @media (max-width: 768px) {
-          .bt-intro-grid { grid-template-columns: 1fr !important; gap: 32px !important; }
+          .bt3-bar { flex-wrap: wrap; }
+          .bt3-bar > i { display: none; }
+          .bt3-bar > p { text-align: left; max-width: none; flex-basis: 100%; }
+          .bt3-rules { flex-direction: column; }
+          .bt3-rules li { border-left: none; border-top: 1px solid var(--s-line); }
+          .bt3-rules li:first-child { border-top: none; }
 
-          /* Cards: stack vertically — image on top (natural size), content below */
-          .bt-card { grid-template-columns: 1fr !important; }
-          .bt-num-col { display: none !important; }
-          .bt-card > div:nth-child(2) { padding: 32px 24px !important; }
-          .bt-img-col { order: -1; height: 180px !important; }
-          .bt-img-col > img { width: 100% !important; height: 180px !important; object-fit: cover !important; }
-
-          /* Overlay: no padding, full screen */
-          .bt-overlay { padding: 0 !important; align-items: flex-end !important; }
-
-          /* Modal: full width */
-          .bt-modal {
-            max-width: 100% !important;
-            width: 100% !important;
-            max-height: 95dvh !important;
-            overflow-y: auto !important;
+          .bt3-grid {
+            display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 12px;
+            margin: 0 -20px; padding: 0 20px 6px; scrollbar-width: none;
           }
-
-          /* Portrait modal: stack vertically — image natural ratio, dots stay correct */
-          .bt-modal-portrait {
-            grid-template-columns: 1fr !important;
-            display: flex !important;
-            flex-direction: column !important;
-          }
-          .bt-modal-portrait > div:first-child {
-            height: auto !important;
-            overflow: visible !important;
-            flex-shrink: 0;
-          }
-          .bt-modal-portrait > div:last-child {
-            height: auto !important;
-            flex-shrink: 0;
-          }
-
-          /* Landscape modal: image natural ratio, points in 2 cols */
-          .bt-modal-landscape { flex-direction: column !important; }
-          .bt-modal-landscape .bt-points-grid {
-            grid-template-columns: repeat(2, 1fr) !important;
-          }
-
-          /* Smaller hotspot label on mobile */
-          .hotspot-label { font-size: 0.45rem !important; padding: 3px 7px !important; letter-spacing: 0.08em !important; }
+          .bt3-grid::-webkit-scrollbar { display: none; }
+          .bt3-card { flex: 0 0 84%; scroll-snap-align: center; }
+          .bt3-card::before { padding-top: 130%; }
         }
-        @media (max-width: 400px) {
-          .bt-modal-landscape .bt-points-grid {
-            grid-template-columns: 1fr !important;
-          }
+
+        /* ── Modal / sheet ─────────────────────────────── */
+        .btm-overlay { position: fixed; inset: 0; z-index: 2000; background: rgba(0,0,0,0.82); animation: btmFade 0.25s ease; }
+        .btm-dialog {
+          position: fixed; z-index: 2001; left: 50%; top: 50%; transform: translate(-50%, -50%);
+          width: min(1120px, calc(100vw - 48px)); max-height: calc(100vh - 48px);
+          background: #121212; border: 1px solid rgba(255,255,255,0.16); color: #fff;
+          box-shadow: 0 60px 120px -20px rgba(0,0,0,0.9); overflow: hidden; display: flex;
+          font-family: var(--fm); animation: btmIn 0.4s cubic-bezier(0.16,1,0.3,1);
         }
+        .btm-dialog:focus { outline: none; }
+        .btm { display: grid; width: 100%; min-height: 0; grid-template-columns: auto minmax(320px, 1fr); grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "media head" "media points"; }
+        .btm-head { grid-area: head; border-left: 1px solid rgba(255,255,255,0.1); border-bottom: 1px solid rgba(255,255,255,0.1); }
+        .btm-points { grid-area: points; border-left: 1px solid rgba(255,255,255,0.1); overflow-y: auto; min-height: 0; }
+        .btm-media { grid-area: media; background: #000; display: flex; align-items: center; justify-content: center; min-height: 0; }
+        .btm-img { position: relative; height: min(calc(100vh - 50px), 860px); max-width: 620px; overflow: hidden; }
+        .btm--land { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto; grid-template-areas: "media" "head" "points"; overflow-y: auto; }
+        .btm--land .btm-head, .btm--land .btm-points { border-left: none; }
+        .btm--land .btm-points { overflow: visible; }
+        .btm--land .btm-img { height: auto; width: 100%; max-width: none; max-height: 60vh; }
+        .btm-shade { position: absolute; inset: 0; background: linear-gradient(180deg, transparent 55%, rgba(0,0,0,0.7)); pointer-events: none; }
+        .btm-dot {
+          position: absolute; transform: translate(-50%, -50%); z-index: 2;
+          width: 30px; height: 30px; border-radius: 50%; padding: 0;
+          display: flex; align-items: center; justify-content: center;
+          font-family: var(--fd); font-size: 0.8rem; font-weight: 700; color: #fff;
+          background: rgba(10,10,10,0.72); border: 1.5px solid #fff; cursor: pointer;
+          box-shadow: 0 0 0 4px rgba(255,255,255,0.14), 0 4px 14px rgba(0,0,0,0.6);
+          transition: transform 0.25s cubic-bezier(0.16,1,0.3,1), background 0.2s, border-color 0.2s, box-shadow 0.2s;
+        }
+        .btm-dot:hover { transform: translate(-50%, -50%) scale(1.1); }
+        .btm-dot.on { background: var(--s-accent); border-color: var(--s-accent); transform: translate(-50%, -50%) scale(1.15); box-shadow: 0 0 0 5px var(--s-accent-glow), 0 4px 14px rgba(0,0,0,0.6); }
+        .btm-cap { position: absolute; left: 12px; right: 12px; bottom: 12px; z-index: 3; padding: 14px 16px; background: rgba(10,10,10,0.92); border: 1px solid rgba(255,255,255,0.16); opacity: 0; transform: translateY(8px); transition: opacity 0.25s, transform 0.3s cubic-bezier(0.16,1,0.3,1); pointer-events: none; }
+        .btm-cap.on { opacity: 1; transform: none; }
+        .btm-cap-l { display: flex; gap: 10px; align-items: baseline; font-size: 0.68rem; font-weight: 800; letter-spacing: 0.18em; margin-bottom: 6px; }
+        .btm-cap-l span { color: var(--s-accent); font-family: var(--fd); letter-spacing: 0.06em; }
+        .btm-cap p { margin: 0; font-size: 0.8rem; line-height: 1.6; color: rgba(255,255,255,0.75); }
+        .btm-head-row { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; padding: 26px 28px 18px; }
+        .btm-title { margin: 10px 0 0; font-family: var(--fd); font-weight: 700; font-size: clamp(2rem, 3.4vw, 3rem); line-height: 1; color: #fff; }
+        .btm-sub { margin: 8px 0 0; font-size: 0.85rem; color: rgba(255,255,255,0.6); }
+        .btm-x { flex-shrink: 0; width: 42px; height: 42px; display: flex; align-items: center; justify-content: center; background: transparent; color: #fff; border: 1px solid rgba(255,255,255,0.25); cursor: pointer; transition: background 0.2s, color 0.2s; }
+        .btm-x:hover { background: #fff; color: #000; }
+        .btm-meta { display: flex; flex-direction: column; gap: 6px; padding: 0 28px 20px; font-size: 0.8rem; color: rgba(255,255,255,0.7); }
+        .btm-cue { font-style: italic; color: rgba(255,255,255,0.5); }
+        .btm-kp { padding: 20px 28px 8px; }
+        .btm-list { list-style: none; margin: 0; padding: 0 16px 20px; }
+        .btm--land .btm-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+        .btm-list button { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 14px; width: 100%; text-align: left; padding: 14px 12px; background: transparent; border: none; border-top: 1px solid rgba(255,255,255,0.07); color: #fff; cursor: pointer; font: inherit; transition: background 0.2s; }
+        .btm-list li:first-child button { border-top: none; }
+        .btm-list button:hover, .btm-list button.on { background: rgba(255,255,255,0.05); }
+        .btm-n { width: 26px; height: 26px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.3); display: flex; align-items: center; justify-content: center; font-family: var(--fd); font-size: 0.72rem; font-weight: 700; color: rgba(255,255,255,0.75); transition: all 0.2s; }
+        .btm-list button.on .btm-n { background: var(--s-accent); border-color: var(--s-accent); color: #fff; }
+        .btm-txt { display: flex; flex-direction: column; gap: 5px; }
+        .btm-l { font-size: 0.68rem; font-weight: 800; letter-spacing: 0.18em; }
+        .btm-d { font-size: 0.82rem; line-height: 1.65; color: rgba(255,255,255,0.64); }
+
+        .btm-sheet {
+          position: fixed; z-index: 2001; left: 0; right: 0; bottom: 0;
+          max-height: 94dvh; display: flex; flex-direction: column;
+          background: #121212; border-top: 1px solid rgba(255,255,255,0.18); color: #fff; font-family: var(--fm);
+          outline: none;
+        }
+        .btm-handle { width: 44px; height: 4px; border-radius: 999px; background: rgba(255,255,255,0.3); margin: 10px auto 8px; flex-shrink: 0; }
+        .btm-scroll { overflow-y: auto; overscroll-behavior: contain; padding-bottom: env(safe-area-inset-bottom); }
+        .btm-sheet .btm { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto; grid-template-areas: "head" "media" "points"; }
+        .btm-sheet .btm-head, .btm-sheet .btm-points { border-left: none; overflow: visible; }
+        .btm-sheet .btm-img { height: auto; width: 100%; max-width: none; }
+        .btm-sheet .btm-head-row { padding: 12px 20px 14px; }
+        .btm-sheet .btm-meta { padding: 0 20px 16px; }
+        .btm-sheet .btm-kp { padding: 16px 20px 6px; }
+        .btm-sheet .btm-list { padding: 0 8px 24px; display: block; }
+
+        @keyframes btmFade { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes btmIn { from { opacity: 0; transform: translate(-50%, -48%) scale(0.98); } to { opacity: 1; transform: translate(-50%, -50%); } }
+        @media (prefers-reduced-motion: reduce) { .btm-overlay, .btm-dialog { animation: none; } .bt3-img img { transition: none; } }
       `}</style>
-    </>
+    </section>
   )
 }

@@ -55,19 +55,20 @@ export default function Footer() {
             </a>
           </div>
 
-          <nav aria-label={t('footer.nav')}>
+          {/* div, ne <nav>: globals.css na mobitelu svakom <nav> daje visinu 64px (navbar) */}
+          <div role="navigation" aria-label={t('footer.nav')}>
             <Eyebrow>{t('footer.nav')}</Eyebrow>
             <div className="ft-links">
-              {NAV.map(([label, href]) => <Link key={href} href={href} className="ft-link">{label}</Link>)}
+              {NAV.map(([label, href]) => <Link key={href} href={href} className="ft-link" prefetch={href === '/training' ? false : undefined}>{label}</Link>)}
             </div>
-          </nav>
+          </div>
 
-          <nav aria-label={t('footer.club')}>
+          <div role="navigation" aria-label={t('footer.club')}>
             <Eyebrow>{t('footer.club')}</Eyebrow>
             <div className="ft-links">
               {CLUB.map(([label, href]) => <Link key={href} href={href} className="ft-link">{label}</Link>)}
             </div>
-          </nav>
+          </div>
 
           <div>
             <Eyebrow>{t('footer.stats')}</Eyebrow>
@@ -120,36 +121,38 @@ export default function Footer() {
       </div>
 
       <style>{`
-        .ft { background: #131317; border-top: 1px solid rgba(255,255,255,0.09); font-family: var(--fm); }
-        .ft-wrap { max-width: 1400px; margin: 0 auto; padding-left: 60px; padding-right: 60px; box-sizing: border-box; }
+        .ft { background: var(--s-bg-2, #101010); border-top: 1px solid var(--s-line, rgba(255,255,255,0.11)); font-family: var(--fm); color: #fff; }
+        .ft-wrap { max-width: calc(var(--s-max, 1320px) + 2 * var(--s-pad-x, 60px)); margin: 0 auto; padding-left: var(--s-pad-x, 60px); padding-right: var(--s-pad-x, 60px); box-sizing: border-box; }
 
         .ft-main { padding-top: clamp(64px, 8vw, 104px); padding-bottom: clamp(56px, 7vw, 88px); }
         .ft-grid { display: grid; grid-template-columns: 1.5fr 1fr 1fr 1.2fr; gap: clamp(40px, 5vw, 80px); align-items: start; }
 
-        .ft-eyebrow { font-size: 0.58rem; letter-spacing: 0.4em; color: rgba(255,255,255,0.55); font-weight: 700; margin-bottom: 26px; text-transform: uppercase; }
+        .ft-eyebrow { display: flex; align-items: center; gap: 10px; font-size: 0.6rem; letter-spacing: 0.3em; color: rgba(255,255,255,0.55); font-weight: 800; margin-bottom: 24px; text-transform: uppercase; }
+        .ft-eyebrow::before { content: ''; width: 14px; height: 2px; background: var(--s-accent, #9b5cff); }
         .ft-desc { color: rgba(255,255,255,0.6); font-size: 0.86rem; line-height: 1.85; margin: 0 0 32px; max-width: 300px; }
 
-        .ft-social { width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; border: 1px solid rgba(255,255,255,0.14); color: rgba(255,255,255,0.6); text-decoration: none; transition: border-color 0.25s, color 0.25s, background 0.25s; }
-        .ft-social:hover { border-color: #fff; color: #fff; background: rgba(255,255,255,0.06); }
+        .ft-social { width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border: 1px solid rgba(255,255,255,0.22); color: #fff; text-decoration: none; transition: border-color 0.25s, color 0.25s, background 0.25s; }
+        .ft-social:hover { border-color: #fff; color: #000; background: #fff; }
 
         .ft-links { display: flex; flex-direction: column; gap: 18px; }
-        .ft-link { font-size: 0.9rem; color: rgba(255,255,255,0.6); text-decoration: none; width: fit-content; transition: color 0.25s, transform 0.25s; }
+        .ft-link { font-size: 0.92rem; color: rgba(255,255,255,0.7); text-decoration: none; width: fit-content; transition: color 0.25s, transform 0.25s; }
         .ft-link:hover { color: #fff; transform: translateX(5px); }
 
-        .ft-stat { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 18px 0; border-bottom: 1px solid rgba(255,255,255,0.07); }
+        .ft-stat { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 16px 0; border-bottom: 1px solid rgba(255,255,255,0.1); }
         .ft-stat:first-child { padding-top: 0; }
         .ft-stat:last-child { border-bottom: none; }
-        .ft-stat-val { font-family: var(--fd); font-size: 1.7rem; font-weight: 800; line-height: 1; color: #fff; }
+        .ft-stat-val { font-family: var(--fd); font-size: 1.8rem; font-weight: 700; line-height: 1; color: #fff; }
         .ft-stat-label { font-size: 0.72rem; color: rgba(255,255,255,0.55); letter-spacing: 0.06em; text-align: right; }
 
-        .ft-band { border-top: 1px solid rgba(255,255,255,0.07); border-bottom: 1px solid rgba(255,255,255,0.07); background: rgba(255,255,255,0.015); }
+        .ft-band { border-top: 1px solid rgba(255,255,255,0.1); border-bottom: 1px solid rgba(255,255,255,0.1); background: var(--s-bg, #0a0a0a); }
         .ft-contact { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px 48px; padding-top: 40px; padding-bottom: 40px; }
         .ft-contact .ft-eyebrow { margin-bottom: 12px; font-size: 0.54rem; letter-spacing: 0.32em; }
         .ft-value { display: block; font-size: 0.86rem; line-height: 1.75; color: rgba(255,255,255,0.75); overflow-wrap: anywhere; }
         .ft-value-link { text-decoration: none; width: fit-content; border-bottom: 1px solid rgba(255,255,255,0.22); transition: color 0.2s, border-color 0.2s; }
         .ft-value-link:hover { color: #fff; border-bottom-color: #fff; }
 
-        .ft-bottom { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px 32px; padding-top: 28px; padding-bottom: 36px; font-size: 0.66rem; letter-spacing: 0.1em; color: rgba(255,255,255,0.5); text-transform: uppercase; }
+        .ft-bottom { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 14px 32px; padding-top: 28px; padding-bottom: 36px; font-size: 0.66rem; letter-spacing: 0.1em; color: rgba(255,255,255,0.5); text-transform: uppercase; }
+        .ft-bottom > :last-child { justify-self: end; text-align: right; }
         .ft-bottom-link { color: rgba(255,255,255,0.6); text-decoration: none; transition: color 0.2s; }
         .ft-bottom-link:hover { color: #fff; }
 
@@ -159,9 +162,12 @@ export default function Footer() {
         }
         @media (max-width: 768px) {
           .ft-wrap { padding-left: 20px; padding-right: 20px; }
-          .ft-grid { grid-template-columns: 1fr; gap: 48px; }
+          .ft-grid { grid-template-columns: 1fr 1fr; gap: 44px 24px; }
+          .ft-grid > :first-child, .ft-grid > :last-child { grid-column: 1 / -1; }
+          .ft-links { gap: 14px; }
           .ft-contact { gap: 28px; }
-          .ft-bottom { flex-direction: column; align-items: flex-start; }
+          .ft-bottom { grid-template-columns: 1fr; justify-items: start; }
+          .ft-bottom > :last-child { justify-self: start; text-align: left; }
         }
         @media (max-width: 480px) {
           .ft-contact { grid-template-columns: 1fr; }

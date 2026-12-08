@@ -7,6 +7,7 @@ import { usePathname } from 'next/navigation'
 import { ArrowRight, X } from 'lucide-react'
 import { useLanguage } from '@/context/LanguageContext'
 import MeetAnnouncement from './MeetAnnouncement'
+import '@/app/site.css'
 
 // Supabase u zasebnom chunku — učitava se tek ako postoji auth cookie.
 const NavAuthProbe = dynamic(() => import('./NavAuthProbe'), { ssr: false })
@@ -37,10 +38,12 @@ export default function Navbar({ variant = 'transparent', backLink, simple }: Na
 
   // Sekcije naslovnice → grupirane pod "HOME" dropdown; zasebne stranice ostaju top-level
   const HOME_ANCHORS: [string, string][] = [
-    [t('nav.powerlifting'), '#kategorije'],
     [t('nav.about'),        '#club'],
     [t('nav.founders'),     '#coach'],
+    [t('nav.powerlifting'), '#info'],
+    [t('nav.categories'),   '#kategorije'],
     [t('nav.system'),       '#system'],
+    [t('nav.faq'),          '#faq'],
   ]
   const PAGE_LINKS: [string, string][] = [
     [t('nav.team'),         '/team'],
@@ -96,19 +99,18 @@ export default function Navbar({ variant = 'transparent', backLink, simple }: Na
 
   // ── Language toggle ───────────────────────────────────────────────
   const LangToggle = ({ mobile = false }: { mobile?: boolean }) => (
-    <div style={{ display: 'flex', alignItems: 'center', gap: '2px', background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '4px', padding: '3px', flexShrink: 0 }}>
+    <div style={{ display: 'flex', alignItems: 'center', gap: '2px', background: 'transparent', border: '1px solid rgba(255,255,255,0.18)', padding: '3px', flexShrink: 0 }}>
       {(['hr', 'en'] as const).map(l => (
         <button key={l} onClick={() => setLang(l)}
           style={{
             padding: mobile ? '8px 16px' : '4px 10px',
-            background: lang === l ? 'rgba(255,255,255,0.12)' : 'transparent',
+            background: lang === l ? '#fff' : 'transparent',
             border: 'none', cursor: 'pointer',
-            color: lang === l ? '#fff' : 'rgba(255,255,255,0.35)',
+            color: lang === l ? '#000' : 'rgba(255,255,255,0.5)',
             fontSize: mobile ? '0.72rem' : '0.58rem',
             fontWeight: lang === l ? 800 : 600,
             letterSpacing: '0.12em',
             fontFamily: 'var(--fm)',
-            borderRadius: '2px',
             transition: 'all 0.2s',
           }}>
           {l.toUpperCase()}
@@ -138,7 +140,6 @@ export default function Navbar({ variant = 'transparent', backLink, simple }: Na
             fontWeight: 800,
             letterSpacing: '0.18em',
             transition: 'all 0.3s',
-            borderRadius: '2px',
             display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px',
             fontFamily: 'var(--fm)',
           }}>
@@ -168,9 +169,9 @@ export default function Navbar({ variant = 'transparent', backLink, simple }: Na
         height: '80px',
         padding: '0 clamp(20px,5vw,60px)',
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-        background: solid || menuOpen ? 'rgba(19,19,23,0.98)' : 'transparent',
-        borderBottom: solid || menuOpen ? '1px solid rgba(255,255,255,0.08)' : '1px solid transparent',
-        backdropFilter: solid || menuOpen ? 'blur(20px)' : 'none',
+        background: solid || menuOpen ? 'rgba(10,10,10,0.94)' : 'transparent',
+        borderBottom: solid || menuOpen ? '1px solid rgba(255,255,255,0.1)' : '1px solid transparent',
+        backdropFilter: solid || menuOpen ? 'blur(14px)' : 'none',
         transition: 'all 0.4s cubic-bezier(.4,0,.2,1)',
       }}>
         {/* Logo (+ najava natjecanja na naslovnici) */}
@@ -211,22 +212,23 @@ export default function Navbar({ variant = 'transparent', backLink, simple }: Na
                 </a>
                 {/* invisible bridge so hover ne prekida dok se spušta na panel */}
                 <div style={{ position: 'absolute', top: '100%', left: 0, height: '14px', width: '200px' }} />
-                <div style={{ position: 'absolute', top: 'calc(100% + 12px)', left: '-14px', minWidth: '210px', background: 'rgba(20,20,26,0.98)', border: '1px solid rgba(255,255,255,0.12)', borderRadius: '12px', boxShadow: '0 24px 60px rgba(0,0,0,0.7)', backdropFilter: 'blur(20px)', padding: '8px', opacity: homeOpen ? 1 : 0, transform: homeOpen ? 'translateY(0)' : 'translateY(-8px)', pointerEvents: homeOpen ? 'all' : 'none', transition: 'opacity 0.22s, transform 0.22s' }}>
+                <div style={{ position: 'absolute', top: 'calc(100% + 12px)', left: '-14px', minWidth: '220px', background: '#121212', border: '1px solid rgba(255,255,255,0.16)', boxShadow: '0 24px 60px rgba(0,0,0,0.7)', padding: '6px', opacity: homeOpen ? 1 : 0, transform: homeOpen ? 'translateY(0)' : 'translateY(-8px)', pointerEvents: homeOpen ? 'all' : 'none', transition: 'opacity 0.22s, transform 0.22s' }}>
                   {HOME_ANCHORS.map(([label, href]) => (
                     <a key={href} href={resolveHref(href)} onClick={() => setHomeOpen(false)}
-                      style={{ display: 'block', padding: '11px 14px', borderRadius: '8px', fontSize: '0.7rem', letterSpacing: '0.16em', color: 'rgba(255,255,255,0.6)', textDecoration: 'none', fontWeight: 600, transition: 'all 0.18s' }}
+                      style={{ display: 'block', padding: '12px 14px', fontSize: '0.7rem', letterSpacing: '0.16em', color: 'rgba(255,255,255,0.65)', textDecoration: 'none', fontWeight: 700, transition: 'all 0.18s' }}
                       onMouseEnter={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.07)'; e.currentTarget.style.color = '#fff' }}
                       onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = 'rgba(255,255,255,0.6)' }}
                     >{label}</a>
                   ))}
                 </div>
               </div>
+              {/* Link (ne <a>): prijelaz bez ponovnog učitavanja cijele stranice, kao na mobitelu */}
               {PAGE_LINKS.map(([label, href]) => (
-                <a key={href} href={resolveHref(href)}
+                <Link key={href} href={resolveHref(href)}
                   style={{ fontSize: '0.7rem', letterSpacing: '0.2em', color: 'rgba(255,255,255,0.5)', textDecoration: 'none', transition: 'all 0.3s', fontWeight: 600 }}
                   onMouseEnter={e => { e.currentTarget.style.color = '#fff'; e.currentTarget.style.transform = 'translateY(-2px)' }}
                   onMouseLeave={e => { e.currentTarget.style.color = 'rgba(255,255,255,0.5)'; e.currentTarget.style.transform = 'translateY(0)' }}
-                >{label}</a>
+                >{label}</Link>
               ))}
               <LangToggle />
               <AuthCTA />
@@ -253,7 +255,7 @@ export default function Navbar({ variant = 'transparent', backLink, simple }: Na
       {/* Mobile menu */}
       <div className="nav-mobile-menu" style={{
         position: 'fixed', top: '64px', left: 0, right: 0, bottom: 0, zIndex: 199,
-        background: '#131317', display: 'flex', flexDirection: 'column',
+        background: '#0a0a0a', display: 'flex', flexDirection: 'column',
         padding: '32px 24px 60px', overflowY: 'auto',
         opacity: menuOpen ? 1 : 0,
         transform: menuOpen ? 'translateY(0)' : 'translateY(-12px)',
@@ -279,7 +281,7 @@ export default function Navbar({ variant = 'transparent', backLink, simple }: Na
                 <span style={{ fontSize: '1rem', color: 'rgba(255,255,255,0.55)', transform: mHomeOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.25s' }}>▾</span>
               </button>
               <div style={{
-                maxHeight: mHomeOpen ? '340px' : '0px', opacity: mHomeOpen ? 1 : 0, overflow: 'hidden',
+                maxHeight: mHomeOpen ? '420px' : '0px', opacity: mHomeOpen ? 1 : 0, overflow: 'hidden',
                 transition: 'max-height 0.35s cubic-bezier(0.16,1,0.3,1), opacity 0.28s ease',
               }}>
                 <div style={{ borderLeft: '1px solid rgba(255,255,255,0.12)', margin: '4px 0 4px 3px', paddingLeft: '16px' }}>
@@ -346,11 +348,11 @@ export default function Navbar({ variant = 'transparent', backLink, simple }: Na
       </div>
 
       <style>{`
-        .nav-cta-primary:hover  { background:#000 !important; color:#fff !important; border-color:rgba(255,255,255,0.5) !important; }
+        .nav-cta-primary:hover  { background:var(--s-accent, #9b5cff) !important; color:#fff !important; border-color:var(--s-accent, #9b5cff) !important; }
         .nav-cta-secondary:hover { background:rgba(255,255,255,0.08) !important; border-color:rgba(255,255,255,0.6) !important; }
         @media (min-width: 769px) { .nav-desktop { display:flex !important; } .nav-hamburger { display:none !important; } }
         @media (max-width: 768px) { nav { padding:0 20px !important; height:64px !important; } .nav-desktop { display:none !important; } .nav-hamburger { display:flex !important; } .nav-logo-img { height:52px !important; } }
-        :root.is-native nav { top: 0 !important; height: calc(56px + env(safe-area-inset-top)) !important; padding-top: env(safe-area-inset-top) !important; background: #131317 !important; backdrop-filter: none !important; }
+        :root.is-native nav { top: 0 !important; height: calc(56px + env(safe-area-inset-top)) !important; padding-top: env(safe-area-inset-top) !important; background: #0a0a0a !important; backdrop-filter: none !important; }
         :root.is-native .nav-mobile-menu { top: calc(56px + env(safe-area-inset-top)) !important; }
         :root.is-native .nav-logo-img { height: 44px !important; }
       `}</style>

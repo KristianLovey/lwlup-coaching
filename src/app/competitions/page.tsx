@@ -1,11 +1,17 @@
 'use client'
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, type CSSProperties } from 'react'
 import Image from 'next/image'
-import { MapPin, Calendar, Trophy, Users, ChevronRight, Loader2, ExternalLink } from 'lucide-react'
+import { MapPin, Users, ChevronDown, ExternalLink, Trophy } from 'lucide-react'
 import Footer from '@/app/components/Footer'
 import Navbar from '@/app/components/Navbar'
+import PageHero from '@/app/components/site/PageHero'
+import PageCta from '@/app/components/site/PageCta'
+import { useReveal } from '@/app/components/site/use-reveal'
+import { Collapse } from '@/components/ui/collapse'
+import { Num } from '@/components/ui/num'
 import { createClient } from '@/lib/supabase/client'
 import { useLanguage } from '@/context/LanguageContext'
+import '@/app/site.css'
 
 const supabase = createClient()
 
@@ -34,203 +40,145 @@ type Competition = {
   athletes?: Athlete[]
 }
 
-function useReveal(threshold = 0.05) {
-  const ref = useRef<HTMLDivElement>(null)
-  const [visible, setVisible] = useState(false)
-  useEffect(() => {
-    const obs = new IntersectionObserver(([e]) => { if (e.isIntersecting) setVisible(true) }, { threshold })
-    if (ref.current) obs.observe(ref.current)
-    return () => obs.disconnect()
-  }, [])
-  return { ref, visible }
+const DAY = 86_400_000
+const daysUntil = (d: string) => Math.ceil((new Date(d + 'T00:00:00').getTime() - Date.now()) / DAY)
+const kg = (v: number | null) => (v == null ? '—' : String(v).replace('.', ','))
+/** Poredak u tablici: plasman, pa total; bez rezultata na kraj. */
+const byResult = (a: Athlete, b: Athlete) =>
+  (a.result_place ?? 999) - (b.result_place ?? 999) || (b.result_total ?? 0) - (a.result_total ?? 0) || a.name.localeCompare(b.name)
+const podiums = (c: Competition) => (c.athletes ?? []).filter(a => a.result_place != null && a.result_place <= 3).length
+
+function DateBlock({ date, locale }: { date: string; locale: string }) {
+  const d = new Date(date + 'T00:00:00')
+  return (
+    <div className="cm-date" aria-hidden>
+      <b>{d.getDate()}</b>
+      <span>{d.toLocaleDateString(locale, { month: 'short' }).replace('.', '')}</span>
+      <small>{d.getFullYear()}</small>
+    </div>
+  )
 }
 
-function ParticleCanvas() {
-  const canvasRef = useRef<HTMLCanvasElement>(null)
-  useEffect(() => {
-    const canvas = canvasRef.current
-    if (!canvas) return
-    const ctx = canvas.getContext('2d')!
-    let animId: number
-    const resize = () => { canvas.width = window.innerWidth; canvas.height = window.innerHeight }
-    resize()
-    window.addEventListener('resize', resize)
-    const NODES = 40
-    const nodes = Array.from({ length: NODES }, () => ({
-      x: Math.random() * canvas.width, y: Math.random() * canvas.height,
-      vx: (Math.random() - 0.5) * 0.2, vy: (Math.random() - 0.5) * 0.2,
-      r: Math.random() * 1.2 + 0.3,
-    }))
-    const draw = () => {
-      ctx.clearRect(0, 0, canvas.width, canvas.height)
-      nodes.forEach(n => {
-        n.x += n.vx; n.y += n.vy
-        if (n.x < 0 || n.x > canvas.width) n.vx *= -1
-        if (n.y < 0 || n.y > canvas.height) n.vy *= -1
-      })
-      for (let i = 0; i < NODES; i++) {
-        for (let j = i + 1; j < NODES; j++) {
-          const dx = nodes[i].x - nodes[j].x, dy = nodes[i].y - nodes[j].y
-          const dist = Math.sqrt(dx * dx + dy * dy)
-          if (dist < 130) {
-            ctx.beginPath(); ctx.moveTo(nodes[i].x, nodes[i].y); ctx.lineTo(nodes[j].x, nodes[j].y)
-            ctx.strokeStyle = `rgba(255,255,255,${0.08 * (1 - dist / 130)})`
-            ctx.lineWidth = 0.5; ctx.stroke()
-          }
-        }
-      }
-      nodes.forEach(n => {
-        ctx.beginPath(); ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2)
-        ctx.fillStyle = 'rgba(255,255,255,0.4)'; ctx.fill()
-      })
-      animId = requestAnimationFrame(draw)
-    }
-    draw()
-    return () => { cancelAnimationFrame(animId); window.removeEventListener('resize', resize) }
-  }, [])
-  return <canvas ref={canvasRef} style={{ position: 'fixed', inset: 0, zIndex: 0, pointerEvents: 'none', opacity: 0.7 }} />
-}
-
-const STATUS_STYLE = {
-  announced: { color: '#facc15', bg: 'rgba(250,204,21,0.08)',  border: 'rgba(250,204,21,0.2)',  dot: '#facc15' },
-  ongoing:   { color: '#4ade80', bg: 'rgba(74,222,128,0.08)',  border: 'rgba(74,222,128,0.2)',  dot: '#4ade80' },
-  completed: { color: 'rgba(255,255,255,0.55)', bg: 'rgba(255,255,255,0.04)', border: 'rgba(255,255,255,0.1)', dot: 'rgba(255,255,255,0.3)' },
+function StatusBadge({ status, label }: { status: Competition['status']; label: string }) {
+  return <span className={'cm-status cm-status--' + status}><i />{label}</span>
 }
 
 function CompetitionCard({ comp, index }: { comp: Competition; index: number }) {
-  const { t } = useLanguage()
-  const [expanded, setExpanded] = useState(false)
-  const STATUS_LABELS = {
-    announced: t('comp.status.announced'),
-    ongoing:   t('comp.status.ongoing'),
-    completed: t('comp.status.completed'),
-  }
-  const status = { ...STATUS_STYLE[comp.status], label: STATUS_LABELS[comp.status] }
-  const hasAthletes = (comp.athletes?.length ?? 0) > 0
-  const isUpcoming = comp.status !== 'completed'
-  const daysUntil = Math.ceil((new Date(comp.date).getTime() - Date.now()) / (1000 * 60 * 60 * 24))
-  const dateStr = new Date(comp.date).toLocaleDateString('hr-HR', { day: 'numeric', month: 'long', year: 'numeric' })
+  const { t, lang } = useLanguage()
+  const rv = useReveal<HTMLElement>()
+  const [open, setOpen] = useState(false)
+  const locale = lang === 'en' ? 'en-GB' : 'hr-HR'
+  const athletes = [...(comp.athletes ?? [])].sort(byResult)
+  const has = athletes.length > 0
+  const done = comp.status === 'completed'
+  const left = daysUntil(comp.date)
+  const pods = podiums(comp)
+  const name = comp.name.trim()
+  const fullDate = new Date(comp.date + 'T00:00:00').toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' })
+  const label = { announced: t('comp.status.announced'), ongoing: t('comp.status.ongoing'), completed: t('comp.status.completed') }[comp.status]
 
   return (
-    <div
-      className="comp-card"
-      style={{ border: '1px solid rgba(255,255,255,0.08)', background: 'rgba(255,255,255,0.02)', marginBottom: '12px', transition: 'border-color 0.3s', animationDelay: `${index * 0.08}s` }}
-      onMouseEnter={e => e.currentTarget.style.borderColor = 'rgba(255,255,255,0.16)'}
-      onMouseLeave={e => e.currentTarget.style.borderColor = 'rgba(255,255,255,0.08)'}
-    >
-      {/* Status stripe */}
-      <div style={{ height: '2px', background: status.dot, opacity: comp.status === 'completed' ? 0.25 : 0.9 }} />
+    <article ref={rv.ref} className={'cm-card ' + rv.cls + (open ? ' is-open' : '')} style={{ '--d': `${(index % 6) * 60}ms` } as CSSProperties}>
+      <div className="cm-row">
+        <DateBlock date={comp.date} locale={locale} />
 
-      <div className="comp-card-body" style={{ padding: '28px 32px' }}>
-        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '24px', flexWrap: 'wrap' }}>
-
-          {/* Left */}
-          <div style={{ flex: 1, minWidth: '260px' }}>
-            {/* Status badge */}
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '7px', padding: '4px 12px', background: status.bg, border: `1px solid ${status.border}`, marginBottom: '14px' }}>
-              <div style={{ width: '6px', height: '6px', borderRadius: '50%', background: status.dot, boxShadow: comp.status === 'ongoing' ? `0 0 8px ${status.dot}` : 'none' }} />
-              <span style={{ fontSize: '0.58rem', letterSpacing: '0.25em', color: status.color, fontFamily: 'var(--fm)', fontWeight: 700 }}>{status.label}</span>
-            </div>
-
-            <h2 style={{ fontFamily: 'var(--fd)', fontSize: 'clamp(1.2rem, 2.5vw, 1.9rem)', color: '#fff', margin: '0 0 14px', lineHeight: 1.1, letterSpacing: '-0.01em' }}>
-              {comp.name}
-            </h2>
-
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '18px', marginBottom: comp.description ? '12px' : '0' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '7px', color: 'rgba(255,255,255,0.55)', fontSize: '0.78rem' }}>
-                <Calendar size={13} color="rgba(255,255,255,0.3)" />{dateStr}
-              </div>
-              {comp.location && (
-                <div style={{ display: 'flex', alignItems: 'center', gap: '7px', color: 'rgba(255,255,255,0.55)', fontSize: '0.78rem' }}>
-                  <MapPin size={13} color="rgba(255,255,255,0.3)" />{comp.location}
-                </div>
-              )}
-              {hasAthletes && (
-                <div style={{ display: 'flex', alignItems: 'center', gap: '7px', color: 'rgba(255,255,255,0.55)', fontSize: '0.78rem' }}>
-                  <Users size={13} color="rgba(255,255,255,0.3)" />{comp.athletes!.length} {t('comp.liftersCount')}
-                </div>
-              )}
-            </div>
-
-            {comp.description && (
-              <p style={{ fontSize: '0.82rem', color: 'rgba(255,255,255,0.55)', lineHeight: 1.7, margin: 0, maxWidth: '580px' }}>{comp.description}</p>
-            )}
+        <div className="cm-main">
+          <StatusBadge status={comp.status} label={label} />
+          <h3 className="cm-name">{name}</h3>
+          <div className="cm-meta">
+            <span className="cm-meta-date">{fullDate}</span>
+            {comp.location && <span><MapPin size={13} />{comp.location}</span>}
+            {has && <span><Users size={13} />{athletes.length} {t('comp.liftersCount')}</span>}
+            {done && pods > 0 && <span className="cm-meta-pod"><Trophy size={13} />{pods} {t('comp.podiums').toLowerCase()}</span>}
           </div>
+          {comp.description && <p className="s-body cm-desc">{comp.description}</p>}
+        </div>
 
-          {/* Right */}
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '10px', flexShrink: 0 }}>
-            {isUpcoming && daysUntil > 0 && (
-              <div style={{ textAlign: 'right', padding: '16px 20px', border: '1px solid rgba(255,255,255,0.08)', background: 'rgba(255,255,255,0.02)' }}>
-                <div style={{ fontFamily: 'var(--fd)', fontSize: '2.6rem', fontWeight: 800, color: '#fff', lineHeight: 1 }}>{daysUntil}</div>
-                <div style={{ fontSize: '0.5rem', letterSpacing: '0.35em', color: 'rgba(255,255,255,0.55)', marginTop: '3px' }}>{t('comp.days')}</div>
-              </div>
-            )}
-            {isUpcoming && daysUntil <= 0 && comp.status === 'announced' && (
-              <div style={{ padding: '8px 16px', border: '1px solid rgba(74,222,128,0.2)', background: 'rgba(74,222,128,0.06)' }}>
-                <span style={{ fontSize: '0.6rem', letterSpacing: '0.2em', color: '#4ade80', fontWeight: 700 }}>{t('comp.today')}</span>
-              </div>
-            )}
-            {comp.status === 'completed' && comp.results_url && (
-              <a href={comp.results_url} target="_blank" rel="noopener noreferrer"
-                style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '10px 18px', background: '#fff', color: '#000', textDecoration: 'none', fontSize: '0.65rem', letterSpacing: '0.2em', fontFamily: 'var(--fm)', fontWeight: 700, transition: 'all 0.2s' }}
-                onMouseEnter={e => (e.currentTarget as HTMLAnchorElement).style.background = 'rgba(255,255,255,0.85)'}
-                onMouseLeave={e => (e.currentTarget as HTMLAnchorElement).style.background = '#fff'}>
-                <ExternalLink size={12} /> {t('comp.results')}
+        <div className="cm-side">
+          {!done && left > 0 && (
+            <div className="cm-count"><b>{left}</b><span>{t('comp.days')}</span></div>
+          )}
+          {!done && left <= 0 && <div className="cm-soon">{t('comp.today')}</div>}
+          <div className="cm-actions">
+            {comp.results_url && (
+              <a href={comp.results_url} target="_blank" rel="noopener noreferrer" className="s-chip cm-link">
+                {t('comp.results')} <ExternalLink size={12} />
               </a>
             )}
-            {hasAthletes && (
-              <button onClick={() => setExpanded(!expanded)}
-                style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '9px 16px', background: 'transparent', border: '1px solid rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.55)', cursor: 'pointer', fontSize: '0.62rem', letterSpacing: '0.2em', fontFamily: 'var(--fm)', fontWeight: 700, transition: 'all 0.2s' }}
-                onMouseEnter={e => { e.currentTarget.style.borderColor = 'rgba(255,255,255,0.3)'; e.currentTarget.style.color = '#fff' }}
-                onMouseLeave={e => { e.currentTarget.style.borderColor = 'rgba(255,255,255,0.1)'; e.currentTarget.style.color = 'rgba(255,255,255,0.45)' }}>
-                <Users size={12} />
-                {expanded ? t('comp.hide') : t('comp.lifters')}
-                <ChevronRight size={11} style={{ transform: expanded ? 'rotate(90deg)' : 'none', transition: 'transform 0.2s' }} />
+            {has && (
+              <button type="button" className="s-chip cm-toggle" aria-expanded={open} onClick={() => setOpen(o => !o)}>
+                {open ? t('comp.hide') : t('comp.lifters')} <span className="s-chip-n">{athletes.length}</span>
+                <ChevronDown size={13} className="cm-chev" />
               </button>
             )}
           </div>
         </div>
+      </div>
 
-        {/* Athletes panel */}
-        {expanded && hasAthletes && (
-          <div style={{ marginTop: '24px', borderTop: '1px solid rgba(255,255,255,0.07)', paddingTop: '20px' }}>
-            <div style={{ fontSize: '0.52rem', letterSpacing: '0.4em', color: 'rgba(255,255,255,0.55)', marginBottom: '14px', fontFamily: 'var(--fm)' }}>
-              {comp.status === 'completed' ? t('comp.athleteResults') : t('comp.athletesAt')}
-            </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: '10px' }}>
-              {comp.athletes!.map(athlete => (
-                <div key={athlete.id}
-                  style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '14px', border: '1px solid rgba(255,255,255,0.07)', background: 'rgba(255,255,255,0.02)', transition: 'all 0.2s' }}
-                  onMouseEnter={e => { e.currentTarget.style.borderColor = 'rgba(255,255,255,0.14)'; e.currentTarget.style.background = 'rgba(255,255,255,0.04)' }}
-                  onMouseLeave={e => { e.currentTarget.style.borderColor = 'rgba(255,255,255,0.07)'; e.currentTarget.style.background = 'rgba(255,255,255,0.02)' }}>
-                  <div style={{ width: '44px', height: '44px', borderRadius: '50%', overflow: 'hidden', flexShrink: 0, border: '1px solid rgba(255,255,255,0.1)', background: '#111', position: 'relative' }}>
-                    <Image src={athlete.img ?? '/slike/placeholder-athlete.jpg'} alt={athlete.name}
-                      fill sizes="44px" style={{ objectFit: 'cover', filter: 'grayscale(0.3)' }} loading="lazy" />
-                  </div>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: '0.85rem', fontWeight: 700, color: '#fff', fontFamily: 'var(--fm)', marginBottom: '2px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                      {athlete.name}
-                      {athlete.nickname && <span style={{ color: 'rgba(255,255,255,0.55)', fontWeight: 400, marginLeft: '6px', fontSize: '0.72rem' }}>"{athlete.nickname}"</span>}
-                    </div>
-                    <div style={{ fontSize: '0.58rem', color: 'rgba(255,255,255,0.55)', letterSpacing: '0.1em' }}>{athlete.category}</div>
-                    {comp.status === 'completed' && athlete.result_total && (
-                      <div style={{ display: 'flex', gap: '10px', marginTop: '6px', alignItems: 'center' }}>
-                        {athlete.result_place && (
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '3px' }}>
-                            <Trophy size={10} color={athlete.result_place === 1 ? '#facc15' : athlete.result_place === 2 ? '#94a3b8' : athlete.result_place === 3 ? '#cd7c4a' : 'rgba(255,255,255,0.25)'} />
-                            <span style={{ fontSize: '0.68rem', fontWeight: 700, color: athlete.result_place <= 3 ? '#fff' : 'rgba(255,255,255,0.4)', fontFamily: 'var(--fd)' }}>{athlete.result_place}.</span>
-                          </div>
-                        )}
-                        <span style={{ fontSize: '0.68rem', color: 'rgba(255,255,255,0.5)', fontFamily: 'var(--fd)' }}>{athlete.result_total}kg</span>
-                        {athlete.result_squat && <span style={{ fontSize: '0.62rem', color: 'rgba(255,255,255,0.55)' }}>{athlete.result_squat}/{athlete.result_bench}/{athlete.result_deadlift}</span>}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
+      <Collapse open={open && has}>
+        <div className="cm-results">
+          <div className="s-label cm-results-l">{done ? t('comp.athleteResults') : t('comp.athletesAt')}</div>
+          <div className="cm-table" role="table">
+            {done && (
+              <div className="cm-tr cm-th" role="row">
+                <span role="columnheader">#</span>
+                <span role="columnheader">{t('comp.lifterCol')}</span>
+                <span role="columnheader">S</span><span role="columnheader">B</span><span role="columnheader">D</span>
+                <span role="columnheader">TOTAL</span>
+              </div>
+            )}
+            {athletes.map(a => (
+              <div key={a.id} className={'cm-tr' + (done ? '' : ' cm-tr--plain')} role="row">
+                {done && (
+                  <span className={'cm-place' + (a.result_place && a.result_place <= 3 ? ` cm-place--${a.result_place}` : '')} role="cell">
+                    {a.result_place ?? '—'}
+                  </span>
+                )}
+                <span className="cm-who" role="cell">
+                  <span className="cm-av">
+                    {a.img
+                      ? <Image src={a.img} alt="" fill sizes="40px" quality={50} style={{ objectFit: 'cover' }} />
+                      : <span className="cm-ini">{a.name.split(' ').map(w => w[0]).slice(0, 2).join('')}</span>}
+                  </span>
+                  <span className="cm-who-t">
+                    <b>{a.name}</b>
+                    <small>{a.result_notes || a.category}</small>
+                    {done && a.result_total != null && <small className="cm-sbd">S {kg(a.result_squat)} · B {kg(a.result_bench)} · D {kg(a.result_deadlift)}</small>}
+                  </span>
+                </span>
+                {done && <>
+                  <span className="cm-n" role="cell" data-l="S">{kg(a.result_squat)}</span>
+                  <span className="cm-n" role="cell" data-l="B">{kg(a.result_bench)}</span>
+                  <span className="cm-n" role="cell" data-l="D">{kg(a.result_deadlift)}</span>
+                  <span className="cm-n cm-total" role="cell">{a.result_total ? <>{kg(a.result_total)}<small>kg</small></> : '—'}</span>
+                </>}
+              </div>
+            ))}
           </div>
-        )}
+        </div>
+      </Collapse>
+    </article>
+  )
+}
+
+function NextUp({ comp }: { comp: Competition }) {
+  const { t, lang } = useLanguage()
+  const locale = lang === 'en' ? 'en-GB' : 'hr-HR'
+  const left = daysUntil(comp.date)
+  const n = comp.athletes?.length ?? 0
+  return (
+    <div className="cm-next s-card">
+      <div className="cm-next-copy">
+        <div className="s-label cm-next-l"><i />{t('comp.next')}</div>
+        <h2 className="cm-next-name">{comp.name.trim()}</h2>
+        <div className="cm-meta">
+          <span className="cm-meta-date">{new Date(comp.date + 'T00:00:00').toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' })}</span>
+          {comp.location && <span><MapPin size={13} />{comp.location}</span>}
+          {n > 0 && <span><Users size={13} />{n} {t('comp.liftersCount')}</span>}
+        </div>
+      </div>
+      <div className="cm-next-count">
+        {left > 0 ? <><b><Num value={left} /></b><span>{t('comp.days')}</span></> : <span className="cm-soon">{t('comp.today')}</span>}
       </div>
     </div>
   )
@@ -242,9 +190,7 @@ export default function CompetitionsPage() {
   const [loading, setLoading] = useState(true)
   const [selectedYear, setSelectedYear] = useState<number | 'all'>('all')
   const [statusFilter, setStatusFilter] = useState<'all' | 'announced' | 'completed'>('all')
-  const [sortBy, setSortBy] = useState<'date-desc' | 'date-asc' | 'name-asc' | 'name-desc'>('date-desc')
-
-  const heroReveal = useReveal(0.05)
+  const [sortBy, setSortBy] = useState<'date-desc' | 'date-asc'>('date-desc')
 
   useEffect(() => {
     const load = async () => {
@@ -252,10 +198,9 @@ export default function CompetitionsPage() {
         .from('competitions')
         .select('*')
         .order('date', { ascending: true })
-
       if (!comps) { setLoading(false); return }
 
-      // Single query for all competition athletes (avoids N+1)
+      // Jedan upit za sve sportaše svih natjecanja (bez N+1)
       const compIds = comps.map(c => c.id)
       const { data: allCa } = await supabase
         .from('competition_athletes')
@@ -266,10 +211,10 @@ export default function CompetitionsPage() {
         `)
         .in('competition_id', compIds)
 
-      // Group athletes by competition_id
       const athletesByComp: Record<string, Athlete[]> = {}
       for (const row of (allCa ?? [])) {
         const r = row as any
+        if (!r.athlete) continue
         if (!athletesByComp[r.competition_id]) athletesByComp[r.competition_id] = []
         athletesByComp[r.competition_id].push({
           id: r.athlete.id, name: r.athlete.name, nickname: r.athlete.nickname,
@@ -281,25 +226,14 @@ export default function CompetitionsPage() {
       }
 
       const withAthletes = comps.map(comp => ({ ...comp, athletes: athletesByComp[comp.id] ?? [] }))
-
       setCompetitions(withAthletes as Competition[])
-
-      // Auto-select current year
-      const currentYear = new Date().getFullYear()
-      const hasCurrentYear = withAthletes.some(c => new Date(c.date).getFullYear() === currentYear)
-      if (hasCurrentYear) setSelectedYear(currentYear)
-
       setLoading(false)
     }
     load()
   }, [])
 
-  // Extract available years from competitions
-  const availableYears = Array.from(
-    new Set(competitions.map(c => new Date(c.date).getFullYear()))
-  ).sort((a, b) => b - a) // newest first
+  const availableYears = Array.from(new Set(competitions.map(c => new Date(c.date).getFullYear()))).sort((a, b) => b - a)
 
-  // Filter + sort competitions
   const filtered = competitions
     .filter(c => {
       const year = new Date(c.date).getFullYear()
@@ -308,186 +242,236 @@ export default function CompetitionsPage() {
         (statusFilter === 'announced' && (c.status === 'announced' || c.status === 'ongoing'))
       return matchYear && matchStatus
     })
-    .sort((a, b) => {
-      if (sortBy === 'name-asc') return a.name.localeCompare(b.name)
-      if (sortBy === 'name-desc') return b.name.localeCompare(a.name)
-      if (sortBy === 'date-asc') return a.date.localeCompare(b.date)
-      return b.date.localeCompare(a.date) // date-desc default
-    })
+    .sort((a, b) => (sortBy === 'date-asc' ? a.date.localeCompare(b.date) : b.date.localeCompare(a.date)))
 
-  // Stats for selected view
-  const upcoming = filtered.filter(c => c.status !== 'completed').length
-  const completed = filtered.filter(c => c.status === 'completed').length
-  const totalParticipations = filtered.reduce((s, c) => s + (c.athletes?.length ?? 0), 0)
+  const upcomingAll = competitions.filter(c => c.status !== 'completed' && daysUntil(c.date) >= 0).sort((a, b) => a.date.localeCompare(b.date))
+  const next = upcomingAll[0]
+  const kpis = {
+    upcoming: competitions.filter(c => c.status !== 'completed').length,
+    completed: competitions.filter(c => c.status === 'completed').length,
+    appearances: competitions.reduce((s, c) => s + (c.athletes?.length ?? 0), 0),
+    podiums: competitions.reduce((s, c) => s + podiums(c), 0),
+  }
+
+  const years = sortBy === 'date-asc' ? [...availableYears].reverse() : availableYears
+  const groups = years
+    .map(y => ({ y, list: filtered.filter(c => new Date(c.date).getFullYear() === y) }))
+    .filter(g => g.list.length)
 
   return (
-    <div style={{ background: '#131317', color: '#fff', minHeight: '100vh', fontFamily: 'var(--fm)', overflowX: 'hidden' }}>
-
-      <div className="star-field" />
-      <ParticleCanvas />
-
+    <div className="s-page cm">
       <Navbar variant="solid" />
 
-      {/* HERO */}
-      <section style={{ paddingTop: 'clamp(80px,12vw,130px)', paddingBottom: '48px', position: 'relative', overflow: 'hidden' }}>
-        <div style={{ position: 'absolute', top: 0, left: '50%', transform: 'translateX(-50%)', width: '800px', height: '400px', background: 'radial-gradient(ellipse at center top, rgba(255,255,255,0.05) 0%, transparent 70%)', zIndex: 1, pointerEvents: 'none' }} />
-
-        <div ref={heroReveal.ref} className="comp-hero-inner" style={{ position: 'relative', zIndex: 2, maxWidth: '1200px', margin: '0 auto', padding: '0 clamp(16px,4vw,60px)' }}>
-          <div style={{ opacity: heroReveal.visible ? 1 : 0, transform: heroReveal.visible ? 'none' : 'translateY(30px)', transition: 'all 0.9s cubic-bezier(0.16,1,0.3,1)' }}>
-
-            <div className="comp-hero-top" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '32px', marginBottom: '40px' }}>
-              <div>
-                <div className="section-eyebrow">{t('comp.eyebrow')}</div>
-                <h1 style={{ fontFamily: 'var(--fd)', fontSize: 'clamp(3rem, 8vw, 6.5rem)', lineHeight: 1, margin: 0, letterSpacing: '-0.02em' }}>
-                  {t('comp.title1')}<br /><span style={{ color: 'rgba(255,255,255,0.55)' }}>{t('comp.title2')}</span>
-                </h1>
-              </div>
-
-              {/* Live stats */}
-              {!loading && (
-                <div className="comp-stats-bar" style={{ display: 'flex', gap: '1px', background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.08)', flexShrink: 0 }}>
-                  {[
-                    { val: upcoming,            label: t('comp.filter.upcoming') },
-                    { val: completed,           label: t('comp.filter.completed') },
-                    { val: totalParticipations, label: t('comp.appearances') },
-                  ].map((s, i) => (
-                    <div key={i} style={{ padding: '16px 22px', background: '#131317', textAlign: 'center', minWidth: '76px' }}>
-                      <div style={{ fontFamily: 'var(--fd)', fontSize: '1.9rem', fontWeight: 800, color: '#fff', lineHeight: 1 }}>{s.val}</div>
-                      <div style={{ fontSize: '0.48rem', color: 'rgba(255,255,255,0.55)', letterSpacing: '0.22em', marginTop: '4px' }}>{s.label}</div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* ── Filters ── */}
-            <div className="comp-filters" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
-
-              {/* Year pills */}
-              <div style={{ display: 'flex', gap: '6px', marginRight: '8px' }}>
-                <button onClick={() => setSelectedYear('all')}
-                  style={{ padding: '8px 18px', background: selectedYear === 'all' ? '#fff' : 'rgba(255,255,255,0.04)', color: selectedYear === 'all' ? '#000' : 'rgba(255,255,255,0.4)', border: selectedYear === 'all' ? 'none' : '1px solid rgba(255,255,255,0.1)', fontSize: '0.65rem', fontWeight: 700, letterSpacing: '0.18em', cursor: 'pointer', transition: '0.2s', fontFamily: 'var(--fm)' }}
-                  onMouseEnter={e => { if (selectedYear !== 'all') { e.currentTarget.style.color = '#fff'; e.currentTarget.style.borderColor = 'rgba(255,255,255,0.3)' } }}
-                  onMouseLeave={e => { if (selectedYear !== 'all') { e.currentTarget.style.color = 'rgba(255,255,255,0.4)'; e.currentTarget.style.borderColor = 'rgba(255,255,255,0.1)' } }}>
-                  {t('comp.allYears')}
-                </button>
-                {availableYears.map(year => (
-                  <button key={year} onClick={() => setSelectedYear(year)}
-                    style={{ padding: '8px 18px', background: selectedYear === year ? '#fff' : 'rgba(255,255,255,0.04)', color: selectedYear === year ? '#000' : 'rgba(255,255,255,0.4)', border: selectedYear === year ? 'none' : '1px solid rgba(255,255,255,0.1)', fontSize: '0.65rem', fontWeight: 700, letterSpacing: '0.18em', cursor: 'pointer', transition: '0.2s', fontFamily: 'var(--fm)' }}
-                    onMouseEnter={e => { if (selectedYear !== year) { e.currentTarget.style.color = '#fff'; e.currentTarget.style.borderColor = 'rgba(255,255,255,0.3)' } }}
-                    onMouseLeave={e => { if (selectedYear !== year) { e.currentTarget.style.color = 'rgba(255,255,255,0.4)'; e.currentTarget.style.borderColor = 'rgba(255,255,255,0.1)' } }}>
-                    {year}
-                  </button>
-                ))}
-              </div>
-
-              {/* Divider */}
-              <div style={{ width: '1px', height: '28px', background: 'rgba(255,255,255,0.1)' }} />
-
-              {/* Status filter */}
-              <div style={{ display: 'flex', gap: '6px' }}>
-                {([['all', t('comp.filter.all')], ['announced', t('comp.filter.upcoming')], ['completed', t('comp.filter.completed')]] as [string,string][]).map(([f, label]) => (
-                  <button key={f} onClick={() => setStatusFilter(f as any)}
-                    style={{ padding: '8px 16px', background: statusFilter === f ? 'rgba(255,255,255,0.08)' : 'transparent', color: statusFilter === f ? '#fff' : 'rgba(255,255,255,0.35)', border: `1px solid ${statusFilter === f ? 'rgba(255,255,255,0.2)' : 'rgba(255,255,255,0.07)'}`, fontSize: '0.62rem', fontWeight: 700, letterSpacing: '0.15em', cursor: 'pointer', transition: '0.2s', fontFamily: 'var(--fm)' }}
-                    onMouseEnter={e => { if (statusFilter !== f) { e.currentTarget.style.color = '#fff'; e.currentTarget.style.borderColor = 'rgba(255,255,255,0.2)' } }}
-                    onMouseLeave={e => { if (statusFilter !== f) { e.currentTarget.style.color = 'rgba(255,255,255,0.35)'; e.currentTarget.style.borderColor = 'rgba(255,255,255,0.07)' } }}>
-                    {label}
-                  </button>
-                ))}
-              </div>
-
-              {/* Divider */}
-              <div style={{ width: '1px', height: '28px', background: 'rgba(255,255,255,0.1)' }} />
-
-              {/* Sort */}
-              <div style={{ display: 'flex', gap: '6px' }}>
-                {([
-                  ['date-desc', 'DATUM ↓'],
-                  ['date-asc',  'DATUM ↑'],
-                  ['name-asc',  'A → Z'],
-                  ['name-desc', 'Z → A'],
-                ] as [string, string][]).map(([s, label]) => (
-                  <button key={s} onClick={() => setSortBy(s as any)}
-                    style={{ padding: '8px 14px', background: sortBy === s ? 'rgba(255,255,255,0.08)' : 'transparent', color: sortBy === s ? '#fff' : 'rgba(255,255,255,0.35)', border: `1px solid ${sortBy === s ? 'rgba(255,255,255,0.2)' : 'rgba(255,255,255,0.07)'}`, fontSize: '0.62rem', fontWeight: 700, letterSpacing: '0.1em', cursor: 'pointer', transition: '0.2s', fontFamily: 'var(--fm)' }}
-                    onMouseEnter={e => { if (sortBy !== s) { e.currentTarget.style.color = '#fff'; e.currentTarget.style.borderColor = 'rgba(255,255,255,0.2)' } }}
-                    onMouseLeave={e => { if (sortBy !== s) { e.currentTarget.style.color = 'rgba(255,255,255,0.35)'; e.currentTarget.style.borderColor = 'rgba(255,255,255,0.07)' } }}>
-                    {label}
-                  </button>
-                ))}
-              </div>
-            </div>
+      <PageHero eyebrow={t('comp.eyebrow')} title={t('comp.title1')} dim={t('comp.title2')} desc={t('comp.desc')}
+        aside={
+          <div className="s-kpis cm-kpis">
+            <div className="s-kpi"><b>{loading ? '—' : <Num value={kpis.upcoming} />}</b><span>{t('comp.filter.upcoming')}</span></div>
+            <div className="s-kpi"><b>{loading ? '—' : <Num value={kpis.completed} />}</b><span>{t('comp.filter.completed')}</span></div>
+            <div className="s-kpi"><b>{loading ? '—' : <Num value={kpis.appearances} />}</b><span>{t('comp.appearances')}</span></div>
+            <div className="s-kpi s-kpi--accent"><b>{loading ? '—' : <Num value={kpis.podiums} />}</b><span>{t('comp.podiums')}</span></div>
           </div>
+        } />
+
+      {/* ── Filteri ── */}
+      <div className="cm-bar">
+        <div className="s-wrap cm-bar-in">
+          <div className="s-chips cm-scroll" role="group" aria-label="Godina">
+            <button type="button" className="s-chip" aria-pressed={selectedYear === 'all'} onClick={() => setSelectedYear('all')}>{t('comp.allYears')}</button>
+            {availableYears.map(y => (
+              <button key={y} type="button" className="s-chip" aria-pressed={selectedYear === y} onClick={() => setSelectedYear(y)}>{y}</button>
+            ))}
+          </div>
+          <div className="cm-bar-r">
+            <div className="s-chips cm-scroll" role="group" aria-label="Status">
+              {([['all', t('comp.filter.all')], ['announced', t('comp.filter.upcoming')], ['completed', t('comp.filter.completed')]] as const).map(([f, label]) => (
+                <button key={f} type="button" className="s-chip" aria-pressed={statusFilter === f} onClick={() => setStatusFilter(f)}>{label}</button>
+              ))}
+            </div>
+            <div className="cm-seg" role="group" aria-label="Redoslijed">
+              <button type="button" aria-pressed={sortBy === 'date-desc'} onClick={() => setSortBy('date-desc')}>{t('comp.sortNew')}</button>
+              <button type="button" aria-pressed={sortBy === 'date-asc'} onClick={() => setSortBy('date-asc')}>{t('comp.sortOld')}</button>
+            </div>
+            <button type="button" className="s-chip cm-sort-m" onClick={() => setSortBy(sortBy === 'date-desc' ? 'date-asc' : 'date-desc')}
+              aria-label={`Redoslijed: ${sortBy === 'date-desc' ? t('comp.sortNew') : t('comp.sortOld')}`}>
+              {sortBy === 'date-desc' ? t('comp.sortNew') : t('comp.sortOld')} <span aria-hidden>{sortBy === 'date-desc' ? '↓' : '↑'}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <section className="s-section cm-list">
+        <div className="s-wrap">
+          {loading ? (
+            <div className="cm-skels" aria-busy="true" aria-label={t('comp.loading')}>
+              {Array.from({ length: 4 }, (_, i) => <div key={i} className="s-skel cm-skel" />)}
+            </div>
+          ) : (
+            <>
+              {next && statusFilter !== 'completed' && (selectedYear === 'all' || selectedYear === new Date(next.date).getFullYear()) && <NextUp comp={next} />}
+
+              {groups.length === 0 ? (
+                <div className="s-empty">{t('comp.noResults')}</div>
+              ) : groups.map(g => (
+                <div key={g.y} className="cm-year">
+                  <div className="cm-year-h">
+                    <span className="cm-year-n">{g.y}</span>
+                    <i />
+                    <span className="s-label">{g.list.length} {t('comp.count')}</span>
+                  </div>
+                  <div className="cm-cards">
+                    {g.list.map((c, i) => <CompetitionCard key={c.id} comp={c} index={i} />)}
+                  </div>
+                </div>
+              ))}
+
+              <p className="cm-source">
+                {t('team.source')}{' '}
+                <a href="https://www.openpowerlifting.org" target="_blank" rel="noopener noreferrer">openpowerlifting.org</a>
+              </p>
+            </>
+          )}
         </div>
       </section>
 
-      {/* CONTENT */}
-      <section style={{ padding: '8px clamp(16px,4vw,60px) 80px', maxWidth: '1200px', margin: '0 auto', position: 'relative', zIndex: 1 }}>
-        {loading ? (
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '16px', padding: '80px 0', color: 'rgba(255,255,255,0.55)' }}>
-            <Loader2 size={22} style={{ animation: 'spin 1s linear infinite' }} />
-            <span style={{ fontSize: '0.8rem', letterSpacing: '0.2em' }}>{t('comp.loading')}</span>
-          </div>
-        ) : filtered.length === 0 ? (
-          <div style={{ textAlign: 'center', padding: '80px 0', color: 'rgba(255,255,255,0.55)' }}>
-            <Trophy size={36} style={{ opacity: 0.15, marginBottom: '16px', display: 'block', margin: '0 auto 16px' }} />
-            <div style={{ fontSize: '0.75rem', letterSpacing: '0.3em' }}>{t('comp.noResults')}</div>
-          </div>
-        ) : (
-          <>
-            {/* Year header when specific year selected */}
-            {selectedYear !== 'all' && (
-              <div style={{ padding: '20px 0 16px', marginBottom: '4px' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-                  <span style={{ fontFamily: 'var(--fd)', fontSize: '0.9rem', color: 'rgba(255,255,255,0.55)', letterSpacing: '0.05em' }}>{selectedYear}</span>
-                  <div style={{ flex: 1, height: '1px', background: 'rgba(255,255,255,0.06)' }} />
-                  <span style={{ fontSize: '0.55rem', color: 'rgba(255,255,255,0.55)', letterSpacing: '0.3em' }}>{filtered.length} {t('comp.count')}</span>
-                </div>
-              </div>
-            )}
-
-            {/* Group by year if 'all' selected */}
-            {selectedYear === 'all' ? (
-              availableYears.map(year => {
-                const yearComps = filtered.filter(c => new Date(c.date).getFullYear() === year)
-                if (yearComps.length === 0) return null
-                return (
-                  <div key={year} style={{ marginBottom: '32px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '16px', padding: '16px 0 12px' }}>
-                      <span style={{ fontFamily: 'var(--fd)', fontSize: '2rem', fontWeight: 800, color: 'rgba(255,255,255,0.08)', letterSpacing: '-0.02em', lineHeight: 1 }}>{year}</span>
-                      <div style={{ flex: 1, height: '1px', background: 'rgba(255,255,255,0.06)' }} />
-                      <span style={{ fontSize: '0.52rem', color: 'rgba(255,255,255,0.55)', letterSpacing: '0.3em' }}>{yearComps.length} {t('comp.count')}</span>
-                    </div>
-                    {yearComps.map((comp, i) => <CompetitionCard key={comp.id} comp={comp} index={i} />)}
-                  </div>
-                )
-              })
-            ) : (
-              filtered.map((comp, i) => <CompetitionCard key={comp.id} comp={comp} index={i} />)
-            )}
-          </>
-        )}
-      </section>
+      <PageCta title={`${t('team.cta.title1')} ${t('team.cta.title2')}`} sub={t('team.cta.desc')}
+        primary={{ href: '/survey', label: t('team.cta.btn') }} secondary={{ href: '/team', label: t('nav.team') }} />
 
       <Footer />
 
       <style>{`
-        @keyframes spin { to { transform: rotate(360deg) } }
-        .comp-card { animation: fadeInUp 0.5s cubic-bezier(0.16,1,0.3,1) backwards; }
-        @keyframes fadeInUp { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: translateY(0); } }
-        @media (max-width: 768px) {
-          .comp-hero-top { gap: 20px !important; margin-bottom: 24px !important; flex-direction: column !important; align-items: flex-start !important; }
-          .comp-stats-bar { width: 100%; }
-          .comp-stats-bar > div { flex: 1; }
-          .comp-card-body { padding: 20px 16px !important; }
+        .cm *, .cm *::before, .cm *::after { box-sizing: border-box; }
+        .cm-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+        /* traka filtera: lijepi se ispod navigacije */
+        .cm-bar { position: sticky; top: var(--s-nav); z-index: 20; background: rgba(10,10,10,0.88); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid var(--s-line); padding: 12px var(--s-pad-x); }
+        .cm-bar-in { display: flex; justify-content: space-between; align-items: center; gap: 12px 24px; flex-wrap: wrap; }
+        .cm-bar-r { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+        .cm-seg { display: inline-flex; border: 1px solid var(--s-line-2); }
+        .s-page .cm-seg button { height: 36px; padding: 0 14px; background: none; border: none; color: var(--s-mute); font: inherit; font-size: 0.6rem; font-weight: 800; letter-spacing: 0.18em; cursor: pointer; transition: color 0.2s, background 0.2s; }
+        .s-page .cm-seg button + button { border-left: 1px solid var(--s-line-2); }
+        .s-page .cm-seg button:hover { color: #fff; }
+        .s-page .cm-seg button[aria-pressed="true"] { background: rgba(255,255,255,0.1); color: #fff; }
+        .s-page .cm-sort-m { display: none; }
+
+        .cm-list { padding-top: clamp(32px, 6vh, 64px); }
+        .cm-skels { display: flex; flex-direction: column; gap: 12px; }
+        .cm-skel { height: 132px; }
+
+        /* sljedeće natjecanje */
+        .cm-next { position: relative; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 24px; padding: clamp(22px, 3vw, 40px); margin-bottom: clamp(32px, 6vh, 56px);
+          background: radial-gradient(ellipse 60% 120% at 100% 50%, rgba(155,92,255,0.16), transparent 70%), var(--s-card); border-top: 2px solid var(--s-accent); }
+        .cm-next-l { display: flex; align-items: center; gap: 12px; color: var(--s-accent); }
+        .cm-next-l i { width: 8px; height: 8px; border-radius: 50%; background: var(--s-accent); box-shadow: 0 0 0 4px rgba(155,92,255,0.2); animation: cmPulse 2s ease-in-out infinite; }
+        @keyframes cmPulse { 50% { box-shadow: 0 0 0 8px rgba(155,92,255,0); } }
+        .cm-next-name { font-family: var(--fd); font-weight: 700; text-transform: uppercase; font-size: clamp(1.8rem, 3.6vw, 3rem); line-height: 1.05; margin: 14px 0 14px; }
+        .cm-next-count { text-align: right; }
+        .cm-next-count b { display: block; font-family: var(--fd); font-weight: 700; font-size: clamp(3.6rem, 8vw, 6.4rem); line-height: 0.95; color: #fff; font-variant-numeric: tabular-nums; }
+        .cm-next-count span { font-size: 0.6rem; font-weight: 800; letter-spacing: 0.3em; color: var(--s-mute); }
+
+        /* godina */
+        .cm-year + .cm-year { margin-top: clamp(40px, 7vh, 72px); }
+        .cm-year-h { display: flex; align-items: center; gap: 18px; margin-bottom: 16px; }
+        .cm-year-n { font-family: var(--fd); font-weight: 700; font-size: clamp(2.4rem, 5vw, 3.6rem); line-height: 1; color: transparent; -webkit-text-stroke: 1.5px rgba(255,255,255,0.35); }
+        .cm-year-h i { flex: 1; height: 1px; background: var(--s-line); }
+        .cm-cards { display: flex; flex-direction: column; gap: 10px; }
+
+        /* kartica natjecanja */
+        .cm-card { background: var(--s-card); border: 1px solid var(--s-line-2); box-shadow: var(--s-card-shadow); transition: border-color 0.25s, opacity 0.8s var(--s-ease), transform 0.8s var(--s-ease); transition-delay: 0s, var(--d, 0ms), var(--d, 0ms); }
+        .cm-card:hover, .cm-card.is-open { border-color: var(--s-line-3); }
+        .cm-row { display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; gap: clamp(16px, 2.4vw, 32px); align-items: center; padding: clamp(16px, 2vw, 24px); }
+        .cm-date { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; height: 92px; border: 1px solid var(--s-line-2); background: #111; }
+        .cm-date b { font-family: var(--fd); font-weight: 700; font-size: 2.3rem; line-height: 1; color: #fff; }
+        .cm-date span { font-size: 0.62rem; font-weight: 800; letter-spacing: 0.22em; text-transform: uppercase; color: var(--s-dim); }
+        .cm-date small { font-size: 0.56rem; letter-spacing: 0.16em; color: var(--s-faint); }
+        .cm-main { min-width: 0; }
+        .cm-status { display: inline-flex; align-items: center; gap: 8px; font-size: 0.56rem; font-weight: 800; letter-spacing: 0.24em; color: var(--s-mute); }
+        .cm-status i { width: 6px; height: 6px; border-radius: 50%; background: var(--s-faint); }
+        .cm-status--announced { color: #fff; }
+        .cm-status--announced i { background: var(--s-accent); }
+        .cm-status--ongoing { color: #fff; }
+        .cm-status--ongoing i { background: var(--s-accent); box-shadow: 0 0 0 3px rgba(155,92,255,0.3); }
+        .cm-name { font-family: var(--fd); font-weight: 700; text-transform: uppercase; font-size: clamp(1.3rem, 2.2vw, 1.85rem); line-height: 1.12; margin: 8px 0 10px; overflow-wrap: anywhere; }
+        .cm-meta { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 0.84rem; color: var(--s-dim); }
+        .cm-meta span { display: inline-flex; align-items: center; gap: 6px; }
+        .cm-meta svg { color: var(--s-faint); flex-shrink: 0; }
+        .cm-meta-date { display: none !important; }
+        .cm-next .cm-meta-date { display: inline-flex !important; }
+        .cm-meta-pod { color: #fff; }
+        .cm-meta-pod svg { color: var(--s-accent); }
+        .cm-desc { margin-top: 10px; max-width: 70ch; }
+        .cm-side { display: flex; flex-direction: column; align-items: flex-end; gap: 12px; }
+        .cm-count { text-align: right; }
+        .cm-count b { display: block; font-family: var(--fd); font-weight: 700; font-size: 2.6rem; line-height: 1; color: #fff; }
+        .cm-count span { font-size: 0.54rem; font-weight: 800; letter-spacing: 0.26em; color: var(--s-mute); }
+        .cm-soon { font-size: 0.6rem; font-weight: 800; letter-spacing: 0.22em; color: var(--s-accent); }
+        .cm-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+        .cm-link { text-decoration: none; }
+        .cm-chev { transition: transform 0.3s var(--s-ease); }
+        .cm-toggle[aria-expanded="true"] .cm-chev { transform: rotate(180deg); }
+
+        /* rezultati */
+        .cm-results { border-top: 1px solid var(--s-line); padding: clamp(14px, 2vw, 22px) clamp(16px, 2vw, 24px) clamp(16px, 2vw, 24px); }
+        .cm-results-l { margin-bottom: 12px; }
+        .cm-table { display: flex; flex-direction: column; }
+        .cm-tr { display: grid; grid-template-columns: 44px minmax(0, 1fr) repeat(3, 72px) 96px; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--s-line); }
+        .cm-tr:last-child { border-bottom: none; }
+        .cm-tr--plain { grid-template-columns: minmax(0, 1fr); }
+        .cm-th { padding: 0 0 8px; font-size: 0.54rem; font-weight: 800; letter-spacing: 0.22em; color: var(--s-faint); }
+        .cm-th span:nth-child(n+3) { text-align: right; }
+        .cm-place { width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center; font-family: var(--fd); font-weight: 700; font-size: 1rem; color: var(--s-dim); border: 1px solid var(--s-line-2); }
+        .cm-place--1 { background: var(--s-accent); border-color: var(--s-accent); color: #fff; }
+        .cm-place--2, .cm-place--3 { border-color: #fff; color: #fff; }
+        .cm-who { display: flex; align-items: center; gap: 12px; min-width: 0; }
+        .cm-av { position: relative; width: 40px; height: 40px; flex-shrink: 0; overflow: hidden; background: #111; border: 1px solid var(--s-line-2); }
+        .cm-av img { filter: grayscale(0.4); }
+        .cm-ini { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-family: var(--fd); font-weight: 700; font-size: 0.9rem; color: var(--s-dim); }
+        .cm-who-t { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+        .cm-who-t b { font-size: 0.92rem; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .cm-who-t small { font-size: 0.74rem; color: var(--s-mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .cm-sbd { display: none; }
+        .cm-n { text-align: right; font-family: var(--fd); font-weight: 600; font-size: 1.05rem; color: var(--s-dim); font-variant-numeric: tabular-nums; }
+        .cm-total { color: #fff; font-size: 1.25rem; font-weight: 700; }
+        .cm-total small { font-size: 0.55em; margin-left: 3px; color: var(--s-mute); font-family: var(--fm); }
+
+        .cm-source { margin: clamp(32px, 5vh, 48px) 0 0; font-size: 0.78rem; color: var(--s-mute); }
+        .cm-source a { color: var(--s-dim); text-decoration: underline; text-underline-offset: 3px; }
+        .cm-source a:hover { color: #fff; }
+
+        @media (max-width: 1100px) {
+          .cm-bar-in { flex-direction: column; align-items: stretch; }
+          .cm-bar-r { justify-content: space-between; }
         }
-        @media (max-width: 600px) {
-          .comp-filters { flex-direction: column !important; gap: 10px !important; }
-          .comp-filters > div { flex-wrap: wrap !important; }
+        @media (max-width: 760px) {
+          .cm-bar { padding: 10px 0; }
+          .cm-bar-in { gap: 8px; }
+          .cm-scroll { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 0 20px; }
+          .cm-scroll::-webkit-scrollbar { display: none; }
+          .cm-bar-r { flex-wrap: nowrap; gap: 8px; padding-right: 20px; width: 100%; min-width: 0; }
+          .cm-bar-r .cm-scroll { flex: 1; min-width: 0; padding-right: 0; }
+          .cm-seg { display: none; }
+          .s-page .cm-sort-m { display: inline-flex; flex-shrink: 0; gap: 6px; }
+          .cm-row { grid-template-columns: 64px minmax(0, 1fr); align-items: start; }
+          .cm-date { height: 72px; }
+          .cm-date b { font-size: 1.8rem; }
+          .cm-side { grid-column: 1 / -1; flex-direction: row; align-items: center; justify-content: space-between; padding-top: 12px; border-top: 1px solid var(--s-line); }
+          .cm-count { display: flex; align-items: baseline; gap: 8px; }
+          .cm-count b { font-size: 1.8rem; }
+          .cm-actions { justify-content: flex-end; }
+          .cm-next { grid-template-columns: minmax(0, 1fr); }
+          .cm-next-count { text-align: left; display: flex; align-items: baseline; gap: 12px; }
+          .cm-tr { grid-template-columns: 34px minmax(0, 1fr) auto; }
+          .cm-tr--plain { grid-template-columns: minmax(0, 1fr); }
+          .cm-th { display: none; }
+          .cm-place { width: 30px; height: 30px; font-size: 0.9rem; }
+          .cm-n[data-l] { display: none; }
+          .s-page .cm-sbd { display: block; color: var(--s-dim); font-variant-numeric: tabular-nums; }
         }
-        @media (max-width: 480px) {
-          .comp-card-body { padding: 16px 14px !important; }
-          .comp-card-body > div > div:last-child { align-items: flex-start !important; flex-direction: row !important; flex-wrap: wrap !important; }
+        @media (max-width: 420px) {
+          .cm-side { flex-wrap: wrap; }
+          .cm-actions { width: 100%; justify-content: stretch; }
+          .cm-actions > * { flex: 1; justify-content: center; }
         }
+        @media (prefers-reduced-motion: reduce) { .cm-next-l i { animation: none; } }
       `}</style>
     </div>
   )

@@ -97,8 +97,20 @@ export const SCREENS: { file: string; w: number; h: number; text: Record<Lang, I
  * (odatle se čita Instagram). Opisi su kratki i činjenični; zamijeni ih
  * pravim tekstom kad ga treneri pošalju.
  */
-export const COACHES: { name: string; photo: string; role: Record<Lang, string>; bio: Record<Lang, string> }[] = [
-  { name: 'Walter Smajlović', photo: '/slike/walter-s.jpg',
+/**
+ * Treneri na /treneri (odabir trenera u stilu igre). Brojke snage (S/B/D, total, GLP,
+ * kategorija, nadimak, Instagram) dolaze iz tablice lwlup_members (ista kao /team).
+ * `athletes` = broj natjecatelja koje trener vodi; `experience` i `style` (način
+ * komunikacije) su opcionalni: prazno polje se na kartici ne prikazuje.
+ */
+export type Coach = {
+  name: string; photo: string; role: Record<Lang, string>; bio: Record<Lang, string>
+  athletes?: number
+  experience?: Record<Lang, string>
+  style?: Record<Lang, string>
+}
+export const COACHES: Coach[] = [
+  { name: 'Walter Smajlović', photo: '/slike/walter-s.jpg', athletes: 10,
     role: { hr: 'Glavni trener i suosnivač', en: 'Head coach and co-founder' },
     bio: {
       hr: 'Izgradio je LWL UP na temeljima beskompromisnog rada. Deseterostruki državni prvak, vodi više od deset aktivnih natjecatelja.',
@@ -107,7 +119,7 @@ export const COACHES: { name: string; photo: string; role: Record<Lang, string>;
   { name: 'Petar Rendulić', photo: '/slike/petar-r.jpg',
     role: { hr: 'Trener', en: 'Coach' },
     bio: { hr: 'Državni juniorski prvak u kategoriji do 83 kg i internacionalni natjecatelj.', en: 'National junior champion in the 83 kg class and an international competitor.' } },
-  { name: 'Kristian Lovey', photo: '/slike/kristian-l.jpg',
+  { name: 'Kristian Lovey', photo: '/slike/kristian-l.jpg', athletes: 4,
     role: { hr: 'Trener', en: 'Coach' },
     bio: { hr: 'Trener i natjecatelj u kategoriji do 93 kg. Napravio je LWL UP aplikaciju u kojoj treniraš.', en: 'Coach and competitor in the 93 kg class. Built the LWL UP app you train in.' } },
   { name: 'Ivan Petriček', photo: '/slike/ivan-p.jpg',
@@ -126,6 +138,7 @@ export const COACHES_PAGE: Record<Lang, {
   appEyebrow: string; appTitle: string; appDesc: string; shotSoon: string
   teamEyebrow: string; teamTitle: string
   ctaTitle: string; ctaDesc: string; ctaBtn: string
+  pick: { choose: string; selected: string; athletes: string; experience: string; style: string; category: string; swipe: string; prev: string; next: string }
 }> = {
   hr: {
     eyebrow: 'INDIVIDUALNO TRENERSTVO',
@@ -140,6 +153,7 @@ export const COACHES_PAGE: Record<Lang, {
     ctaTitle: 'OSTAVI SVOJ TRAG',
     ctaDesc: 'Prijavi se, upoznajmo se i krenimo graditi tvoju snagu.',
     ctaBtn: 'PRIJAVI SE',
+    pick: { choose: 'ODABERI TRENERA', selected: 'ODABRAN', athletes: 'NATJECATELJA', experience: 'ISKUSTVO', style: 'KOMUNIKACIJA', category: 'KATEGORIJA', swipe: 'POVUCI', prev: 'Prethodni trener', next: 'Sljedeći trener' },
   },
   en: {
     eyebrow: 'INDIVIDUAL COACHING',
@@ -154,5 +168,12 @@ export const COACHES_PAGE: Record<Lang, {
     ctaTitle: 'LEAVE YOUR MARK',
     ctaDesc: "Sign up, let's meet, and start building your strength.",
     ctaBtn: 'SIGN UP',
+    pick: { choose: 'CHOOSE THIS COACH', selected: 'SELECTED', athletes: 'ATHLETES', experience: 'EXPERIENCE', style: 'COMMUNICATION', category: 'CLASS', swipe: 'SWIPE', prev: 'Previous coach', next: 'Next coach' },
   },
 }
+
+/** Kratka oznaka trenera za link na upitnik: /survey?trener=walter */
+export const coachSlug = (name: string) =>
+  name.split(' ')[0].normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+export const coachBySlug = (slug: string | null | undefined) =>
+  slug ? COACHES.find(c => coachSlug(c.name) === slug.toLowerCase()) : undefined

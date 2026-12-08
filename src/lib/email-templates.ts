@@ -220,6 +220,7 @@ export function surveyEmail(data: Record<string, string>): string {
   ${lifts}
   <tr>
     <td>
+      ${data.chosen_coach ? section(num(), 'Odabrani trener', row('Trener', val(data.chosen_coach))) : ''}
       ${section(num(), 'Osobni podaci',
         row('Puno ime', val(data.full_name)) +
         rowMail('Email', data.email) +

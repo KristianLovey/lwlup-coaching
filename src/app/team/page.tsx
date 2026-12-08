@@ -1,13 +1,16 @@
 'use client'
-import { useState, useEffect, useRef } from 'react'
-import Link from 'next/link'
+import { useState, useEffect, type CSSProperties } from 'react'
 import Image from 'next/image'
-import { Trophy, TrendingUp, Award, Instagram, Loader2, Pencil, Plus, X } from 'lucide-react'
+import * as Dialog from '@radix-ui/react-dialog'
+import { Instagram, Loader2, Pencil, Plus, X } from 'lucide-react'
 import Footer from '@/app/components/Footer'
 import Navbar from '@/app/components/Navbar'
+import PageHero from '@/app/components/site/PageHero'
+import PageCta from '@/app/components/site/PageCta'
+import { Num } from '@/components/ui/num'
 import { createClient } from '@/lib/supabase/client'
 import { useLanguage } from '@/context/LanguageContext'
-import { useEscapeKey } from '@/lib/a11y'
+import '@/app/site.css'
 
 const supabase = createClient()
 
@@ -61,82 +64,19 @@ function glpTier(glp: number): { label: string; color: string } {
   return                  { label: 'BEGINNER',      color: 'rgba(255,255,255,0.55)' }
 }
 
-function useReveal(threshold = 0.08) {
-  const ref = useRef<HTMLDivElement>(null)
-  const [visible, setVisible] = useState(false)
-  useEffect(() => {
-    const obs = new IntersectionObserver(([e]) => { if (e.isIntersecting) setVisible(true) }, { threshold })
-    if (ref.current) obs.observe(ref.current)
-    return () => obs.disconnect()
-  }, [])
-  return { ref, visible }
-}
-
-function ParticleCanvas() {
-  const canvasRef = useRef<HTMLCanvasElement>(null)
-  useEffect(() => {
-    const canvas = canvasRef.current
-    if (!canvas) return
-    const ctx = canvas.getContext('2d')!
-    let animId: number
-    const resize = () => { canvas.width = window.innerWidth; canvas.height = window.innerHeight }
-    resize()
-    window.addEventListener('resize', resize)
-    const NODES = 55
-    const nodes = Array.from({ length: NODES }, () => ({
-      x: Math.random() * canvas.width, y: Math.random() * canvas.height,
-      vx: (Math.random() - 0.5) * 0.25, vy: (Math.random() - 0.5) * 0.25,
-      r: Math.random() * 1.4 + 0.4,
-    }))
-    const draw = () => {
-      ctx.clearRect(0, 0, canvas.width, canvas.height)
-      nodes.forEach(n => {
-        n.x += n.vx; n.y += n.vy
-        if (n.x < 0 || n.x > canvas.width) n.vx *= -1
-        if (n.y < 0 || n.y > canvas.height) n.vy *= -1
-      })
-      for (let i = 0; i < NODES; i++) {
-        for (let j = i + 1; j < NODES; j++) {
-          const dx = nodes[i].x - nodes[j].x, dy = nodes[i].y - nodes[j].y
-          const dist = Math.sqrt(dx * dx + dy * dy)
-          if (dist < 150) {
-            ctx.beginPath(); ctx.moveTo(nodes[i].x, nodes[i].y); ctx.lineTo(nodes[j].x, nodes[j].y)
-            ctx.strokeStyle = `rgba(255,255,255,${0.1 * (1 - dist / 150)})`
-            ctx.lineWidth = 0.6; ctx.stroke()
-          }
-        }
-      }
-      nodes.forEach(n => {
-        ctx.beginPath(); ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2)
-        ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.fill()
-      })
-      animId = requestAnimationFrame(draw)
-    }
-    draw()
-    return () => { cancelAnimationFrame(animId); window.removeEventListener('resize', resize) }
-  }, [])
-  return <canvas ref={canvasRef} style={{ position: 'fixed', inset: 0, zIndex: 0, pointerEvents: 'none', opacity: 0.85 }} />
-}
-
 export default function TeamPage() {
   const { t } = useLanguage()
   const [filter, setFilter] = useState('ALL')
-  const [hoveredMember, setHoveredMember] = useState<string | null>(null)
   const [athletes, setAthletes] = useState<AthleteStat[]>([])
   const [loading, setLoading] = useState(true)
   const [isAdmin, setIsAdmin] = useState(false)
 
   // Admin modal state
   const [showModal, setShowModal] = useState(false)
-  useEscapeKey(() => setShowModal(false), showModal)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [form, setForm] = useState<AthleteForm>(emptyForm)
   const [modalSaving, setModalSaving] = useState(false)
   const [modalError, setModalError] = useState('')
-
-  const heroReveal  = useReveal(0.05)
-  const statsReveal = useReveal(0.1)
-  const ctaReveal   = useReveal(0.1)
 
   const loadAthletes = async () => {
     const { data } = await supabase.from('lwlup_members').select('*').eq('is_active', true)
@@ -185,10 +125,15 @@ export default function TeamPage() {
   const topGlp = athletes.length > 0 ? Math.max(...athletes.map(a => a.glp)) : 0
 
   const TEAM_STATS = [
-    { label: t('team.stats.athletes'), value: String(totalAthletes),                icon: <Trophy size={20} /> },
-    { label: t('team.stats.bestTotal'), value: `${maxTotal}kg`,                     icon: <Award size={20} /> },
-    { label: t('team.stats.combined'), value: `${combinedTotal.toLocaleString()}kg`, icon: <TrendingUp size={20} /> },
-    { label: t('team.stats.glp'),      value: String(topGlp),                       icon: <Trophy size={20} /> },
+    { label: t('team.stats.athletes'),  value: totalAthletes,  unit: '' },
+    { label: t('team.stats.bestTotal'), value: maxTotal,       unit: 'kg' },
+    { label: t('team.stats.combined'),  value: combinedTotal,  unit: 'kg' },
+    { label: t('team.stats.glp'),       value: topGlp,         unit: '' },
+  ]
+  const FILTERS: [string, string, number][] = [
+    ['ALL',   t('team.filter.all'),   athletes.length],
+    ['MEN',   t('team.filter.men'),   athletes.filter(m => m.category === 'M' || m.category.startsWith('M-')).length],
+    ['WOMEN', t('team.filter.women'), athletes.filter(m => m.category === 'F' || m.category.startsWith('F-')).length],
   ]
 
   const openAdd = () => {
@@ -267,358 +212,254 @@ export default function TeamPage() {
 
   const setF = (k: keyof AthleteForm, v: string | boolean) => setForm(f => ({ ...f, [k]: v }))
 
+  const fields = (list: [string, keyof AthleteForm, string, string?][]) => list.map(([label, key, ph, type]) => (
+    <div key={key} className="s-field">
+      <label htmlFor={`tm-${key}`}>{label}</label>
+      <input id={`tm-${key}`} className="s-input" value={form[key] as string} onChange={e => setF(key, e.target.value)} placeholder={ph}
+        type={type ?? 'text'} min={type === 'number' ? '0' : undefined} step={key === 'glp' ? '0.01' : undefined} />
+    </div>
+  ))
+
   return (
-    <div style={{ background: '#131317', color: '#fff', minHeight: '100vh', fontFamily: 'var(--fm)', overflowX: 'hidden' }}>
-
-      <div className="star-field" />
-      <ParticleCanvas />
-
+    <div className="s-page">
       <Navbar variant="solid" />
 
-      {/* HERO */}
-      <section style={{ paddingTop: '160px', paddingBottom: '80px', textAlign: 'center', position: 'relative', overflow: 'hidden' }}>
-        <div style={{ position: 'absolute', top: 0, left: '50%', transform: 'translateX(-50%)', width: '900px', height: '500px', background: 'radial-gradient(ellipse at center top, rgba(255,255,255,0.06) 0%, transparent 70%)', zIndex: 1, pointerEvents: 'none' }} />
-        <div ref={heroReveal.ref} className="team-hero-inner" style={{ position: 'relative', zIndex: 2, maxWidth: '1200px', margin: '0 auto', padding: '0 60px' }}>
-          <div style={{ opacity: heroReveal.visible ? 1 : 0, transform: heroReveal.visible ? 'none' : 'translateY(35px)', transition: 'all 1s cubic-bezier(0.16,1,0.3,1)' }}>
-            <div className="section-eyebrow">{t('team.eyebrow')}</div>
-            <h1 style={{ fontFamily: 'var(--fd)', fontSize: 'clamp(4rem, 10vw, 8rem)', lineHeight: 1.02, marginBottom: '30px', marginTop: 0 }}>
-              LWL UP<br /><span style={{ color: 'rgba(255,255,255,0.55)' }}>TEAM</span>
-            </h1>
-            <p style={{ fontSize: '1.15rem', color: 'rgba(255,255,255,0.65)', maxWidth: '700px', margin: '0 auto 60px', lineHeight: 1.85, fontWeight: 300 }}>
-              {t('team.desc')}
-            </p>
-            <div className="team-filters" style={{ display: 'flex', gap: '12px', justifyContent: 'center', marginBottom: '60px' }}>
-              {([['ALL', t('team.filter.all')], ['MEN', t('team.filter.men')], ['WOMEN', t('team.filter.women')]] as [string,string][]).map(([f, label]) => (
-                <button key={f} onClick={() => setFilter(f)} className="team-filter-btn"
-                  style={{ padding: '11px 30px', background: filter === f ? '#fff' : 'rgba(255,255,255,0.04)', color: filter === f ? '#000' : 'rgba(255,255,255,0.55)', border: filter === f ? 'none' : '1px solid rgba(255,255,255,0.12)', fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.2em', cursor: 'pointer', transition: '0.25s', fontFamily: 'var(--fm)' }}
-                  onMouseEnter={e => { if (filter !== f) { e.currentTarget.style.borderColor = 'rgba(255,255,255,0.35)'; e.currentTarget.style.color = '#fff' } }}
-                  onMouseLeave={e => { if (filter !== f) { e.currentTarget.style.borderColor = 'rgba(255,255,255,0.12)'; e.currentTarget.style.color = 'rgba(255,255,255,0.55)' } }}>
-                  {label}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* STATS */}
-      <section style={{ background: '#131317', padding: '80px 60px', borderTop: '1px solid rgba(255,255,255,0.08)', borderBottom: '1px solid rgba(255,255,255,0.08)', position: 'relative', zIndex: 1 }}>
-        <div ref={statsReveal.ref} className="team-stats-grid" style={{ maxWidth: '1400px', margin: '0 auto', display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '1px', background: 'rgba(255,255,255,0.08)' }}>
-          {TEAM_STATS.map((stat, i) => (
-            <div key={i} className="team-stat-card" style={{ textAlign: 'center', padding: '48px 20px', background: '#131317', transition: 'all 0.4s', opacity: statsReveal.visible ? 1 : 0, transform: statsReveal.visible ? 'none' : 'translateY(25px)', transitionDelay: `${i * 0.08}s`, transitionDuration: '0.7s' }}>
-              <div style={{ color: 'rgba(255,255,255,0.5)', marginBottom: '16px', display: 'flex', justifyContent: 'center' }}>{stat.icon}</div>
-              <div style={{ fontFamily: 'var(--fd)', fontSize: '3.5rem', marginBottom: '10px', lineHeight: 1 }}>{stat.value}</div>
-              <div style={{ fontSize: '0.62rem', letterSpacing: '0.28em', color: 'rgba(255,255,255,0.5)' }}>{stat.label}</div>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* GRID */}
-      <section style={{ padding: '120px 60px', maxWidth: '1600px', margin: '0 auto', position: 'relative', zIndex: 1 }}>
-        {loading ? (
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '16px', padding: '80px 0', color: 'rgba(255,255,255,0.55)' }}>
-            <Loader2 size={22} style={{ animation: 'spin 1s linear infinite' }} />
-            <span style={{ fontSize: '0.8rem', letterSpacing: '0.2em' }}>{t('team.loading')}</span>
-          </div>
-        ) : (
-          <div className="team-members-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(380px, 1fr))', gap: '24px' }}>
-            {filteredMembers.map((member, i) => (
-              <div
-                key={member.id}
-                className="member-card"
-                onMouseEnter={() => setHoveredMember(member.id)}
-                onMouseLeave={() => setHoveredMember(null)}
-                style={{
-                  position: 'relative',
-                  background: '#131317',
-                  overflow: 'hidden',
-                  cursor: 'pointer',
-                  transition: 'transform 0.4s cubic-bezier(0.16,1,0.3,1), box-shadow 0.4s',
-                  transform: hoveredMember === member.id ? 'translateY(-6px) scale(1.01)' : 'translateY(0) scale(1)',
-                  boxShadow: hoveredMember === member.id ? '0 20px 60px rgba(0,0,0,0.6)' : '0 2px 12px rgba(0,0,0,0.3)',
-                  zIndex: hoveredMember === member.id ? 2 : 1,
-                  animationDelay: `${i * 0.06}s`,
-                }}
-              >
-                {/* Admin edit button */}
-                {isAdmin && (
-                  <button
-                    onClick={e => { e.stopPropagation(); openEdit(member) }}
-                    style={{ position: 'absolute', top: '12px', left: '12px', zIndex: 10, background: 'rgba(0,0,0,0.75)', border: '1px solid rgba(255,255,255,0.2)', color: 'rgba(255,255,255,0.7)', padding: '6px 8px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '5px', fontSize: '0.6rem', letterSpacing: '0.15em', backdropFilter: 'blur(8px)', fontFamily: 'var(--fm)', fontWeight: 700 }}>
-                    <Pencil size={11} /> UREDI
-                  </button>
-                )}
-
-                {/* IMAGE */}
-                <div style={{ height: '400px', overflow: 'hidden', position: 'relative', background: '#000' }}>
-                  {member.img ? (
-                    <Image
-                      src={member.img}
-                      alt={member.name}
-                      fill
-                      sizes="(max-width: 768px) calc(100vw - 40px), (max-width: 1200px) 50vw, 500px"
-                      unoptimized={!member.img.startsWith('/slike/')}
-                      loading="lazy"
-                      decoding="async"
-                      style={{ width: '100%', height: '100%', objectFit: 'cover', filter: hoveredMember === member.id ? 'grayscale(0.2) brightness(0.75)' : 'grayscale(0.6) brightness(0.6)', transform: hoveredMember === member.id ? 'scale(1.08)' : 'scale(1)', transition: '0.8s cubic-bezier(0.16,1,0.3,1)' }}
-                      onError={e => { (e.currentTarget as HTMLImageElement).style.display = 'none' }}
-                    />
-                  ) : (
-                    <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'linear-gradient(160deg, #16161b 0%, #131317 100%)' }}>
-                      <svg width="80" height="80" viewBox="0 0 80 80" fill="none" opacity="0.12">
-                        <circle cx="40" cy="28" r="16" fill="#fff" />
-                        <path d="M8 72c0-17.673 14.327-32 32-32s32 14.327 32 32" fill="#fff" />
-                      </svg>
-                    </div>
-                  )}
-                  <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(10,10,10,0.9) 0%, transparent 60%)' }} />
-                  {member.nickname && (
-                    <div style={{ position: 'absolute', top: '16px', right: '16px', background: 'rgba(0,0,0,0.85)', padding: '6px 16px', border: '1px solid rgba(255,255,255,0.2)', backdropFilter: 'blur(8px)' }}>
-                      <span style={{ fontSize: '0.68rem', letterSpacing: '0.2em', fontWeight: 700 }}>"{member.nickname}"</span>
-                    </div>
-                  )}
-                  <div style={{ position: 'absolute', bottom: '16px', left: '16px', background: 'rgba(0,0,0,0.7)', padding: '4px 12px', border: '1px solid rgba(255,255,255,0.12)' }}>
-                    <span style={{ fontSize: '0.6rem', letterSpacing: '0.2em', color: 'rgba(255,255,255,0.6)', fontWeight: 700 }}>{member.category}</span>
-                  </div>
-                </div>
-
-                {/* INFO */}
-                <div style={{ padding: '28px 28px 32px' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '20px' }}>
-                    <h2 style={{ fontFamily: 'var(--fd)', fontSize: '1.7rem', margin: 0, letterSpacing: '0.04em', color: '#fff', lineHeight: 1 }}>{member.name}</h2>
-                    {member.instagram && (
-                      <a href={member.instagram} target="_blank" rel="noopener noreferrer"
-                        style={{ color: 'rgba(255,255,255,0.55)', transition: '0.25s', flexShrink: 0, marginTop: '4px' }}
-                        onMouseEnter={e => (e.currentTarget as HTMLAnchorElement).style.color = '#fff'}
-                        onMouseLeave={e => (e.currentTarget as HTMLAnchorElement).style.color = 'rgba(255,255,255,0.3)'}>
-                        <Instagram size={18} />
-                      </a>
-                    )}
-                  </div>
-
-                  {member.total > 0 ? (
-                    <>
-                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', borderTop: '1px solid rgba(255,255,255,0.08)' }}>
-                        {[['SQUAT', member.squat], ['BENCH', member.bench], ['DEADLIFT', member.deadlift]].map(([label, val], li) => (
-                          <div key={li} style={{ padding: '16px 0', borderRight: li < 2 ? '1px solid rgba(255,255,255,0.08)' : 'none', paddingLeft: li > 0 ? '16px' : '0', paddingRight: li < 2 ? '16px' : '0' }}>
-                            <div style={{ fontSize: '0.55rem', letterSpacing: '0.25em', color: 'rgba(255,255,255,0.55)', marginBottom: '6px' }}>{label}</div>
-                            <div style={{ fontFamily: 'var(--fd)', fontSize: '1.7rem', color: '#fff', lineHeight: 1 }}>{val}</div>
-                          </div>
-                        ))}
-                      </div>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', padding: '16px 0', borderTop: '1px solid rgba(255,255,255,0.08)', borderBottom: (member.highlights?.filter(Boolean).length ?? 0) > 0 ? '1px solid rgba(255,255,255,0.08)' : 'none' }}>
-                        <div>
-                          <div style={{ fontSize: '0.55rem', letterSpacing: '0.25em', color: 'rgba(255,255,255,0.55)', marginBottom: '5px' }}>TOTAL</div>
-                          <div style={{ fontFamily: 'var(--fd)', fontSize: '2.4rem', color: '#fff', lineHeight: 1 }}>
-                            {member.total}<span style={{ fontSize: '0.9rem', color: 'rgba(255,255,255,0.55)', marginLeft: '6px' }}>kg</span>
-                          </div>
-                        </div>
-                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
-                          <div style={{ fontSize: '0.55rem', letterSpacing: '0.25em', color: 'rgba(255,255,255,0.55)', marginBottom: '5px' }}>GLP</div>
-                          <div style={{ fontFamily: 'var(--fd)', fontSize: '1.4rem', color: 'rgba(255,255,255,0.6)', lineHeight: 1 }}>{member.glp}</div>
-                          {member.glp > 0 && (() => { const tier = glpTier(member.glp); return (
-                            <div style={{ fontSize: '0.5rem', letterSpacing: '0.18em', color: tier.color, fontWeight: 700, marginTop: '4px' }}>{tier.label}</div>
-                          )})()}
-                        </div>
-                      </div>
-                    </>
-                  ) : (
-                    <div style={{ padding: '36px 0', textAlign: 'center', borderTop: '1px solid rgba(255,255,255,0.08)' }}>
-                      <div style={{ fontSize: '0.72rem', color: 'rgba(255,255,255,0.55)', letterSpacing: '0.2em' }}>{t('team.noData')}</div>
-                    </div>
-                  )}
-
-                  {(member.highlights?.filter(Boolean).length ?? 0) > 0 && (
-                    <div style={{ paddingTop: '14px' }}>
-                      {member.highlights?.filter(Boolean).map((h, idx) => (
-                        <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '0.75rem', color: 'rgba(255,255,255,0.55)', marginBottom: '7px' }}>
-                          <div style={{ width: '4px', height: '4px', background: 'rgba(255,255,255,0.4)', flexShrink: 0 }} />
-                          {h}
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
+      <PageHero eyebrow={t('team.eyebrow')} title="LWL UP" dim="TEAM" desc={t('team.desc')}
+        aside={
+          <div className="s-kpis">
+            {TEAM_STATS.map((st, i) => (
+              <div key={i} className={'s-kpi' + (i === 1 ? ' s-kpi--accent' : '')}>
+                <b>{loading ? '—' : <><Num value={st.value} />{st.unit && <small className="tm-unit">{st.unit}</small>}</>}</b>
+                <span>{st.label}</span>
               </div>
             ))}
-
-            {/* Admin: add new athlete card */}
-            {isAdmin && (
-              <div
-                onClick={openAdd}
-                style={{
-                  background: 'rgba(255,255,255,0.02)',
-                  border: '1px dashed rgba(255,255,255,0.12)',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '16px',
-                  cursor: 'pointer',
-                  minHeight: '300px',
-                  transition: 'border-color 0.25s, background 0.25s',
-                }}
-                onMouseEnter={e => { e.currentTarget.style.borderColor = 'rgba(255,255,255,0.35)'; e.currentTarget.style.background = 'rgba(255,255,255,0.04)' }}
-                onMouseLeave={e => { e.currentTarget.style.borderColor = 'rgba(255,255,255,0.12)'; e.currentTarget.style.background = 'rgba(255,255,255,0.02)' }}
-              >
-                <Plus size={32} color="rgba(255,255,255,0.3)" />
-                <div style={{ fontSize: '0.65rem', letterSpacing: '0.3em', color: 'rgba(255,255,255,0.55)', fontWeight: 700 }}>DODAJ LIFTERA</div>
-              </div>
-            )}
           </div>
-        )}
-      </section>
-
-      {/* CTA */}
-      <section style={{ padding: '120px 60px', background: '#131317', borderTop: '1px solid rgba(255,255,255,0.08)', textAlign: 'center', position: 'relative', zIndex: 1 }}>
-        <div ref={ctaReveal.ref} style={{ opacity: ctaReveal.visible ? 1 : 0, transform: ctaReveal.visible ? 'none' : 'translateY(30px)', transition: 'all 0.9s cubic-bezier(0.16,1,0.3,1)' }}>
-          <h2 style={{ fontFamily: 'var(--fd)', fontSize: 'clamp(3rem, 8vw, 6rem)', marginBottom: '30px', lineHeight: 1.02, marginTop: 0 }}>
-            {t('team.cta.title1')}<br /><span style={{ color: 'rgba(255,255,255,0.55)' }}>{t('team.cta.title2')}</span>
-          </h2>
-          <p style={{ fontSize: '1.1rem', color: 'rgba(255,255,255,0.6)', maxWidth: '600px', margin: '0 auto 50px', lineHeight: 1.85, fontWeight: 300 }}>
-            {t('team.cta.desc')}
-          </p>
-          <Link href="/survey" style={{ textDecoration: 'none' }}>
-            <button className="join-button" style={{ padding: '20px 60px', background: '#fff', color: '#000', border: 'none', fontSize: '0.85rem', fontWeight: 800, letterSpacing: '0.25em', cursor: 'pointer', transition: '0.4s', position: 'relative', overflow: 'hidden', fontFamily: 'var(--fm)' }}>
-              <span style={{ position: 'relative', zIndex: 2 }}>{t('team.cta.btn')}</span>
+        }>
+        <div className="s-chips" role="group" aria-label="Filter">
+          {FILTERS.map(([f, label, n]) => (
+            <button key={f} type="button" className="s-chip" aria-pressed={filter === f} onClick={() => setFilter(f)}>
+              {label} {!loading && <span className="s-chip-n">{n}</span>}
             </button>
-          </Link>
+          ))}
+        </div>
+      </PageHero>
+
+      {/* MREŽA LIFTERA */}
+      <section className="s-section s-section--tight">
+        <div className="s-wrap">
+          {loading ? (
+            <div className="tm-grid" aria-busy="true" aria-label={t('team.loading')}>
+              {Array.from({ length: 8 }, (_, i) => <div key={i} className="tm-skel s-skel" />)}
+            </div>
+          ) : (
+            <div className="tm-grid">
+              {filteredMembers.map((member, i) => {
+                const hl = member.highlights?.filter(Boolean) ?? []
+                const tier = member.glp > 0 ? glpTier(member.glp) : null
+                return (
+                  <article key={member.id} className="tm-card s-card" style={{ '--d': `${Math.min(i, 8) * 60}ms` } as CSSProperties}>
+                    {isAdmin && (
+                      <button type="button" className="tm-edit" onClick={e => { e.stopPropagation(); openEdit(member) }}>
+                        <Pencil size={11} /> UREDI
+                      </button>
+                    )}
+
+                    <div className="tm-photo">
+                      {member.img ? (
+                        <Image src={member.img} alt={member.name} fill
+                          sizes="(max-width: 768px) calc(100vw - 40px), (max-width: 1200px) 50vw, 340px"
+                          unoptimized={!member.img.startsWith('/slike/')} loading="lazy" decoding="async"
+                          style={{ objectFit: 'cover' }}
+                          onError={e => { (e.currentTarget as HTMLImageElement).style.display = 'none' }} />
+                      ) : (
+                        <div className="tm-photo-empty" aria-hidden>
+                          <svg width="72" height="72" viewBox="0 0 80 80" fill="none"><circle cx="40" cy="28" r="16" fill="#fff" /><path d="M8 72c0-17.673 14.327-32 32-32s32 14.327 32 32" fill="#fff" /></svg>
+                        </div>
+                      )}
+                      <span className="tm-shade" />
+                      {member.nickname && <span className="tm-nick">„{member.nickname}“</span>}
+                      {member.category && <span className="tm-cat">{member.category}</span>}
+                    </div>
+
+                    <div className="tm-body">
+                      <div className="tm-head">
+                        <h2 className="tm-name">{member.name}</h2>
+                        {member.instagram && (
+                          <a href={member.instagram} target="_blank" rel="noopener noreferrer" className="tm-ig" aria-label={`${member.name} na Instagramu`}>
+                            <Instagram size={17} />
+                          </a>
+                        )}
+                      </div>
+
+                      {member.total > 0 ? (
+                        <>
+                          <div className="tm-lifts">
+                            {([['SQUAT', member.squat], ['BENCH', member.bench], ['DEADLIFT', member.deadlift]] as const).map(([label, val]) => (
+                              <div key={label} className="tm-lift">
+                                <span>{label}</span>
+                                <b>{val}</b>
+                              </div>
+                            ))}
+                          </div>
+                          <div className="tm-total">
+                            <div>
+                              <span className="tm-k">TOTAL</span>
+                              <b className="tm-total-n">{member.total}<small>kg</small></b>
+                            </div>
+                            <div className="tm-glp">
+                              <span className="tm-k">GLP</span>
+                              <b>{member.glp}</b>
+                              {tier && <em style={{ color: tier.color }}>{tier.label}</em>}
+                            </div>
+                          </div>
+                        </>
+                      ) : (
+                        <div className="tm-nodata">{t('team.noData')}</div>
+                      )}
+
+                      {hl.length > 0 && (
+                        <ul className="tm-hl">
+                          {hl.map((h, idx) => <li key={idx}>{h}</li>)}
+                        </ul>
+                      )}
+                    </div>
+                  </article>
+                )
+              })}
+
+              {isAdmin && (
+                <button type="button" className="tm-add" onClick={openAdd}>
+                  <Plus size={30} />
+                  <span>DODAJ LIFTERA</span>
+                </button>
+              )}
+              {!isAdmin && filteredMembers.length === 0 && <div className="s-empty tm-empty">{t('team.noData')}</div>}
+            </div>
+          )}
+          <p className="tm-source">
+            {t('team.source')}{' '}
+            <a href="https://www.openpowerlifting.org" target="_blank" rel="noopener noreferrer">openpowerlifting.org</a>
+          </p>
         </div>
       </section>
+
+      <PageCta title={`${t('team.cta.title1')} ${t('team.cta.title2')}`} sub={t('team.cta.desc')}
+        primary={{ href: '/survey', label: t('team.cta.btn') }} secondary={{ href: '/records', label: t('nav.records') }} />
 
       <Footer />
 
-      {/* Admin add/edit modal */}
-      {showModal && (
-        <div onClick={() => setShowModal(false)} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.8)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
-          <div onClick={e => e.stopPropagation()} style={{ background: '#111', border: '1px solid rgba(255,255,255,0.12)', padding: '36px', width: '100%', maxWidth: '560px', maxHeight: '90vh', overflowY: 'auto', position: 'relative', animation: 'slideUp 0.25s ease' }}>
-            <button onClick={() => setShowModal(false)} style={{ position: 'absolute', top: '16px', right: '16px', background: 'none', border: 'none', color: 'rgba(255,255,255,0.55)', cursor: 'pointer', padding: '4px' }}>
-              <X size={18} />
-            </button>
-            <div style={{ fontSize: '0.6rem', letterSpacing: '0.4em', color: 'rgba(255,255,255,0.55)', marginBottom: '28px', fontFamily: 'var(--fm)', fontWeight: 700 }}>
-              {editingId ? 'UREDI LIFTERA' : 'DODAJ LIFTERA'}
-            </div>
+      {/* Admin: dodaj / uredi liftera */}
+      <Dialog.Root open={showModal} onOpenChange={setShowModal}>
+        <Dialog.Portal>
+          <Dialog.Overlay className="tm-overlay" />
+          <Dialog.Content className="tm-modal" aria-describedby={undefined}>
+            <Dialog.Close className="tm-x" aria-label="Zatvori"><X size={18} /></Dialog.Close>
+            <Dialog.Title className="tm-modal-t">{editingId ? 'UREDI LIFTERA' : 'DODAJ LIFTERA'}</Dialog.Title>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-              {/* Name + nickname */}
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
-                {[['IME I PREZIME *', 'name', 'Ime Prezime'], ['NADIMAK', 'nickname', '"The Beast"']].map(([label, key, ph]) => (
-                  <div key={key}>
-                    <div style={{ fontSize: '0.55rem', letterSpacing: '0.3em', color: 'rgba(255,255,255,0.55)', marginBottom: '8px', fontFamily: 'var(--fm)' }}>{label}</div>
-                    <input value={form[key as keyof AthleteForm] as string} onChange={e => setF(key as keyof AthleteForm, e.target.value)} placeholder={ph}
-                      style={{ width: '100%', background: 'transparent', border: 'none', borderBottom: '1px solid rgba(255,255,255,0.15)', color: '#fff', fontSize: '0.9rem', padding: '8px 0', outline: 'none', fontFamily: 'var(--fm)', boxSizing: 'border-box' }} />
-                  </div>
-                ))}
+            <div className="tm-form">
+              <div className="tm-row2">{fields([['IME I PREZIME *', 'name', 'Ime Prezime'], ['NADIMAK', 'nickname', '"The Beast"']])}</div>
+              {fields([['KATEGORIJA', 'category', 'npr. M-93, F-72']])}
+              <div className="tm-row4">{fields([['ČUČANJ kg', 'squat', '0', 'number'], ['BENCH kg', 'bench', '0', 'number'], ['MRTVO kg', 'deadlift', '0', 'number'], ['TOTAL kg', 'total', '0', 'number']])}</div>
+              {fields([['GL POINTS', 'glp', '0.00', 'number']])}
+              <div className="tm-row2">{fields([['INSTAGRAM URL', 'instagram', 'https://instagram.com/...'], ['SLIKA URL', 'img', 'https://...']])}</div>
+              <div className="s-field">
+                <label htmlFor="tm-highlights">HIGHLIGHTS <span className="tm-hint">(jedan po liniji)</span></label>
+                <textarea id="tm-highlights" className="s-input" value={form.highlights} onChange={e => setF('highlights', e.target.value)} placeholder={"3x prvak države\nIPF Junior rekord"} rows={3} />
               </div>
 
-              {/* Category */}
-              <div>
-                <div style={{ fontSize: '0.55rem', letterSpacing: '0.3em', color: 'rgba(255,255,255,0.55)', marginBottom: '8px', fontFamily: 'var(--fm)' }}>KATEGORIJA</div>
-                <input value={form.category} onChange={e => setF('category', e.target.value)} placeholder="npr. M-93, F-72"
-                  style={{ width: '100%', background: 'transparent', border: 'none', borderBottom: '1px solid rgba(255,255,255,0.15)', color: '#fff', fontSize: '0.9rem', padding: '8px 0', outline: 'none', fontFamily: 'var(--fm)', boxSizing: 'border-box' }} />
-              </div>
+              {modalError && <div className="tm-err" role="alert">{modalError}</div>}
 
-              {/* Lifts */}
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr', gap: '12px' }}>
-                {[['ČUČANJ kg', 'squat'], ['BENCH kg', 'bench'], ['MRTVO kg', 'deadlift'], ['TOTAL kg', 'total']].map(([label, key]) => (
-                  <div key={key}>
-                    <div style={{ fontSize: '0.5rem', letterSpacing: '0.25em', color: 'rgba(255,255,255,0.55)', marginBottom: '8px', fontFamily: 'var(--fm)' }}>{label}</div>
-                    <input value={form[key as keyof AthleteForm] as string} onChange={e => setF(key as keyof AthleteForm, e.target.value)} placeholder="0" type="number" min="0"
-                      style={{ width: '100%', background: 'transparent', border: 'none', borderBottom: '1px solid rgba(255,255,255,0.15)', color: '#fff', fontSize: '0.9rem', padding: '8px 0', outline: 'none', fontFamily: 'var(--fm)', boxSizing: 'border-box' }} />
-                  </div>
-                ))}
-              </div>
-
-              {/* GLP */}
-              <div>
-                <div style={{ fontSize: '0.55rem', letterSpacing: '0.3em', color: 'rgba(255,255,255,0.55)', marginBottom: '8px', fontFamily: 'var(--fm)' }}>GL POINTS</div>
-                <input value={form.glp} onChange={e => setF('glp', e.target.value)} placeholder="0.00" type="number" min="0" step="0.01"
-                  style={{ width: '100%', background: 'transparent', border: 'none', borderBottom: '1px solid rgba(255,255,255,0.15)', color: '#fff', fontSize: '0.9rem', padding: '8px 0', outline: 'none', fontFamily: 'var(--fm)', boxSizing: 'border-box' }} />
-              </div>
-
-              {/* Instagram + img */}
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
-                {[['INSTAGRAM URL', 'instagram', 'https://instagram.com/...'], ['SLIKA URL', 'img', 'https://...']].map(([label, key, ph]) => (
-                  <div key={key}>
-                    <div style={{ fontSize: '0.55rem', letterSpacing: '0.3em', color: 'rgba(255,255,255,0.55)', marginBottom: '8px', fontFamily: 'var(--fm)' }}>{label}</div>
-                    <input value={form[key as keyof AthleteForm] as string} onChange={e => setF(key as keyof AthleteForm, e.target.value)} placeholder={ph}
-                      style={{ width: '100%', background: 'transparent', border: 'none', borderBottom: '1px solid rgba(255,255,255,0.15)', color: '#fff', fontSize: '0.9rem', padding: '8px 0', outline: 'none', fontFamily: 'var(--fm)', boxSizing: 'border-box' }} />
-                  </div>
-                ))}
-              </div>
-
-              {/* Highlights */}
-              <div>
-                <div style={{ fontSize: '0.55rem', letterSpacing: '0.3em', color: 'rgba(255,255,255,0.55)', marginBottom: '8px', fontFamily: 'var(--fm)' }}>HIGHLIGHTS <span style={{ color: 'rgba(255,255,255,0.55)' }}>(jedan po liniji)</span></div>
-                <textarea value={form.highlights} onChange={e => setF('highlights', e.target.value)} placeholder={"3x prvak države\nIPF Junior rekord"} rows={3}
-                  style={{ width: '100%', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.1)', color: '#fff', fontSize: '0.85rem', padding: '10px 12px', outline: 'none', fontFamily: 'var(--fm)', boxSizing: 'border-box', resize: 'vertical' }} />
-              </div>
-
-              {modalError && <div style={{ fontSize: '0.75rem', color: '#ef4444', fontFamily: 'var(--fm)' }}>{modalError}</div>}
-
-              <div style={{ display: 'flex', gap: '10px', marginTop: '8px' }}>
-                {editingId && (
-                  <button onClick={deleteAthlete} style={{ padding: '12px 16px', background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.2)', color: '#ef4444', cursor: 'pointer', fontSize: '0.6rem', letterSpacing: '0.2em', fontFamily: 'var(--fm)', fontWeight: 700 }}>
-                    SAKRIJ
-                  </button>
-                )}
-                <button onClick={() => setShowModal(false)} style={{ flex: 1, padding: '12px', background: 'transparent', border: '1px solid rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.55)', cursor: 'pointer', fontSize: '0.65rem', letterSpacing: '0.2em', fontFamily: 'var(--fm)', fontWeight: 700 }}>
-                  ODUSTANI
-                </button>
-                <button onClick={saveAthlete} disabled={modalSaving} style={{ flex: 2, padding: '12px', background: modalSaving ? 'rgba(255,255,255,0.05)' : '#fff', color: modalSaving ? 'rgba(255,255,255,0.3)' : '#000', border: 'none', cursor: modalSaving ? 'not-allowed' : 'pointer', fontSize: '0.65rem', letterSpacing: '0.2em', fontFamily: 'var(--fm)', fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
-                  {modalSaving ? <><Loader2 size={12} style={{ animation: 'spin 1s linear infinite' }} /> SPREMA...</> : 'SPREMI'}
+              <div className="tm-actions">
+                {editingId && <button type="button" className="tm-btn tm-btn--danger" onClick={deleteAthlete}>SAKRIJ</button>}
+                <Dialog.Close className="tm-btn tm-btn--ghost">ODUSTANI</Dialog.Close>
+                <button type="button" className="tm-btn tm-btn--primary" onClick={saveAthlete} disabled={modalSaving}>
+                  {modalSaving ? <><Loader2 size={12} className="tm-spin" /> SPREMA...</> : 'SPREMI'}
                 </button>
               </div>
             </div>
-          </div>
-        </div>
-      )}
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
 
       <style>{`
-        @keyframes spin { to { transform: rotate(360deg) } }
-        @keyframes slideUp { from { opacity: 0; transform: translateY(24px) } to { opacity: 1; transform: none } }
+        .tm-source { margin: clamp(28px, 4vh, 44px) 0 0; font-size: 0.78rem; color: var(--s-mute); }
+        .tm-source a { color: var(--s-dim); text-decoration: underline; text-underline-offset: 3px; }
+        .tm-source a:hover { color: #fff; }
+        .tm-unit { font-size: 0.42em; color: var(--s-mute); margin-left: 4px; font-family: var(--fm); font-weight: 700; letter-spacing: 0.06em; }
 
-        .team-stat-card:hover {
-          background: rgba(255,255,255,0.04) !important;
-          transform: translateY(-5px);
-        }
+        .tm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: clamp(12px, 1.6vw, 20px); }
+        .tm-skel { aspect-ratio: 4 / 6.2; border: 1px solid var(--s-line); }
+        .tm-card { position: relative; display: flex; flex-direction: column; overflow: hidden; transition: border-color 0.3s, transform 0.5s var(--s-ease); animation: tmIn 0.7s var(--s-ease) both; animation-delay: var(--d, 0ms); }
+        .tm-card:hover { border-color: var(--s-line-3); transform: translateY(-3px); }
+        @keyframes tmIn { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: none; } }
 
-        .member-card {
-          animation: fadeInUp 0.6s cubic-bezier(0.16,1,0.3,1) backwards;
-        }
+        .tm-photo { position: relative; aspect-ratio: 4 / 4.4; overflow: hidden; background: #0d0d0d; border-bottom: 1px solid var(--s-line); }
+        .tm-photo img { filter: grayscale(1) contrast(1.05) brightness(0.85); transition: filter 0.6s ease, transform 1s var(--s-ease); }
+        .tm-card:hover .tm-photo img { filter: grayscale(0.15) brightness(0.95); transform: scale(1.05); }
+        .tm-photo-empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; opacity: 0.1; background: #121212; }
+        .tm-shade { position: absolute; inset: 0; background: linear-gradient(to top, rgba(10,10,10,0.85) 0%, transparent 45%); pointer-events: none; }
+        .tm-nick { position: absolute; top: 12px; right: 12px; padding: 6px 10px; background: #0a0a0a; border: 1px solid var(--s-line-2); font-size: 0.62rem; font-weight: 800; letter-spacing: 0.16em; }
+        .tm-cat { position: absolute; left: 12px; bottom: 12px; padding: 5px 9px; background: #0a0a0a; border: 1px solid var(--s-line-2); font-family: var(--fd); font-weight: 600; font-size: 0.78rem; letter-spacing: 0.1em; }
+        .tm-edit { position: absolute; top: 12px; left: 12px; z-index: 3; display: inline-flex; align-items: center; gap: 6px; padding: 6px 9px; background: #0a0a0a; border: 1px solid var(--s-line-2); color: var(--s-dim); font: inherit; font-size: 0.58rem; font-weight: 800; letter-spacing: 0.16em; cursor: pointer; }
+        .tm-edit:hover { color: #fff; border-color: #fff; }
 
-        .join-button::before {
-          content: '';
-          position: absolute; inset: 0;
-          background: #000;
-          transform: scaleX(0); transform-origin: right;
-          transition: transform 0.5s; z-index: 1;
-        }
-        .join-button:hover::before { transform: scaleX(1); transform-origin: left; }
-        .join-button:hover { color: #fff !important; box-shadow: 0 10px 40px rgba(255,255,255,0.2); }
-        .join-button:hover span { color: #fff; }
+        .tm-body { padding: clamp(18px, 2vw, 24px); display: flex; flex-direction: column; flex: 1; }
+        .tm-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 16px; }
+        .tm-name { font-family: var(--fd); font-weight: 700; text-transform: uppercase; font-size: clamp(1.45rem, 1.9vw, 1.75rem); line-height: 1.02; margin: 0; }
+        .tm-ig { color: var(--s-mute); flex-shrink: 0; margin-top: 2px; transition: color 0.2s; }
+        .tm-ig:hover { color: var(--s-accent); }
+        .tm-lifts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--s-line); }
+        .tm-lift { padding: 13px 0 13px 12px; border-left: 1px solid var(--s-line); display: flex; flex-direction: column; gap: 6px; }
+        .tm-lift:first-child { border-left: none; padding-left: 0; }
+        .tm-lift span, .tm-k { font-size: 0.54rem; font-weight: 800; letter-spacing: 0.22em; color: var(--s-mute); }
+        .tm-lift b { font-family: var(--fd); font-weight: 700; font-size: 1.5rem; line-height: 1; font-variant-numeric: tabular-nums; }
+        .tm-total { display: flex; justify-content: space-between; align-items: flex-end; padding: 14px 0; border-top: 1px solid var(--s-line); }
+        .tm-total > div { display: flex; flex-direction: column; gap: 6px; }
+        .tm-total-n { font-family: var(--fd); font-weight: 700; font-size: 2.3rem; line-height: 1; font-variant-numeric: tabular-nums; }
+        .tm-total-n small { font-size: 0.4em; color: var(--s-mute); margin-left: 5px; font-family: var(--fm); letter-spacing: 0.06em; }
+        .tm-glp { align-items: flex-end; text-align: right; }
+        .tm-glp b { font-family: var(--fd); font-weight: 600; font-size: 1.3rem; line-height: 1; color: var(--s-dim); }
+        .tm-glp em { font-style: normal; font-size: 0.5rem; font-weight: 800; letter-spacing: 0.18em; }
+        .tm-nodata { padding: 30px 0; text-align: center; border-top: 1px solid var(--s-line); font-size: 0.66rem; letter-spacing: 0.2em; color: var(--s-mute); font-weight: 700; }
+        .tm-hl { list-style: none; margin: 0; padding: 14px 0 0; border-top: 1px solid var(--s-line); display: flex; flex-direction: column; gap: 8px; }
+        .tm-hl li { position: relative; padding-left: 18px; font-size: 0.8rem; line-height: 1.5; color: var(--s-dim); }
+        .tm-hl li::before { content: ''; position: absolute; left: 0; top: 0.7em; width: 9px; height: 2px; background: var(--s-accent); }
+        .tm-add { min-height: 320px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: transparent; border: 1px dashed var(--s-line-2); color: var(--s-mute); cursor: pointer; font: inherit; font-size: 0.64rem; font-weight: 800; letter-spacing: 0.28em; transition: border-color 0.2s, color 0.2s; }
+        .tm-add:hover { border-color: #fff; color: #fff; }
+        .tm-empty { grid-column: 1 / -1; }
 
-        @keyframes fadeInUp {
-          from { opacity: 0; transform: translateY(40px); }
-          to   { opacity: 1; transform: translateY(0); }
-        }
+        /* admin modal (Radix Dialog) */
+        .tm-overlay { position: fixed; inset: 0; z-index: 1000; background: rgba(0,0,0,0.78); backdrop-filter: blur(4px); animation: tmFade 0.2s ease; }
+        .tm-modal { position: fixed; z-index: 1001; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(580px, calc(100vw - 32px)); max-height: calc(100vh - 40px); overflow-y: auto; background: var(--s-card); border: 1px solid var(--s-line-2); box-shadow: 0 40px 100px rgba(0,0,0,0.7); padding: clamp(24px, 4vw, 36px); font-family: var(--fm); color: #fff; animation: tmPop 0.3s var(--s-ease); }
+        .tm-modal:focus-visible { outline: none !important; }
+        .tm-modal-t { margin: 0 0 24px; font-size: 0.64rem; font-weight: 800; letter-spacing: 0.32em; color: var(--s-mute) !important; font-family: var(--fm); }
+        .tm-x { position: absolute; top: 14px; right: 14px; width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center; background: transparent; border: 1px solid var(--s-line-2); color: var(--s-dim); cursor: pointer; }
+        .tm-x:hover { color: #fff; border-color: #fff; }
+        .tm-form { display: flex; flex-direction: column; gap: 16px; }
+        .tm-row2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+        .tm-row4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+        .tm-hint { color: var(--s-faint); letter-spacing: 0.1em; text-transform: none; }
+        .tm-err { font-size: 0.78rem; color: #ff6b6b; }
+        .tm-actions { display: flex; gap: 10px; margin-top: 6px; }
+        .tm-btn { min-height: 48px; padding: 0 18px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; font: inherit; font-size: 0.64rem; font-weight: 800; letter-spacing: 0.2em; cursor: pointer; border: 1px solid var(--s-line-2); background: transparent; color: var(--s-dim); transition: background 0.2s, color 0.2s, border-color 0.2s; }
+        .tm-btn--ghost { flex: 1; }
+        .tm-btn--ghost:hover { color: #fff; border-color: #fff; }
+        .tm-btn--primary { flex: 2; background: #fff; color: #000; border-color: #fff; }
+        .tm-btn--primary:hover { background: var(--s-accent); border-color: var(--s-accent); color: #fff; }
+        .tm-btn--primary:disabled { opacity: 0.5; cursor: not-allowed; }
+        .tm-btn--danger { color: #ff6b6b; border-color: rgba(255,107,107,0.35); }
+        .tm-btn--danger:hover { background: rgba(255,107,107,0.12); }
+        .tm-spin { animation: tmSpin 1s linear infinite; }
+        @keyframes tmSpin { to { transform: rotate(360deg); } }
+        @keyframes tmFade { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes tmPop { from { opacity: 0; transform: translate(-50%, calc(-50% + 16px)); } to { opacity: 1; transform: translate(-50%, -50%); } }
 
-        @media (max-width: 768px) {
-          nav { padding: 0 20px !important; }
-          section { padding-left: 20px !important; padding-right: 20px !important; padding-top: 60px !important; padding-bottom: 60px !important; }
-          .team-hero-inner { padding: 0 20px !important; }
-          .team-stats-grid { grid-template-columns: repeat(2, 1fr) !important; }
-          .team-stat-card { padding: 28px 12px !important; }
-          .team-stat-card div[style*="3.5rem"] { font-size: 2.2rem !important; }
-          .team-members-grid { grid-template-columns: 1fr !important; gap: 16px !important; }
+        @media (max-width: 560px) {
+          .tm-row4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+          .tm-row2 { grid-template-columns: minmax(0, 1fr); }
+          .s-chips .s-chip { flex: 1 1 0; justify-content: center; padding: 0 8px; }
         }
-        @media (max-width: 480px) {
-          .team-filters { gap: 8px !important; max-width: 340px; margin-left: auto; margin-right: auto; margin-bottom: 40px !important; }
-          .team-filter-btn { flex: 1 1 0; min-width: 0; padding: 10px 6px !important; letter-spacing: 0.12em !important; font-size: 0.64rem !important; }
-          .team-hero-inner { padding: 0 16px !important; }
-          section { padding-left: 16px !important; padding-right: 16px !important; }
-        }
+        @media (prefers-reduced-motion: reduce) { .tm-card, .tm-overlay, .tm-modal { animation: none; } }
       `}</style>
     </div>
   )

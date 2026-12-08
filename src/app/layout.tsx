@@ -61,12 +61,13 @@ export const metadata: Metadata = {
   },
   description: HOME_DESCRIPTION,
   icons: {
+    // kvadratni znak na crnoj pozadini (Google traži kvadrat, višekratnik od 48 px)
     icon: [
-      { url: '/icon.png', type: 'image/png', sizes: '1302x980' },
-      { url: '/favicon.ico', type: 'image/x-icon' },
+      { url: '/icon-192.png', sizes: '192x192', type: 'image/png' },
+      { url: '/icon.png', sizes: '512x512', type: 'image/png' },
     ],
-    shortcut: '/icon.png',
-    apple: '/icon.png',
+    shortcut: '/favicon.ico',
+    apple: { url: '/apple-icon.png', sizes: '180x180', type: 'image/png' },
   },
   ...socialMetadata(HOME_TITLE, HOME_DESCRIPTION),
 }
