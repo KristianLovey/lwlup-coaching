@@ -24,6 +24,7 @@ import {
   reconcileLogs, enqueue, parseDecimal, type FieldVal,
 } from './set-log-sync'
 import { clickable, useEscapeKey } from '@/lib/a11y'
+import './training-program.css'
 
 const supabase = createClient()
 
@@ -1426,8 +1427,10 @@ function AdminPlanCell({ value, placeholder, type, color, onSave }: {
 // ─── EXERCISE ROW ─────────────────────────────────────────────────
 // isAdmin=true  → edits planned_ + target_rpe + coach_note + delete
 // isAdmin=false → reads planned_, edits actual_ + actual_note + completed
-export function ExerciseRow({ we, isAdmin, userId, weekNumber, dayName, blockId, onUpdate, onDelete }: {
+export function ExerciseRow({ we, isAdmin, userId, weekNumber, dayName, blockId, onUpdate, onDelete, index }: {
   we: WorkoutExercise; isAdmin: boolean; userId: string; weekNumber?: number
+  /** redni broj vježbe u danu (01, 02…), kao numerirani popisi na naslovnici */
+  index?: number
   dayName?: string | null; blockId?: string
   onUpdate: (id: string, data: Partial<WorkoutExercise>) => void
   onDelete: (id: string) => void
@@ -1616,70 +1619,46 @@ export function ExerciseRow({ we, isAdmin, userId, weekNumber, dayName, blockId,
             'Bench': '#f59e0b', 'Bench Variation': '#f59e0b',
             'Deadlift': '#22c55e', 'Deadlift Variation': '#22c55e',
           }
-          const catColor = CAT_COLOR[we.exercise?.category ?? ''] ?? 'rgba(255,255,255,0.3)'
+          const catColor = CAT_COLOR[we.exercise?.category ?? ''] ?? 'rgba(255,255,255,0.85)'
           const totalDots = we._totalSets ?? we.planned_sets ?? 0
           const doneDots  = we._completedSets ?? 0
+          const rpe = we.target_rpe ?? we.planned_rpe
           return (
-            <div className="ex-row-main"
+            <div className={'ex-row-main tex' + (we.completed ? ' is-done' : '') + (setsOpen ? ' is-open' : '')}
               onClick={() => setSetsOpen(v => !v)}
-              style={{ display: 'flex', alignItems: 'center', gap: '12px', borderBottom: '1px solid var(--t-border)', borderLeft: `3px solid ${we.completed ? '#22c55e' : catColor}`, padding: '13px 14px 13px 16px', cursor: 'pointer', background: we.completed ? 'rgba(34,197,94,0.03)' : 'transparent', transition: 'background 0.2s', minHeight: '56px' }}>
+              style={{ ['--cat' as string]: catColor }}>
+              <span className="tex-idx">{index != null ? String(index).padStart(2, '0') : '—'}</span>
 
-              {/* Name + plan line */}
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '7px', marginBottom: '4px' }}>
-                  <span style={{ fontSize: '0.92rem', fontWeight: 800, color: we.completed ? '#86efac' : '#f0f0f0', fontFamily: 'var(--fm)', letterSpacing: '-0.01em', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' as const }}>
-                    {we.exercise?.name ?? '—'}
-                  </span>
-                  <button onClick={toggleHistory}
-                    title="Usporedi s prošlim tjednom"
-                    style={{ background: showHistory ? 'var(--t-hi)' : 'var(--t-s3)', border: `1px solid ${showHistory ? 'var(--t-border-hi)' : 'var(--t-border)'}`, borderRadius: '50%', width: '18px', height: '18px', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: showHistory ? 'rgba(255,255,255,0.85)' : '#444', fontSize: '0.6rem', fontWeight: 800, flexShrink: 0, transition: 'all 0.15s' }}>
-                    i
-                  </button>
+              {/* Naziv + plan */}
+              <div className="tex-body">
+                <div className="tex-name-row">
+                  <span className="tex-name">{we.exercise?.name ?? '—'}</span>
+                  <button onClick={toggleHistory} title="Usporedi s prošlim tjednom" aria-pressed={showHistory}
+                    className={'tex-mini' + (showHistory ? ' on' : '')}>i</button>
                   {rmButton}
                 </div>
-                {/* Plan line: 4×5 @ 160kg → actual */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: '5px', flexWrap: 'wrap' as const }}>
-                  {(we.planned_sets || we.planned_reps) && (
-                    <span style={{ fontSize: '0.7rem', fontWeight: 700, color: catColor, fontFamily: 'var(--fm)' }}>
-                      {we.planned_sets}×{we.planned_reps}
-                    </span>
-                  )}
-                  {we.planned_weight_kg && (
-                    <span style={{ fontSize: '0.7rem', color: 'rgba(255,255,255,0.55)', fontFamily: 'var(--fm)' }}>
-                      @ {we.planned_weight_kg}kg
-                    </span>
-                  )}
-                  {!!we._tonnage && we._tonnage > 0 && (
-                    <span style={{ fontSize: '0.66rem', fontWeight: 700, color: '#22c55e', fontFamily: 'var(--fm)', whiteSpace: 'nowrap' as const }}>
-                      ukupna kilaža = {we._tonnage}kg
-                    </span>
-                  )}
-                  {(we.target_rpe ?? we.planned_rpe) && (
-                    <span style={{ fontSize: '0.62rem', color: 'rgba(250,204,21,0.65)', fontFamily: 'var(--fm)' }}>
-                      @RPE{we.target_rpe ?? we.planned_rpe}
-                    </span>
-                  )}
-                  {we.coach_note && (
-                    <span style={{ fontSize: '0.62rem', color: '#f59e0b', fontFamily: 'var(--fm)' }}>↳ {we.coach_note}</span>
-                  )}
+                <div className="tex-plan">
+                  {(we.planned_sets || we.planned_reps) && <span className="tex-scheme">{we.planned_sets}×{we.planned_reps}</span>}
+                  {we.planned_weight_kg && <span>{we.planned_weight_kg} kg</span>}
+                  {rpe && <span className="tex-rpe">RPE {rpe}</span>}
+                  {!!we._tonnage && we._tonnage > 0 && <span className="tex-ton">ukupno {we._tonnage} kg</span>}
                 </div>
+                {we.coach_note && <div className="tex-note">↳ {we.coach_note}</div>}
               </div>
 
-              {/* Completion dots + counter + chevron */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+              {/* Serije: kvadratići + brojač */}
+              <div className="tex-sets">
                 {totalDots > 0 && (
                   <>
-                    <div style={{ display: 'flex', gap: '3px' }}>
+                    <div className="tex-dots" aria-hidden>
                       {Array.from({ length: Math.min(totalDots, 6) }).map((_, i) => (
-                        <div key={i} style={{ width: '7px', height: '7px', borderRadius: '50%', background: i < doneDots ? catColor : 'transparent', border: `1.5px solid ${i < doneDots ? catColor : 'var(--t-border-hi)'}`, boxShadow: i < doneDots ? `0 0 4px ${catColor}80` : 'none', transition: 'all 0.2s' }} />
+                        <i key={i} className={i < doneDots ? 'on' : ''} />
                       ))}
                     </div>
-                    <span style={{ fontSize: '0.58rem', color: 'rgba(255,255,255,0.55)', fontFamily: 'var(--fm)', fontWeight: 700 }}>{doneDots}/{totalDots}</span>
+                    <span className="tex-count">{doneDots}/{totalDots}</span>
                   </>
                 )}
-                <div style={{ color: setsOpen ? catColor : 'rgba(255,255,255,0.25)', transition: 'transform 0.2s, color 0.2s', transform: setsOpen ? 'rotate(90deg)' : 'none' }}>
-                  <ChevronRight size={12} />
-                </div>
+                <ChevronRight size={14} className="tex-chev" />
               </div>
             </div>
           )
@@ -1792,8 +1771,10 @@ export function ExerciseRow({ we, isAdmin, userId, weekNumber, dayName, blockId,
 }
 
 // ─── WORKOUT CARD — editorial style ──────────────────────────────
-export function WorkoutCard({ workout, exercises, isAdmin, userId, weekNumber, blockId, onUpdateWorkout, onDeleteWorkout, onAddExercise, onUpdateExercise, onDeleteExercise, onCopyWorkout, onMoveWorkout, isFirst, isLast, allWeeks, onCopyWorkoutToWeek }: {
+export function WorkoutCard({ workout, exercises, isAdmin, userId, weekNumber, blockId, onUpdateWorkout, onDeleteWorkout, onAddExercise, onUpdateExercise, onDeleteExercise, onCopyWorkout, onMoveWorkout, isFirst, isLast, allWeeks, onCopyWorkoutToWeek, index }: {
   workout: Workout; exercises: Exercise[]; isAdmin: boolean; userId: string; weekNumber?: number; blockId?: string
+  /** redni broj dana u tjednu (01, 02…) */
+  index?: number
   onUpdateWorkout: (id: string, data: Partial<Workout>) => void
   onDeleteWorkout: (id: string) => void
   onAddExercise: (workoutId: string, ex: Exercise) => void
@@ -1920,50 +1901,33 @@ export function WorkoutCard({ workout, exercises, isAdmin, userId, weekNumber, b
 
   return (
     <>
-      {/* Outer card: sharp border */}
-      <div className="workout-card" style={{ border: '1px solid var(--t-border)', marginBottom: '10px', overflow: 'hidden', borderRadius: 'var(--t-r-sm)', boxShadow: '0 4px 28px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.02)' }}>
+      {/* Dan kao redak numeriranog popisa (kao "Česta pitanja" na naslovnici): broj, naziv, sažetak, akcija */}
+      <div className={'workout-card twk' + (workout.completed ? ' is-done' : '') + (open ? ' is-open' : '')}>
+        <div className="twk-head" onClick={() => { const next = !open; setOpen(next); try { sessionStorage.setItem(ssKey, String(next)) } catch {} }}>
+          <span className="twk-idx">{index != null ? String(index).padStart(2, '0') : '—'}</span>
 
-        {/* ── Day header — sharp editorial strip ── */}
-        <div
-          style={{ background: workout.completed ? '#0a1c0e' : 'var(--t-s1)', borderBottom: open ? '1px solid var(--t-border)' : 'none', cursor: 'pointer', padding: '0' }}
-          onClick={() => { const next = !open; setOpen(next); try { sessionStorage.setItem(ssKey, String(next)) } catch {} }}>
-          {/* Top accent line / progress bar */}
-          <div style={{ height: '3px', position: 'relative', background: progressPct > 0 ? 'rgba(34,197,94,0.1)' : 'rgb(var(--accent-rgb) / 0.18)', overflow: 'hidden' }}>
-            <div style={{ position: 'absolute', inset: '0 auto 0 0', width: `${progressPct}%`, background: progressPct >= 100 ? 'linear-gradient(90deg, #22c55e 0%, #16a34a 60%, #15803d 100%)' : '#22c55e', boxShadow: progressPct > 0 ? `0 0 ${progressPct >= 100 ? 14 : 6}px rgba(34,197,94,${progressPct >= 100 ? 0.4 : 0.3})` : 'none', transition: 'width 0.5s cubic-bezier(0.16,1,0.3,1)', borderRadius: '0 2px 2px 0' }} />
-          </div>
-
-          <div className='workout-header-inner' style={{ padding: '14px 18px', display: 'flex', alignItems: 'center', gap: '14px' }}>
-            {/* Workout name — large, bold */}
-            {/* minWidth 0: bez njega flex dijete ne može biti uže od teksta, pa dugo
-                ime gura kontrole udesno umjesto da se prelije i pokrene marquee */}
-            <div style={{ flex: 1, minWidth: 0 }} onClick={e => e.stopPropagation()}>
-              <div style={{ fontSize: '0.47rem', fontWeight: 700, fontFamily: 'var(--fm)', letterSpacing: '0.2em', color: workout.completed ? 'rgba(134,239,172,0.45)' : 'rgba(255,255,255,0.25)', textTransform: 'uppercase' as const, marginBottom: '3px' }}>
-                TRENING
-              </div>
-              <div style={{ fontSize: '1rem', fontWeight: 900, color: workout.completed ? '#86efac' : '#f0f0ff', fontFamily: 'var(--fd)', letterSpacing: '0.02em', textTransform: 'uppercase' as const }}>
-                {/* Prazno ime se ne sprema — polje se vrati na staro umjesto dana bez naziva */}
-                <EditableField marquee value={workout.day_name} placeholder="DAN TRENINGA"
-                  onSave={v => { const name = v.trim(); if (name && name !== workout.day_name) onUpdateWorkout(workout.id, { day_name: name }) }} />
-              </div>
+          {/* minWidth 0: dugo ime se prelije i pokrene marquee umjesto da gura kontrole */}
+          <div className="twk-title" onClick={e => e.stopPropagation()}>
+            <div className="twk-name">
+              {/* Prazno ime se ne sprema — polje se vrati na staro umjesto dana bez naziva */}
+              <EditableField marquee value={workout.day_name} placeholder="DAN TRENINGA"
+                onSave={v => { const name = v.trim(); if (name && name !== workout.day_name) onUpdateWorkout(workout.id, { day_name: name }) }} />
+            </div>
+            <div className="twk-sub">
+              <span>{exCount} {exCount === 1 ? 'vježba' : exCount >= 2 && exCount <= 4 ? 'vježbe' : 'vježbi'}</span>
+              {totalSets > 0 && <span>{doneSets}/{totalSets} serija</span>}
               {workout.completion_date && (
-                <div style={{ display: 'flex', alignItems: 'center', gap: '5px', marginTop: '3px' }}>
-                  <CalendarDays size={9} color="rgba(134,239,172,0.5)" />
-                  <span style={{ fontSize: '0.5rem', color: 'rgba(134,239,172,0.55)', fontFamily: 'var(--fm)', letterSpacing: '0.1em' }}>
-                    {new Date(workout.completion_date).toLocaleDateString('hr-HR', { day: '2-digit', month: '2-digit', year: 'numeric' })}
-                  </span>
-                </div>
+                <span className="twk-date">
+                  <CalendarDays size={10} />
+                  {new Date(workout.completion_date).toLocaleDateString('hr-HR', { day: '2-digit', month: '2-digit', year: 'numeric' })}
+                </span>
               )}
             </div>
+          </div>
 
-            {/* Right controls */}
-            <div className="workout-controls" style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
-              {/* Ex count badge */}
-              {exCount > 0 && (
-                <div style={{ fontSize: '0.54rem', color: 'rgba(255,255,255,0.55)', background: 'var(--t-s3)', border: '1px solid var(--t-border)', padding: '3px 10px', borderRadius: 'var(--t-r)', letterSpacing: '0.12em', fontWeight: 700 }}>
-                  {exCount} VJ
-                </div>
-              )}
-              {/* Completed toggle — only for lifter */}
+          {/* Right controls */}
+          <div className="workout-controls twk-ctrl">
+              {/* Odrađeno — samo lifter */}
               {!isAdmin && (
                 <div onClick={e => {
                   e.stopPropagation()
@@ -1977,11 +1941,9 @@ export function WorkoutCard({ workout, exercises, isAdmin, userId, weekNumber, b
                     // Enter i razmak samo pokrenu isti klik — logika ostaje na jednom mjestu
                     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.currentTarget.click() }
                   }}
-                  className={`done-badge${workout.completed ? ' done-badge-active' : ''}`}>
-                  <div style={{ width: '16px', height: '16px', borderRadius: '50%', border: workout.completed ? 'none' : '1.5px solid var(--t-border-hi)', background: workout.completed ? '#22c55e' : 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, transition: 'all 0.25s cubic-bezier(0.16,1,0.3,1)', boxShadow: workout.completed ? '0 0 8px rgba(34,197,94,0.4)' : 'none' }}>
-                    {workout.completed && <Check size={9} color="#fff" strokeWidth={3.5} />}
-                  </div>
-                  <span>{workout.completed ? 'GOTOVO' : 'ODRADITI'}</span>
+                  className={'twk-done' + (workout.completed ? ' on' : '')}>
+                  <span className="twk-done-box">{workout.completed && <Check size={10} strokeWidth={3.5} />}</span>
+                  <span>{workout.completed ? 'Odrađeno' : 'Odradi'}</span>
                 </div>
               )}
               {/* Copy/Move/Delete — admin only */}
@@ -2045,17 +2007,15 @@ export function WorkoutCard({ workout, exercises, isAdmin, userId, weekNumber, b
                   <Trash2 size={11} />
                 </button>
               )}
-              {/* Expand arrow */}
-              <div style={{ color: open ? 'rgba(255,255,255,0.7)' : '#444', transition: 'transform 0.25s, color 0.2s', transform: open ? 'rotate(90deg)' : 'none' }}>
-                <ChevronRight size={14} />
-              </div>
-            </div>
+              <ChevronRight size={15} className="twk-chev" />
           </div>
         </div>
+        {/* napredak dana: tanka linija ispod retka */}
+        <div className="twk-bar" aria-hidden><i style={{ width: `${progressPct}%` }} /></div>
 
         {/* ── Exercise table — dark with sharp grid ── */}
         {open && (
-          <div style={{ background: 'var(--t-bg)', animation: 'fadeUp 0.2s ease' }}>
+          <div className="twk-list">
 
             {/* Exercises */}
             {localExs.map((we, idx) => (
@@ -2071,7 +2031,7 @@ export function WorkoutCard({ workout, exercises, isAdmin, userId, weekNumber, b
                 }}
               >
                 <div style={{ flex: 1, minWidth: 0, overflow: 'hidden' }}>
-                  <ExerciseRow key={we.id} we={we} isAdmin={isAdmin} userId={userId} weekNumber={weekNumber} dayName={workout.day_name} blockId={blockId} onUpdate={handleUpdateExercise} onDelete={onDeleteExercise} />
+                  <ExerciseRow key={we.id} we={we} index={idx + 1} isAdmin={isAdmin} userId={userId} weekNumber={weekNumber} dayName={workout.day_name} blockId={blockId} onUpdate={handleUpdateExercise} onDelete={onDeleteExercise} />
                 </div>
                 {isAdmin && (
                   <div
@@ -2100,7 +2060,7 @@ export function WorkoutCard({ workout, exercises, isAdmin, userId, weekNumber, b
             ))}
 
             {/* Add vježbu + datum odrađeno + bilješka footer */}
-            <div className="ex-table-footer" style={{ padding: '12px 16px', borderTop: '1px solid var(--t-border)', display: 'flex', gap: '10px', alignItems: 'flex-start', background: 'rgba(0,0,0,0.15)', flexWrap: 'wrap' as const }}>
+            <div className="ex-table-footer twk-foot">
               {isAdmin && (
                 <button onClick={() => setShowPicker(true)} className="add-btn" style={{ flex: 'none' }}>
                   <Plus size={11} /> DODAJ VJEŽBU
@@ -2108,7 +2068,7 @@ export function WorkoutCard({ workout, exercises, isAdmin, userId, weekNumber, b
               )}
               {/* Manual completion date — what shows in the activity table */}
               <div style={{ flexShrink: 0 }}>
-                <div style={{ fontSize: '0.48rem', color: '#444', letterSpacing: '0.22em', marginBottom: '4px' }}>DATUM ODRAĐENO</div>
+                <div className="twk-label">Datum odrađeno</div>
                 <input
                   type="date"
                   value={workout.completion_date ? String(workout.completion_date).slice(0, 10) : ''}
@@ -2117,7 +2077,7 @@ export function WorkoutCard({ workout, exercises, isAdmin, userId, weekNumber, b
                 />
               </div>
               <div style={{ flex: 1, minWidth: 140, borderLeft: '1px solid var(--t-border)', paddingLeft: '12px' }}>
-                <div style={{ fontSize: '0.48rem', color: '#444', letterSpacing: '0.22em', marginBottom: '4px' }}>BILJEŠKA DANA</div>
+                <div className="twk-label">Bilješka dana</div>
                 <EditableField value={workout.notes} placeholder="Dodaj bilješku..." onSave={v => onUpdateWorkout(workout.id, { notes: v || null })} />
               </div>
             </div>
@@ -2215,118 +2175,73 @@ export function WeekPanel({ week, exercises, isAdmin, userId, onDeleteWeek, onCo
   const hasNotes = !!(week.notes?.trim())
 
   const allDone = done === total && total > 0
-  const accentColor = allDone ? '#22c55e' : pct > 0 ? 'var(--accent)' : 'rgba(255,255,255,0.1)'
+  const status = allDone ? 'Završeno' : pct > 0 ? 'U tijeku' : 'Nije započeto'
+  const toggleOpen = () => { const next = !open; setOpen(next); try { sessionStorage.setItem(ssKey, String(next)) } catch {} }
 
   return (
-    <div style={{
-      marginBottom: '20px',
-      background: 'var(--t-s1)',
-      border: '1px solid var(--t-border)',
-      borderLeft: `3px solid ${accentColor}`,
-      borderRadius: 'var(--t-r)',
-      overflow: 'hidden',
-      boxShadow: `0 4px 24px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.05)${allDone ? ', 0 0 0 1px rgba(34,197,94,0.05)' : ''}`,
-      transition: 'border-color 0.4s, box-shadow 0.4s',
-    }}>
+    // <article>, ne <section>: globals.css na mobitelu daje svakom <section> bočni padding javnih stranica
+    <article className={'tw' + (allDone ? ' is-done' : pct > 0 ? ' is-live' : '') + (open ? ' is-open' : '')}>
 
-      {/* ── Week header ── */}
-      <div style={{ background: allDone ? 'linear-gradient(180deg, rgba(34,197,94,0.07), rgba(34,197,94,0.02))' : 'var(--t-s1)', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.06)', cursor: 'pointer', borderBottom: open ? '1px solid var(--t-border)' : 'none' }}
-        onClick={() => { const next = !open; setOpen(next); try { sessionStorage.setItem(ssKey, String(next)) } catch {} }}>
-
-        {/* Top: large week label row */}
-        {/* donji padding samo kad ispod nema trake dana (prazan ili otvoren tjedan), inače W1 sjedne na rub */}
-        <div className="week-header-top" style={{ padding: `clamp(14px,3vw,20px) clamp(16px,4vw,24px) ${total > 0 && !open ? '0' : 'clamp(14px,3vw,20px)'}`, display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: '16px', flexWrap: 'wrap' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-            <div>
-              {/* Oznaka kao .s-eyebrow javnih stranica: crtica + razmaknuta velika slova */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.5rem', fontWeight: 800, fontFamily: 'var(--fm)', letterSpacing: '0.3em', color: allDone ? 'rgba(74,222,128,0.6)' : 'rgba(255,255,255,0.5)', marginBottom: '6px', textTransform: 'uppercase' as const }}>
-                <span style={{ width: '14px', height: '2px', background: allDone ? '#4ade80' : 'var(--accent)', flexShrink: 0 }} />
-                TJEDAN
-              </div>
-              {/* Giant W number — color based on completion */}
-              <span className="week-w-num" style={{
-                fontFamily: 'var(--fd)', fontSize: 'clamp(2rem,4.5vw,3.6rem)', fontWeight: 700, lineHeight: 1,
-                color: allDone ? '#4ade80' : pct > 0 ? '#fff' : 'rgba(255,255,255,0.3)',
-                letterSpacing: '-0.01em', transition: 'all 0.4s',
-              }}>
-                W{week.week_number}
-              </span>
-            </div>
-            {allDone && (
-              <span style={{ fontSize: '0.48rem', fontWeight: 800, fontFamily: 'var(--fm)', letterSpacing: '0.18em', color: '#4ade80', background: 'rgba(34,197,94,0.1)', border: '1px solid rgba(34,197,94,0.28)', borderRadius: 'var(--t-r-sm)', padding: '3px 9px' }}>
-                ZAVRŠENO
-              </span>
-            )}
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', paddingBottom: '4px' }}>
-            {/* Progress pill */}
-            {total > 0 && (
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', background: 'rgba(0,0,0,0.3)', border: '1px solid var(--t-border)', padding: '6px 14px', borderRadius: 'var(--t-r)' }}>
-                <div style={{ width: '52px', height: '3px', background: 'var(--t-hi)', borderRadius: '2px', position: 'relative', overflow: 'hidden' }}>
-                  <div style={{ position: 'absolute', inset: '0 auto 0 0', width: `${pct}%`, background: allDone ? '#22c55e' : '#f0f0f0', boxShadow: allDone ? '0 0 8px rgba(34,197,94,0.6)' : 'none', transition: 'width 0.5s cubic-bezier(0.16,1,0.3,1)', borderRadius: '2px' }} />
-                </div>
-                <span style={{ fontSize: '0.54rem', color: allDone ? '#4ade80' : 'rgba(255,255,255,0.45)', fontFamily: 'var(--fm)', fontWeight: 800, letterSpacing: '0.05em' }}>{totalSets > 0 ? `${doneSets}/${totalSets}` : `${doneEx}/${totalEx}`}</span>
-              </div>
-            )}
-            <div style={{ color: '#888', transition: 'transform 0.25s, color 0.2s', transform: open ? 'rotate(90deg)' : 'none' }}>
-              <ChevronRight size={14} />
-            </div>
-            {/* Week notes icon — always visible, yellow if has notes */}
-            <button onClick={e => { e.stopPropagation(); setShowNotes(true) }}
-              style={{ background: hasNotes ? 'rgba(251,191,36,0.12)' : 'var(--t-s3)', border: `1px solid ${hasNotes ? 'rgba(251,191,36,0.35)' : 'var(--t-border)'}`, borderRadius: 'var(--t-r-sm)', padding: '5px 7px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px', transition: 'all 0.15s', color: hasNotes ? '#fbbf24' : 'rgba(255,255,255,0.3)' }}
-              onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.borderColor = 'rgba(251,191,36,0.5)'; (e.currentTarget as HTMLButtonElement).style.color = '#fbbf24' }}
-              onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.borderColor = hasNotes ? 'rgba(251,191,36,0.35)' : 'rgba(255,255,255,0.1)'; (e.currentTarget as HTMLButtonElement).style.color = hasNotes ? '#fbbf24' : 'rgba(255,255,255,0.3)' }}>
-              <MessageSquare size={12} />
-              {hasNotes && <span style={{ fontSize: '0.48rem', fontWeight: 700, fontFamily: 'var(--fm)', letterSpacing: '0.05em' }}>KOMENTAR</span>}
-            </button>
-            {isAdmin && (
-              <>
-                <button onClick={e => { e.stopPropagation(); onCopyWeek(week.id) }}
-                  title="Kopiraj tjedan"
-                  style={{ background: 'var(--t-s3)', border: '1px solid var(--t-border)', color: 'rgba(255,255,255,0.55)', width: '28px', height: '28px', borderRadius: 'var(--t-r-sm)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'all 0.15s' }}
-                  onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.background = 'rgba(255,255,255,0.08)'; (e.currentTarget as HTMLButtonElement).style.color = '#fff' }}
-                  onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = 'rgba(255,255,255,0.04)'; (e.currentTarget as HTMLButtonElement).style.color = 'rgba(255,255,255,0.4)' }}>
-                  <Copy size={12} />
-                </button>
-                <button className="icon-btn-danger" aria-label="Obriši tjedan" onClick={async e => {
-                  e.stopPropagation()
-                  if (await confirmDialog({ title: `Obrisati tjedan ${week.week_number}?`, description: 'Ova akcija je nepovratna.', confirmLabel: 'Obriši', destructive: true })) onDeleteWeek(week.id)
-                }}>
-                  <Trash2 size={13} />
-                </button>
-              </>
-            )}
-          </div>
+      {/* ── Zaglavlje tjedna: veliki redni broj, naslov, napredak, akcije ── */}
+      <div className="tw-head week-header-top" role="button" tabIndex={0} aria-expanded={open}
+        onClick={toggleOpen}
+        onKeyDown={e => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggleOpen() } }}>
+        <span className="tw-idx">{String(week.week_number).padStart(2, '0')}</span>
+        <div className="tw-title">
+          <span className="tw-status">{status}</span>
+          <h3 className="tw-h">Tjedan {week.week_number}</h3>
         </div>
 
-        {/* Day grid overview — only when collapsed */}
-        {total > 0 && !open && (
-          <div className="day-grid" style={{ display: 'grid', gridTemplateColumns: `repeat(${Math.min(total, 7)}, 1fr)`, margin: '16px 0 0', borderTop: '1px solid var(--t-border)' }}>
-            {week.workouts?.map((w, i) => (
-              <div key={w.id} style={{ padding: '10px 12px', borderRight: i < total - 1 ? '1px solid var(--t-border)' : 'none', background: w.completed ? 'rgba(34,197,94,0.06)' : 'rgba(0,0,0,0.2)', transition: 'background 0.2s' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-                  <span style={{ fontSize: '0.52rem', letterSpacing: '0.22em', color: w.completed ? '#4ade80' : '#666', fontFamily: 'var(--fm)', fontWeight: 800 }}>
-                    D{i + 1}
-                  </span>
-                  {w.completed && (
-                    <div style={{ width: '10px', height: '10px', borderRadius: '50%', background: '#22c55e', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 0 6px rgba(34,197,94,0.5)' }}>
-                      <Check size={6} color="#fff" strokeWidth={3.5} />
-                    </div>
-                  )}
-                </div>
-                {/* Bottom accent */}
-                <div style={{ height: '2px', marginTop: '8px', background: w.completed ? '#22c55e' : 'var(--t-hi)', borderRadius: '1px', boxShadow: w.completed ? '0 0 8px rgba(34,197,94,0.4)' : 'none' }} />
-              </div>
-            ))}
-          </div>
-        )}
+        <div className="tw-meta">
+          {total > 0 && (
+            <div className="tw-prog">
+              <div className="tw-prog-n"><b>{totalSets > 0 ? doneSets : doneEx}</b>/{totalSets > 0 ? totalSets : totalEx}<span>{totalSets > 0 ? 'serija' : 'vježbi'}</span></div>
+              <div className="tw-bar" aria-hidden><i style={{ width: `${pct}%` }} /></div>
+            </div>
+          )}
+          {/* Komentar tjedna — uvijek vidljiv, žut kad postoji */}
+          <button onClick={e => { e.stopPropagation(); setShowNotes(true) }} className={'tw-btn' + (hasNotes ? ' has-note' : '')}
+            aria-label={hasNotes ? 'Komentar tjedna' : 'Dodaj komentar tjedna'}>
+            <MessageSquare size={13} />
+            {hasNotes && <span>Komentar</span>}
+          </button>
+          {isAdmin && (
+            <>
+              <button onClick={e => { e.stopPropagation(); onCopyWeek(week.id) }} title="Kopiraj tjedan" aria-label="Kopiraj tjedan" className="tw-btn">
+                <Copy size={13} />
+              </button>
+              <button className="tw-btn tw-btn-danger" aria-label="Obriši tjedan" onClick={async e => {
+                e.stopPropagation()
+                if (await confirmDialog({ title: `Obrisati tjedan ${week.week_number}?`, description: 'Ova akcija je nepovratna.', confirmLabel: 'Obriši', destructive: true })) onDeleteWeek(week.id)
+              }}>
+                <Trash2 size={13} />
+              </button>
+            </>
+          )}
+          <ChevronDown size={16} className="tw-chev" />
+        </div>
       </div>
+
+      {/* Dani tjedna kad je zatvoren — mreža kao tablica kategorija na naslovnici */}
+      {total > 0 && !open && (
+        <div className="tw-days day-grid" style={{ gridTemplateColumns: `repeat(${Math.min(total, 7)}, minmax(0, 1fr))` }}>
+          {week.workouts?.map((w, i) => (
+            <div key={w.id} className={'tw-day' + (w.completed ? ' is-done' : '')}>
+              <span className="tw-day-i">{String(i + 1).padStart(2, '0')}</span>
+              <span className="tw-day-n">{w.day_name || `Dan ${i + 1}`}</span>
+              <span className="tw-day-s">
+                {w.completed ? <><Check size={10} strokeWidth={3} /> Odrađeno</> : `${w.workout_exercises?.length ?? 0} vj.`}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
 
       {/* ── Workout cards ── */}
       {open && (
-        <div style={{ padding: '22px 14px 14px', background: 'var(--t-bg)' }}>
+        <div className="tw-body">
           {[...(week.workouts ?? [])].sort((a, b) => a.workout_date.localeCompare(b.workout_date)).map((w, i, arr) => (
-            <WorkoutCard key={w.id} workout={w} exercises={exercises} isAdmin={isAdmin} userId={userId} weekNumber={week.week_number} blockId={week.block_id}
+            <WorkoutCard key={w.id} index={i + 1} workout={w} exercises={exercises} isAdmin={isAdmin} userId={userId} weekNumber={week.week_number} blockId={week.block_id}
               onUpdateWorkout={onUpdateWorkout} onDeleteWorkout={onDeleteWorkout}
               onAddExercise={onAddExercise} onUpdateExercise={onUpdateExercise} onDeleteExercise={onDeleteExercise}
               onCopyWorkout={onCopyWorkout ? () => onCopyWorkout(w.id) : undefined}
@@ -2351,6 +2266,6 @@ export function WeekPanel({ week, exercises, isAdmin, userId, onDeleteWeek, onCo
           onClose={() => setShowNotes(false)}
         />
       )}
-    </div>
+    </article>
   )
 }

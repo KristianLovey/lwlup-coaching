@@ -2,8 +2,9 @@
 import { useState, useEffect, useRef } from 'react'
 import * as Popover from '@radix-ui/react-popover'
 import { Command } from 'cmdk'
-import { X, Calculator, BookOpen, BarChart2, ChevronDown, Check, SlidersHorizontal } from 'lucide-react'
+import { X, Calculator, BookOpen, BarChart2, ChevronDown, Check, SlidersHorizontal, ArrowUpRight, Search } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
+import './training-hub.css'
 
 const supabase = createClient()
 
@@ -2687,47 +2688,27 @@ export function HubTab({ athleteName, userId }: { athleteName: string; userId?: 
     return null
   }
 
-  const renderToolCard = (tool: typeof HUB_TOOLS[0], groupColor?: string) => {
+  // Alat = ćelija mreže kao kategorije na naslovnici: redni broj, oznaka, naslov, opis, strelica
+  const renderToolCard = (tool: typeof HUB_TOOLS[0], idx: number) => {
     const isActive = active === tool.id
-    const c = groupColor ?? tool.color
     const isUpcoming = (tool as any).upcoming === true
     return (
-      <div key={tool.id} style={{ display: 'flex', flexDirection: 'column' as const }}>
-        <button
-          onClick={() => { if (!isUpcoming) setActive(isActive ? null : tool.id) }}
-          style={{
-            position: 'relative' as const,
-            display: 'flex', alignItems: 'center', gap: '12px', padding: '14px 16px', textAlign: 'left' as const,
-            background: isUpcoming ? 'var(--t-s2)' : isActive ? `${c}18` : 'var(--t-s3)',
-            border: `1.5px solid ${isUpcoming ? c + '18' : isActive ? c + '55' : c + '22'}`,
-            borderRadius: isActive && isMobile ? 'var(--t-r) var(--t-r) 0 0' : 'var(--t-r)',
-            cursor: isUpcoming ? 'default' : 'pointer', transition: 'all 0.2s',
-            boxShadow: isActive ? `0 4px 20px ${c}20` : '0 2px 8px rgba(0,0,0,0.3)',
-            opacity: isUpcoming ? 0.75 : 1, width: '100%',
-          }}
-          onMouseEnter={e => { if (!isActive && !isUpcoming) { e.currentTarget.style.background = `${c}10`; e.currentTarget.style.borderColor = `${c}44` } }}
-          onMouseLeave={e => { if (!isActive && !isUpcoming) { e.currentTarget.style.background = 'rgba(255,255,255,0.05)'; e.currentTarget.style.borderColor = `${c}22` } }}>
-          <div style={{ width: '34px', height: '34px', borderRadius: 'var(--t-r)', background: `${c}18`, border: `1px solid ${c}38`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-            <div style={{ width: '10px', height: '10px', borderRadius: '50%', background: c, boxShadow: isActive ? `0 0 8px ${c}` : `0 0 4px ${c}88`, transition: 'box-shadow 0.2s' }} />
-          </div>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: '0.82rem', fontWeight: 600, color: isActive ? c : '#f0f0f8', fontFamily: 'var(--fm)', transition: 'color 0.2s' }}>{tool.label}</div>
-            <div style={{ fontSize: '0.6rem', color: 'rgba(255,255,255,0.55)', marginTop: '1px', fontFamily: 'var(--fm)' }}>{tool.sub}</div>
-          </div>
-          {isUpcoming ? (
-            <span style={{ fontSize: '0.48rem', fontWeight: 700, color: c, background: `${c}14`, padding: '3px 7px', borderRadius: 'var(--t-r-sm)', border: `1px solid ${c}30`, letterSpacing: '0.08em', fontFamily: 'var(--fm)', flexShrink: 0, animation: 'uskoro-pulse 2.5s ease-in-out infinite' }}>
-              USKORO
-            </span>
-          ) : (
-            <span style={{ fontSize: '0.5rem', fontWeight: 700, color: c, background: `${c}18`, padding: '3px 8px', borderRadius: 'var(--t-r-sm)', border: `1px solid ${c}35`, letterSpacing: '0.06em', fontFamily: 'var(--fm)', flexShrink: 0 }}>
-              {tool.badge}
-            </span>
-          )}
+      <div key={tool.id} className={'hub-cell' + (isActive ? ' is-active' : '') + (isUpcoming ? ' is-soon' : '')}>
+        <button type="button" className="hub-tool" aria-disabled={isUpcoming || undefined}
+          aria-expanded={isMobile && !isUpcoming ? isActive : undefined}
+          onClick={() => { if (!isUpcoming) setActive(isActive ? null : tool.id) }}>
+          <span className="hub-tool-top">
+            <span className="hub-tool-i">{String(idx + 1).padStart(2, '0')}</span>
+            <span className="hub-tool-b">{isUpcoming ? 'Uskoro' : tool.badge}</span>
+          </span>
+          <span className="hub-tool-t">{tool.label}</span>
+          <span className="hub-tool-s">{tool.sub}</span>
+          {!isUpcoming && <span className="hub-tool-go" aria-hidden><ArrowUpRight size={17} strokeWidth={2} /></span>}
         </button>
 
-        {/* Inline expansion on mobile */}
+        {/* Mobitel: alat se otvara ispod ćelije */}
         {isActive && isMobile && (
-          <div style={{ border: `1.5px solid ${c}44`, borderTop: 'none', borderRadius: '0 0 var(--t-r) var(--t-r)', background: 'var(--t-s1)', padding: '20px 16px', animation: 'fadeUp 0.2s ease' }}>
+          <div className="hub-inline">
             {renderToolContent(tool.id)}
           </div>
         )}
@@ -2735,58 +2716,61 @@ export function HubTab({ athleteName, userId }: { athleteName: string; userId?: 
     )
   }
 
+  // grupe s barem jednim vidljivim alatom, pa redni brojevi sekcija nemaju rupa
+  const groups = HUB_GROUPS
+    .map(g => ({ g, tools: visibleTools.filter(t => t.group === g.key) }))
+    .filter(x => x.tools.length > 0)
+
   return (
     <div style={{ animation: 'fadeUp 0.3s ease' }}>
 
-      {/* Search + Settings row */}
-      <div style={{ display: 'flex', gap: '8px', marginBottom: '20px' }}>
-        <div style={{ position: 'relative', flex: 1 }}>
-          <svg style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }} width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.3)" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      {/* Pretraga + prilagodi */}
+      <div className="hub-bar">
+        <div className="hub-search">
+          <Search size={15} className="hub-search-ico" aria-hidden />
           <input
+            className="s-input hub-search-in"
             value={search} onChange={e => setSearch(e.target.value)}
-            placeholder="Pretraži alate..."
-            style={{ width: '100%', background: 'var(--t-s3)', border: '1px solid var(--t-border)', borderRadius: 'var(--t-r)', color: '#f0f0f5', padding: '10px 14px 10px 36px', fontFamily: 'var(--fm)', fontSize: '0.82rem', outline: 'none', boxSizing: 'border-box' as const, transition: 'border-color 0.2s' }}
-            onFocus={e => { e.currentTarget.style.borderColor = 'rgba(255,255,255,0.25)' }}
-            onBlur={e => { e.currentTarget.style.borderColor = 'rgba(255,255,255,0.1)' }}
+            placeholder="Pretraži alate..." aria-label="Pretraži alate"
           />
           {search && (
-            <button onClick={() => setSearch('')} style={{ position: 'absolute', right: '10px', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: 'rgba(255,255,255,0.55)', cursor: 'pointer', padding: '2px', display: 'flex' }}>
+            <button type="button" onClick={() => setSearch('')} className="hub-search-x" aria-label="Očisti pretragu">
               <X size={14} />
             </button>
           )}
         </div>
         {userId && (
-          <button onClick={openSettings}
-            title="Prilagodi hub"
-            style={{ flexShrink: 0, display: 'flex', alignItems: 'center', gap: '7px', padding: '0 14px', background: 'var(--t-s3)', border: '1px solid var(--t-border)', borderRadius: 'var(--t-r)', color: 'rgba(255,255,255,0.5)', cursor: 'pointer', fontSize: '0.65rem', fontFamily: 'var(--fm)', fontWeight: 600, letterSpacing: '0.08em', transition: 'all 0.2s', whiteSpace: 'nowrap' as const }}
-            onMouseEnter={e => { e.currentTarget.style.borderColor = 'rgba(255,255,255,0.25)'; e.currentTarget.style.color = '#fff' }}
-            onMouseLeave={e => { e.currentTarget.style.borderColor = 'rgba(255,255,255,0.1)'; e.currentTarget.style.color = 'rgba(255,255,255,0.5)' }}>
-            <SlidersHorizontal size={13} strokeWidth={2.2} />
-            PRILAGODI
+          <button type="button" onClick={openSettings} title="Prilagodi hub" className="s-btn s-btn--ghost hub-cust">
+            <SlidersHorizontal size={14} strokeWidth={2.2} />
+            Prilagodi
           </button>
         )}
       </div>
 
-      {/* Tools — filtered or grouped */}
+      {/* Alati — rezultati pretrage ili po grupama */}
       {filtered ? (
         filtered.length === 0
-          ? <div style={{ padding: '32px', textAlign: 'center' as const, color: 'rgba(255,255,255,0.55)', fontSize: '0.75rem', fontFamily: 'var(--fm)' }}>Nema rezultata za "{search}"</div>
-          : <div className="hub-tools-grid" style={{ display: 'grid', gap: '8px', marginBottom: '20px' }}>
-              {filtered.map(t => renderToolCard(t))}
+          ? <div className="s-empty">Nema rezultata za "{search}". Probaj drugu riječ.</div>
+          : <div className="hub-grid">
+              {filtered.map((t, i) => renderToolCard(t, i))}
             </div>
       ) : (
-        HUB_GROUPS.map(g => {
-          const tools = visibleTools.filter(t => t.group === g.key)
-          if (tools.length === 0) return null
-          return (
-            <div key={g.key} style={{ marginBottom: '4px' }}>
-              <SectionTitle icon={g.icon} color={g.color}>{g.title}</SectionTitle>
-              <div className="hub-tools-grid" style={{ display: 'grid', gap: '8px', marginBottom: '20px' }}>
-                {tools.map(t => renderToolCard(t, g.color))}
-              </div>
+        groups.map(({ g, tools }, gi) => (
+          // <div>, ne <section>: globals.css na mobitelu daje svakom <section> bočni padding
+          <div key={g.key} className="hub-group" role="group" aria-labelledby={`hub-g-${g.key}`}>
+            <div className="hub-group-head">
+              <h3 id={`hub-g-${g.key}`} className="s-eyebrow hub-group-t">
+                <span className="s-idx">{String(gi + 1).padStart(2, '0')}</span>
+                <span className="s-sep" />
+                {g.title}
+              </h3>
+              <span className="hub-group-n">{tools.length} {tools.length === 1 ? 'alat' : 'alata'}</span>
             </div>
-          )
-        })
+            <div className="hub-grid">
+              {tools.map((t, i) => renderToolCard(t, i))}
+            </div>
+          </div>
+        ))
       )}
 
       {/* Settings modal */}
@@ -2854,9 +2838,7 @@ export function HubTab({ athleteName, userId }: { athleteName: string; userId?: 
       )}
 
       <style>{`
-        .hub-tools-grid { grid-template-columns: repeat(auto-fill, minmax(clamp(160px,26vw,260px), 1fr)); }
         @media (max-width: 768px) {
-          .hub-tools-grid  { grid-template-columns: 1fr !important; }
           .bl-input-row    { grid-template-columns: 1fr !important; }
           .supp-amount-row { grid-template-columns: 1fr !important; }
           .nutr-date-row   { grid-template-columns: 1fr !important; }
@@ -2878,24 +2860,16 @@ export function HubTab({ athleteName, userId }: { athleteName: string; userId?: 
           onClick={e => { if (e.target === e.currentTarget) setActive(null) }}
           style={{ position: 'fixed', inset: 0, zIndex: 1010, background: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px', animation: 'fadeIn 0.18s ease' }}>
           <div
-            style={{ width: '100%', maxWidth: '680px', maxHeight: '82vh', display: 'flex', flexDirection: 'column' as const, border: `1.5px solid ${activeTool.color}44`, borderRadius: 'var(--t-r)', overflow: 'hidden', boxShadow: `0 32px 80px rgba(0,0,0,0.8), 0 0 0 1px ${activeTool.color}18, 0 0 60px ${activeTool.color}10`, animation: 'panelIn 0.25s cubic-bezier(0.16,1,0.3,1)', background: 'var(--t-s1)' }}>
+            className="hub-modal" role="dialog" aria-modal="true" aria-labelledby="hub-modal-t">
 
-            {/* Modal header */}
-            <div style={{ padding: '16px 20px', background: `${activeTool.color}14`, borderBottom: `1px solid ${activeTool.color}2a`, display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                <div style={{ width: '36px', height: '36px', borderRadius: 'var(--t-r)', background: `${activeTool.color}22`, border: `1px solid ${activeTool.color}44`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <div style={{ width: '10px', height: '10px', borderRadius: '50%', background: activeTool.color, boxShadow: `0 0 10px ${activeTool.color}` }} />
-                </div>
-                <div>
-                  <div style={{ fontSize: '0.5rem', color: `${activeTool.color}99`, letterSpacing: '0.18em', fontFamily: 'var(--fm)', fontWeight: 700 }}>{activeTool.badge}</div>
-                  <div style={{ fontSize: '1rem', fontWeight: 700, color: '#f0f0f5', fontFamily: 'var(--fm)', lineHeight: 1.1 }}>{activeTool.label}</div>
-                </div>
+            {/* Zaglavlje modala */}
+            <div className="hub-modal-head">
+              <div style={{ minWidth: 0 }}>
+                <div className="s-eyebrow hub-modal-eb">{activeTool.badge}</div>
+                <h2 id="hub-modal-t" className="hub-modal-t">{activeTool.label}</h2>
               </div>
-              <button onClick={() => setActive(null)}
-                style={{ background: 'var(--t-s3)', border: '1px solid var(--t-border)', color: 'rgba(255,255,255,0.55)', width: '32px', height: '32px', borderRadius: 'var(--t-r-sm)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'all 0.15s', flexShrink: 0 }}
-                onMouseEnter={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.1)'; e.currentTarget.style.color = '#fff' }}
-                onMouseLeave={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.05)'; e.currentTarget.style.color = 'rgba(255,255,255,0.4)' }}>
-                <X size={14} />
+              <button type="button" onClick={() => setActive(null)} className="hub-modal-x" aria-label="Zatvori">
+                <X size={15} />
               </button>
             </div>
 

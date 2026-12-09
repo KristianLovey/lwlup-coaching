@@ -11,13 +11,12 @@
   margin-bottom: clamp(22px, 3.5vh, 34px);
   border-bottom: 1px solid var(--t-border);
 }
-/* poravnato sa sadržajem ispod (.page-header: 1200 px − 2 × 32 px) */
+/* poravnato sa sadržajem ispod (.page-header je content-box: 1200 px sadržaja + 2 × 32 px) */
 .tr-ph-in {
-  position: relative; max-width: 1136px; margin: 0 auto;
+  position: relative; max-width: 1200px; margin: 0 auto;
   display: grid; grid-template-columns: minmax(0, 1fr);
   gap: clamp(24px, 4vw, 64px); align-items: end;
 }
-.tr-ph-in--aside { grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr); }
 .tr-ph-copy { min-width: 0; animation: trUp 0.7s var(--s-ease) both; }
 .tr-ph-eyebrow { margin-bottom: clamp(12px, 2vh, 20px); max-width: 100%; }
 .tr-ph-eyebrow-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -26,8 +25,21 @@
 .tr-ph-tabs { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: clamp(18px, 3vh, 28px); }
 .tr-ph-tabs .s-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
 
-.tr-kpis { justify-self: end; width: 100%; max-width: 440px; animation: trUp 0.7s var(--s-ease) 0.12s both; }
-.tr-kpis .s-kpi b small { font-size: 0.48em; font-weight: 600; color: var(--s-mute); margin-left: 2px; letter-spacing: 0; }
+/* brojke bloka: red kao .stats na naslovnici (tanke okomite linije, velik Oswald broj, oznaka ispod) */
+.tr-stats {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-top: 1px solid var(--s-line);
+  animation: trUp 0.7s var(--s-ease) 0.12s both;
+}
+.tr-stat { min-width: 0; padding: clamp(18px, 2.6vw, 32px) clamp(16px, 2.4vw, 32px) 0; border-left: 1px solid var(--s-line-2); }
+.tr-stat:first-child { border-left: none; padding-left: 0; }
+.tr-stat-n { font-size: clamp(2.6rem, 5.2vw, 4.6rem); color: #fff; display: flex; align-items: baseline; white-space: nowrap; }
+.tr-stat-n small { font-size: 0.4em; font-weight: 600; color: var(--s-faint); margin-left: 4px; letter-spacing: 0; }
+.tr-stat.is-accent .tr-stat-n { color: var(--accent); }
+.tr-stat.is-accent .tr-stat-n small { color: rgb(var(--accent-rgb) / 0.6); }
+.tr-stat-l { margin-top: 12px; font-size: 0.6rem; font-weight: 800; letter-spacing: 0.24em; text-transform: uppercase; color: var(--s-mute); }
+.tr-stat-bar { margin-top: 14px; height: 2px; max-width: 220px; background: var(--s-line); }
+.tr-stat-bar i { display: block; height: 100%; background: var(--accent); transition: width 0.8s var(--s-ease); }
 
 /* osvježavanje podataka: tiha oznaka pokraj tabova */
 .t-refresh-pill {
@@ -56,10 +68,6 @@
 .tr-sec-meta { font-size: 0.6rem; font-weight: 800; letter-spacing: 0.22em; text-transform: uppercase; color: var(--s-mute); }
 
 /* ── Mobitel ──────────────────────────────────────────────────────── */
-@media (max-width: 900px) {
-  .tr-ph-in--aside { grid-template-columns: minmax(0, 1fr); }
-  .tr-kpis { justify-self: stretch; max-width: none; grid-template-columns: repeat(4, minmax(0, 1fr)); }
-}
 @media (max-width: 768px) {
   .tr-ph { padding: 26px 16px 22px; margin-bottom: 20px; }
   .tr-ph-in { gap: 20px; }
@@ -68,12 +76,16 @@
   /* tabovi su na mobitelu u plutajućem izborniku; ostaje samo oznaka osvježavanja */
   .tr-ph-tabs { margin-top: 14px; }
   .tr-ph-tabs:not(:has(.t-refresh-pill)) { display: none; }
-  .tr-kpis .s-kpi { padding: 10px 10px; gap: 6px; }
-  .tr-kpis .s-kpi b { font-size: 1.45rem; }
-  .tr-kpis .s-kpi span { font-size: 0.48rem; letter-spacing: 0.14em; }
+  .tr-stats { grid-template-columns: 1fr 1fr; }
+  .tr-stat { padding: 18px 16px 18px; }
+  .tr-stat:nth-child(3) { border-left: none; padding-left: 0; }
+  .tr-stat:nth-child(n+3) { border-top: 1px solid var(--s-line-2); }
+  .tr-stat:nth-child(-n+2) { padding-top: 14px; }
+  .tr-stat-n { font-size: 2.5rem; }
+  .tr-stat-l { margin-top: 8px; font-size: 0.54rem; letter-spacing: 0.2em; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tr-ph-copy, .tr-kpis { animation: none; }
+  .tr-ph-copy, .tr-stats { animation: none; }
 }
 html[data-perf] .tr-ph .ph-bg::after { display: none; }

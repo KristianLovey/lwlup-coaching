@@ -1,0 +1,307 @@
+/* ══════════════════════════════════════════════════════════════════
+   Trening program (tjedni → dani → vježbe) u jeziku naslovnice:
+   veliki Oswald redni brojevi, oznake velikim slovima s crticom,
+   numerirani popisi s tankim linijama (kao "Česta pitanja"),
+   mreža ćelija s ljubičastim indeksima (kao kategorije).
+   Komponentu koristi i admin (athlete-panels), koji ne učitava site.css i ima
+   svijetlu temu, pa sve boje idu kroz lokalne --tw-* tokene: u treningu su to
+   vrijednosti naslovnice (--s-*), u adminu tokeni OS-a.
+   ══════════════════════════════════════════════════════════════════ */
+
+.tw {
+  --tw-card:    var(--t-s1);
+  --tw-card-2:  var(--t-s2);
+  --tw-deep:    var(--t-bg);
+  --tw-line:    var(--t-border);
+  --tw-line-2:  var(--t-border-hi);
+  --tw-line-3:  rgba(255, 255, 255, 0.38);
+  --tw-text:    #fff;
+  --tw-dim:     rgba(255, 255, 255, 0.72);
+  --tw-mute:    rgba(255, 255, 255, 0.52);
+  --tw-faint:   rgba(255, 255, 255, 0.32);
+  --tw-ghost:   rgba(255, 255, 255, 0.16);
+  --tw-hover:   rgba(255, 255, 255, 0.025);
+  --tw-shadow:  inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 1px 0 rgba(0, 0, 0, 0.6), 0 24px 48px -24px rgba(0, 0, 0, 0.9);
+  --tw-ease:    cubic-bezier(0.16, 1, 0.3, 1);
+}
+.lwl-admin-os .tw {
+  --tw-card:    var(--card-bg);
+  --tw-shadow:  var(--card-shadow);
+  --tw-line-3:  var(--text-faint);
+  --tw-text:    var(--text);
+  --tw-dim:     var(--text-dim);
+  --tw-mute:    var(--text-muted);
+  --tw-faint:   var(--text-faint);
+  --tw-ghost:   var(--border-strong);
+}
+.lwl-admin-os[data-theme="light"] .tw { --tw-hover: rgba(0, 0, 0, 0.035); }
+
+/* ── Tjedan ─────────────────────────────────────────────────────── */
+.tw {
+  background: var(--tw-card);
+  border: 1px solid var(--tw-line);
+  box-shadow: var(--tw-shadow);
+  margin-bottom: 12px;
+  transition: border-color 0.25s;
+}
+.tw:hover, .tw.is-open { border-color: var(--tw-line-2); }
+
+.tw-head {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center; gap: clamp(16px, 2.4vw, 32px);
+  padding: clamp(18px, 2.2vw, 26px) clamp(18px, 2.6vw, 32px);
+  cursor: pointer; user-select: none;
+}
+.tw-head:focus-visible { outline-offset: -2px; }
+
+.tw-idx {
+  font-family: var(--fd); font-weight: 700; line-height: 0.82;
+  font-size: clamp(2.6rem, 4.4vw, 3.8rem); letter-spacing: -0.01em;
+  color: var(--tw-ghost); min-width: 1.1em;
+  transition: color 0.25s;
+}
+.tw.is-live .tw-idx, .tw.is-open .tw-idx, .tw-head:hover .tw-idx { color: var(--tw-text); }
+
+.tw-title { min-width: 0; }
+.tw-status {
+  display: inline-flex; align-items: center; gap: 10px;
+  font-size: 0.58rem; font-weight: 800; letter-spacing: 0.24em; text-transform: uppercase;
+  color: var(--tw-mute);
+}
+.tw-status::before { content: ''; width: 18px; height: 1px; background: var(--tw-line-3); }
+.tw.is-live .tw-status { color: var(--tw-text); }
+.tw.is-live .tw-status::before { background: var(--accent); }
+.tw.is-done .tw-status { color: #4ade80; }
+.tw.is-done .tw-status::before { background: #22c55e; }
+
+.tw-h {
+  margin: 8px 0 0; color: var(--tw-text);
+  font-family: var(--fd); font-weight: 700; text-transform: uppercase;
+  font-size: clamp(1.45rem, 2.3vw, 2rem); line-height: 1; letter-spacing: 0.01em;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+.tw-meta { display: flex; align-items: center; gap: 10px; }
+.tw-prog { display: grid; gap: 8px; width: clamp(120px, 14vw, 180px); margin-right: 8px; }
+.tw-prog-n { font-size: 0.72rem; color: var(--tw-mute); white-space: nowrap; }
+.tw-prog-n b { font-family: var(--fd); font-weight: 700; font-size: 1.55rem; line-height: 1; color: var(--tw-text); margin-right: 2px; }
+.tw-prog-n span {
+  margin-left: 8px; font-size: 0.55rem; font-weight: 800; letter-spacing: 0.22em; text-transform: uppercase;
+}
+.tw-bar { height: 2px; background: var(--tw-line); overflow: hidden; }
+.tw-bar i { display: block; height: 100%; background: var(--tw-text); transition: width 0.6s var(--tw-ease); }
+.tw.is-done .tw-bar i { background: #22c55e; }
+
+.tw-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  height: 36px; min-width: 36px; padding: 0 10px;
+  background: transparent; border: 1px solid var(--tw-line-2); border-radius: var(--t-r-sm);
+  color: var(--tw-dim); cursor: pointer;
+  font-family: var(--fm); font-size: 0.58rem; font-weight: 800; letter-spacing: 0.2em; text-transform: uppercase;
+  transition: color 0.2s, border-color 0.2s, background 0.2s;
+}
+.tw-btn:hover { color: var(--tw-text); border-color: var(--tw-line-3); background: rgba(255, 255, 255, 0.04); }
+.tw-btn.has-note { color: #fbbf24; border-color: rgba(251, 191, 36, 0.45); padding: 0 14px; }
+.tw-btn.has-note:hover { background: rgba(251, 191, 36, 0.08); }
+.tw-btn-danger:hover { color: var(--danger); border-color: rgba(239, 68, 68, 0.5); background: rgba(239, 68, 68, 0.06); }
+
+.tw-chev { color: var(--tw-mute); flex-shrink: 0; margin-left: 4px; transition: transform 0.35s var(--tw-ease), color 0.2s; }
+.tw-head:hover .tw-chev { color: var(--tw-text); }
+.tw.is-open .tw-chev { transform: rotate(180deg); color: var(--tw-text); }
+
+/* Dani zatvorenog tjedna: mreža ćelija odvojenih linijom od 1 px */
+.tw-days {
+  display: grid; gap: 1px;
+  background: var(--tw-line); border-top: 1px solid var(--tw-line);
+}
+.tw-day {
+  position: relative; min-width: 0;
+  display: grid; gap: 6px; align-content: start;
+  padding: 16px clamp(14px, 1.8vw, 22px) 18px;
+  background: var(--tw-card);
+}
+.tw-day-i { font-size: 0.6rem; font-weight: 800; letter-spacing: 0.14em; color: var(--accent); }
+.tw-day-n {
+  font-family: var(--fd); font-weight: 600; text-transform: uppercase;
+  font-size: 1rem; line-height: 1.1; letter-spacing: 0.02em; color: var(--tw-text);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.tw-day-s {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 0.56rem; font-weight: 800; letter-spacing: 0.2em; text-transform: uppercase;
+  color: var(--tw-mute);
+}
+.tw-day.is-done .tw-day-s { color: #4ade80; }
+.tw-day.is-done .tw-day-n { color: var(--tw-dim); }
+
+.tw-body { border-top: 1px solid var(--tw-line); background: var(--tw-deep); }
+.tw-body > .add-btn { margin: 14px clamp(18px, 2.6vw, 32px) 18px; width: auto; }
+
+/* ── Dan (redak numeriranog popisa) ──────────────────────────────── */
+.twk { position: relative; border-bottom: 1px solid var(--tw-line); }
+.tw-body > .twk:last-child { border-bottom: 0; }
+
+.twk-head {
+  display: grid; grid-template-columns: 40px minmax(0, 1fr) auto;
+  align-items: center; gap: 16px;
+  padding: 18px clamp(18px, 2.6vw, 32px);
+  cursor: pointer; transition: background 0.2s;
+}
+.twk-head:hover { background: var(--tw-hover); }
+.twk.is-open .twk-head { background: var(--tw-card); }
+
+.twk-idx { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.14em; color: var(--accent); }
+
+.twk-title { min-width: 0; }
+.twk-name {
+  font-family: var(--fd); font-weight: 600; text-transform: uppercase;
+  font-size: clamp(1.05rem, 1.5vw, 1.3rem); line-height: 1.15; letter-spacing: 0.02em;
+}
+/* EditableField nosi svoje inline stilove; naslov dana ide u Oswald */
+.twk-name span {
+  font-family: var(--fd) !important; font-size: inherit !important; color: var(--tw-text) !important;
+  border-bottom-color: transparent !important;
+}
+.twk-name span:hover { border-bottom-color: var(--tw-line-3) !important; }
+.twk-name input { font-family: var(--fd) !important; font-size: 1.05rem !important; text-transform: uppercase; }
+
+.twk-sub {
+  margin-top: 6px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px;
+  font-size: 0.56rem; font-weight: 800; letter-spacing: 0.2em; text-transform: uppercase;
+  color: var(--tw-mute);
+}
+.twk-sub > span + span { border-left: 1px solid var(--tw-line-2); padding-left: 12px; }
+.twk-date { display: inline-flex; align-items: center; gap: 6px; color: #4ade80; }
+
+.twk-ctrl { display: flex; align-items: center; gap: 8px; }
+.twk-done {
+  display: inline-flex; align-items: center; gap: 10px;
+  height: 36px; padding: 0 14px;
+  border: 1px solid var(--tw-line-2); border-radius: var(--t-r-sm);
+  color: var(--tw-dim); cursor: pointer; user-select: none;
+  font-size: 0.58rem; font-weight: 800; letter-spacing: 0.2em; text-transform: uppercase;
+  transition: color 0.2s, border-color 0.2s, background 0.2s;
+}
+.twk-done:hover { color: var(--tw-text); border-color: var(--tw-line-3); background: rgba(255, 255, 255, 0.04); }
+.twk-done-box {
+  width: 14px; height: 14px; display: grid; place-items: center;
+  border: 1.5px solid currentColor; border-radius: var(--t-r-sm);
+}
+.twk-done.on { color: #4ade80; border-color: rgba(74, 222, 128, 0.45); background: rgba(34, 197, 94, 0.08); }
+.twk-done.on .twk-done-box { background: #22c55e; border-color: #22c55e; color: #0a0a0a; }
+
+.twk-chev { color: var(--tw-mute); flex-shrink: 0; transition: transform 0.3s var(--tw-ease), color 0.2s; }
+.twk-head:hover .twk-chev { color: var(--tw-text); }
+.twk.is-open .twk-chev { transform: rotate(90deg); color: var(--tw-text); }
+
+/* napredak dana: linija na donjem rubu retka */
+.twk-bar { position: relative; height: 2px; margin-top: -2px; pointer-events: none; }
+.twk-bar i { display: block; height: 100%; background: #22c55e; transition: width 0.6s var(--tw-ease); }
+.twk.is-done .twk-bar { display: none; }
+
+.twk-list { border-top: 1px solid var(--tw-line); background: var(--tw-card); }
+
+.twk-foot {
+  display: flex; align-items: flex-end; flex-wrap: wrap; gap: 16px;
+  padding: 16px clamp(18px, 2.6vw, 32px) 20px;
+}
+.twk-foot > .add-btn { width: auto; padding: 10px 16px; }
+.twk-label {
+  margin-bottom: 8px;
+  font-size: 0.55rem; font-weight: 800; letter-spacing: 0.24em; text-transform: uppercase;
+  color: var(--tw-mute);
+}
+
+/* ── Vježba ─────────────────────────────────────────────────────── */
+.tex {
+  display: grid; grid-template-columns: 40px minmax(0, 1fr) auto;
+  align-items: center; gap: 16px;
+  padding: 15px clamp(18px, 2.6vw, 32px);
+  border-bottom: 1px solid var(--tw-line);
+  cursor: pointer; transition: background 0.2s;
+}
+.tex:hover { background: var(--tw-hover); }
+.tex.is-open { background: var(--tw-card-2); }
+
+.tex-idx { font-size: 0.66rem; font-weight: 800; letter-spacing: 0.14em; color: var(--tw-faint); }
+.tex.is-done .tex-idx { color: #4ade80; }
+
+.tex-body { min-width: 0; }
+.tex-name-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.tex-name {
+  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 0.95rem; font-weight: 700; color: var(--tw-text); letter-spacing: -0.005em;
+}
+.tex-mini {
+  width: 20px; height: 20px; flex-shrink: 0; display: grid; place-items: center;
+  background: transparent; border: 1px solid var(--tw-line-2); border-radius: var(--t-r-sm);
+  color: var(--tw-mute); cursor: pointer;
+  font-family: var(--fm); font-size: 0.6rem; font-weight: 800;
+  transition: color 0.2s, border-color 0.2s, background 0.2s;
+}
+.tex-mini:hover, .tex-mini.on { color: var(--tw-text); border-color: var(--tw-line-3); background: rgba(255, 255, 255, 0.06); }
+
+.tex-plan {
+  margin-top: 6px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px;
+  font-size: 0.8rem; color: var(--tw-dim);
+}
+.tex-scheme {
+  font-family: var(--fd); font-weight: 700; font-size: 1.15rem; line-height: 1;
+  letter-spacing: 0.02em; color: var(--cat, var(--tw-text));
+}
+.tex-rpe { color: #facc15; font-weight: 700; }
+.tex-ton { color: var(--tw-mute); font-size: 0.72rem; }
+.tex-note {
+  margin-top: 6px; font-size: 0.74rem; line-height: 1.45; color: #f59e0b;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+
+.tex-sets { display: flex; align-items: center; gap: 12px; }
+.tex-dots { display: flex; gap: 4px; }
+.tex-dots i { display: block; width: 8px; height: 8px; border: 1px solid var(--tw-line-2); }
+.tex-dots i.on { background: var(--cat, var(--tw-text)); border-color: var(--cat, var(--tw-text)); }
+.tex-count { min-width: 2.6em; text-align: right; font-size: 0.74rem; font-weight: 800; color: var(--tw-dim); }
+.tex.is-done .tex-count { color: #4ade80; }
+.tex-chev { color: var(--tw-mute); transition: transform 0.3s var(--tw-ease), color 0.2s; }
+.tex:hover .tex-chev { color: var(--tw-text); }
+.tex.is-open .tex-chev { transform: rotate(90deg); color: var(--tw-text); }
+
+/* ── Mobitel ────────────────────────────────────────────────────── */
+@media (max-width: 640px) {
+  .tw-head { grid-template-columns: auto minmax(0, 1fr); gap: 12px 16px; padding: 16px; }
+  .tw-idx { font-size: 2.5rem; }
+  .tw-h { font-size: 1.4rem; margin-top: 6px; }
+  .tw-meta { grid-column: 1 / -1; }
+  .tw-prog { flex: 1; width: auto; margin-right: 4px; }
+  .tw-btn { height: 34px; min-width: 34px; }
+  .tw-btn.has-note span { display: none; }
+  .tw-btn.has-note { padding: 0 10px; }
+
+  .tw-day { padding: 12px 10px 14px; gap: 5px; }
+  .tw-day-n { font-size: 0.84rem; }
+  .tw-day-s { font-size: 0.5rem; letter-spacing: 0.14em; }
+  .tw-body > .add-btn { margin: 12px 16px 16px; }
+
+  .twk-head { grid-template-columns: 24px minmax(0, 1fr) auto; gap: 12px; padding: 16px; }
+  .twk-done { height: 34px; padding: 0 11px; gap: 8px; }
+  .twk-foot { padding: 14px 16px 18px; align-items: stretch; }
+  .twk-foot > div { border-left: 0 !important; padding-left: 0 !important; }
+
+  .tex { grid-template-columns: 24px minmax(0, 1fr) auto; gap: 12px; padding: 14px 16px; }
+  .tex-name { font-size: 0.9rem; white-space: normal; line-height: 1.25;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .tex-sets { gap: 8px; }
+  .tex-dots { display: none; }
+}
+@media (max-width: 420px) {
+  /* 4+ dana u uskom redu: ime ostaje, a "Odrađeno" postaje samo kvačica */
+  .tw-days:not([style*="repeat(1,"]):not([style*="repeat(2,"]):not([style*="repeat(3,"]) .tw-day.is-done .tw-day-s { font-size: 0; }
+  .tw-day-s svg { width: 12px; height: 12px; }
+  .tw-day-n { font-size: 0.78rem; }
+  .twk-done > span:last-child { display: none; }
+  .twk-done { padding: 0 10px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tw-bar i, .twk-bar i, .tw-chev, .twk-chev, .tex-chev { transition: none; }
+}

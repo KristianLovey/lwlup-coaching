@@ -5,7 +5,7 @@ import { confirmDialog } from '@/components/ui/confirm'
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react'
 import dynamic from 'next/dynamic'
 import { createClient } from '@/lib/supabase/client'
-import { Loader2, Plus, Check, FolderOpen, ChevronDown, ChevronRight, X, Menu, History as HistoryIcon, TrendingUp } from 'lucide-react'
+import { Loader2, Plus, Check, FolderOpen, ChevronDown, ChevronRight, X, Menu, History as HistoryIcon, TrendingUp, ArrowUpRight } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import type { Block, BlockSummary, Week, Exercise, WorkoutExercise, Workout } from './types'
 import { AppNav, EditableField, CompetitionBanner, WeekPanel } from './training-components'
@@ -509,12 +509,12 @@ export default function TrainingPage() {
       <AppNav athleteName={athleteName} isAdmin={isAdmin} role={userRole} onLogout={handleLogout} avatarIcon={avatarIcon} userId={userId ?? undefined} />
 
       <div style={{ paddingTop: '56px', position: 'relative', zIndex: 1 }}>
-        {/* ── ZAGLAVLJE — jezik zaglavlja javnih podstranica (PageHero, site.css):
-             oznaka s rednim brojem, velik naslov s prigušenim prezimenom, tabovi kao chipovi,
-             brojke bloka desno u mreži s tankim linijama ── */}
+        {/* ── ZAGLAVLJE — kao hero naslovnice (site.css): oznaka s rednim brojem,
+             velik naslov s prigušenim prezimenom, tabovi kao chipovi,
+             ispod red brojki bloka odvojenih tankim okomitim linijama ── */}
         <div className="tr-ph">
           <div className="ph-bg" aria-hidden />
-          <div className={'tr-ph-in' + (activeTab === 'program' && block ? ' tr-ph-in--aside' : '')}>
+          <div className="tr-ph-in">
             <div className="tr-ph-copy">
               <div className="s-eyebrow tr-ph-eyebrow">
                 <span className="s-idx">{activeTab === 'program' ? '01' : activeTab === 'hub' ? '02' : '03'}</span>
@@ -548,16 +548,17 @@ export default function TrainingPage() {
               </div>
             </div>
             {activeTab === 'program' && block && (
-              <div className="s-kpis tr-kpis">
+              <div className="tr-stats">
                 {[
                   { num: block.weeks?.length ?? 0, sub: '', label: 'Tjedana' },
-                  { num: completedWorkouts, sub: `/${totalWorkouts}`, label: 'Treninga' },
-                  { num: doneSets, sub: `/${totalSets}`, label: 'Serija' },
-                  { num: pct, sub: '%', label: 'Napredak' },
+                  { num: completedWorkouts, sub: `/${totalWorkouts}`, label: 'Treninga odrađeno' },
+                  { num: doneSets, sub: `/${totalSets}`, label: 'Serija odrađeno' },
+                  { num: pct, sub: '%', label: 'Napredak bloka' },
                 ].map((k, i) => (
-                  <div key={k.label} className={'s-kpi' + (i === 3 ? ' s-kpi--accent' : '')}>
-                    <b>{k.num}{k.sub && <small>{k.sub}</small>}</b>
-                    <span>{k.label}</span>
+                  <div key={k.label} className={'tr-stat' + (i === 3 ? ' is-accent' : '')}>
+                    <div className="tr-stat-n s-num">{k.num}{k.sub && <small>{k.sub}</small>}</div>
+                    <div className="tr-stat-l">{k.label}</div>
+                    {i === 3 && <div className="tr-stat-bar" aria-hidden><i style={{ width: `${Math.min(100, Number(k.num) || 0)}%` }} /></div>}
                   </div>
                 ))}
               </div>
@@ -719,6 +720,7 @@ export default function TrainingPage() {
                         <span className="hero-action-title">PROŠLI BLOK</span>
                         <span className="hero-action-sub">kilaže iz prošlog bloka</span>
                       </span>
+                      <ArrowUpRight size={16} className="hero-action-go" aria-hidden />
                     </button>
                     <button onClick={() => setShowProjections(true)} className="hero-action hero-action-proj">
                       <span className="hero-action-ico"><TrendingUp size={15} /></span>
@@ -726,6 +728,7 @@ export default function TrainingPage() {
                         <span className="hero-action-title">PROJEKCIJE BLOKA</span>
                         <span className="hero-action-sub">cilj i skokovi po tjednima</span>
                       </span>
+                      <ArrowUpRight size={16} className="hero-action-go" aria-hidden />
                     </button>
                   </div>
                   {showPrevLifts && effectiveAthleteId && (
@@ -842,10 +845,6 @@ export default function TrainingPage() {
         .action-btn { display:flex; align-items:center; gap:7px; background: transparent; border: none; color:#555; cursor:pointer; font-size:0.58rem; letter-spacing:0.2em; font-family:var(--fm); font-weight:800; transition:all 0.15s; white-space:nowrap; padding:0 16px; }
         .action-btn:hover { color:#e0e0e0; }
 
-        .workout-card:hover { border-color: var(--t-border-hi) !important; }
-        .ex-row-wrap { border-left: 2px solid var(--t-border); }
-        .ex-row-main:hover { background: #0e0e0e; }
-
         .tab-switcher { scrollbar-width:none; }
         .tab-switcher::-webkit-scrollbar { display:none; }
 
@@ -865,20 +864,19 @@ export default function TrainingPage() {
         }
         /* Detalji bloka: blok + natjecanje → tipke → prioriteti */
         .hero-comp:empty { display: none; }
-        .hero-action { display:flex; align-items:center; gap:12px; width:100%; padding:14px 16px; border-radius:var(--t-r); background:var(--t-s1); border:1px solid var(--t-border); cursor:pointer; color:#e8e8e8; font-family:var(--fm); transition:border-color 0.2s, background 0.2s, transform 0.15s; box-sizing:border-box; }
-        .hero-action:hover { background:var(--t-s2); transform:translateY(-1px); }
-        .hero-action:active { transform:scale(0.98); }
-        .hero-action-ico { width:34px; height:34px; border-radius:var(--t-r); display:grid; place-items:center; flex-shrink:0; background:var(--t-s3); border:1px solid var(--t-border); }
-        .hero-action-title { display:block; font-size:0.66rem; letter-spacing:0.18em; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-        .hero-action-sub { display:block; font-size:0.58rem; color:rgba(255,255,255,0.55); margin-top:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+        .hero-action { position:relative; display:flex; align-items:center; gap:14px; width:100%; padding:16px 18px; border-radius:var(--t-r); background:transparent; border:1px solid var(--s-line-2); cursor:pointer; color:#fff; font-family:var(--fm); transition:border-color 0.25s, background 0.25s; }
+        .hero-action:hover { background:var(--s-card); border-color:var(--s-line-3); }
+        .hero-action:active { transform:translateY(1px); }
+        .hero-action-ico { display:grid; place-items:center; flex-shrink:0; color:var(--s-mute); }
+        .hero-action-title { display:block; font-family:var(--fd); font-weight:600; font-size:1.05rem; line-height:1.1; letter-spacing:0.03em; text-transform:uppercase; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+        .hero-action-sub { display:block; font-size:0.72rem; color:var(--s-mute); margin-top:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+        .hero-action-go { margin-left:auto; flex-shrink:0; color:var(--s-faint); transition:transform 0.35s var(--s-ease), color 0.2s; }
+        .hero-action:hover .hero-action-go { color:#fff; transform:translate(3px,-3px); }
         .hero-action-prev .hero-action-ico { color:#facc15; }
-        .hero-action-prev:hover { border-color:rgba(250,204,21,0.45); }
         .hero-action-proj .hero-action-ico { color:#4ade80; }
-        .hero-action-proj:hover { border-color:rgba(74,222,128,0.45); }
         @media (max-width:540px) {
-          .hero-action { padding: 12px; gap: 10px; }
-          .hero-action-ico { width: 30px; height: 30px; }
-          .hero-action-title { font-size: 0.56rem; letter-spacing: 0.12em; }
+          .hero-action { padding: 14px; gap: 10px; }
+          .hero-action-title { font-size: 0.9rem; }
           .hero-action-sub { display: none; }
         }
 
@@ -895,7 +893,6 @@ export default function TrainingPage() {
         @media (max-width:480px) { .nav-home-text { display:none !important; } }
         @media (max-width:480px) { .profile-dropdown { width:min(220px,calc(100vw - 32px)) !important; right:0 !important; } }
         @media (max-width:480px) { .gl-lifts-grid { grid-template-columns:1fr !important; } }
-        @media (max-width:400px) { .hub-tools-grid { grid-template-columns:1fr !important; } }
 
         .fab-nav { display:none; }
         @media (max-width:768px) { .fab-nav { display:block; } }
