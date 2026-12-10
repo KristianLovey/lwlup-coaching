@@ -87,7 +87,7 @@ function LiftDetail({ lift, onClose, TitleEl }: { lift: Lift; onClose: () => voi
       </div>
 
       <div className="btm-media">
-        <div className="btm-img" style={{ aspectRatio: `${lift.w} / ${lift.h}` }}>
+        <div className="btm-img" style={{ aspectRatio: `${lift.w} / ${lift.h}`, '--ar': lift.w / lift.h } as CSSProperties}>
           {/* Isti quality i sizes kao slika na kartici: preglednik odabere istu datoteku
               iz srcseta koja je već učitana, pa se modal otvara bez čekanja. */}
           <Image src={lift.img} alt={lift.alt} fill quality={CARD_Q} sizes={CARD_SIZES} style={{ objectFit: 'cover' }} />
@@ -309,7 +309,10 @@ export default function BigThree({ index = '04' }: { index?: string }) {
         .btm--land { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto; grid-template-areas: "media" "head" "points"; overflow-y: auto; }
         .btm--land .btm-head, .btm--land .btm-points { border-left: none; }
         .btm--land .btm-points { overflow: visible; }
-        .btm--land .btm-img { height: auto; width: 100%; max-width: none; max-height: 60vh; }
+        /* Ležeća slika (bench): red se ne smije stisnuti ispod slike (inače slika prelazi
+           preko naslova), a širina prati omjer pa se slika ne reže i točke ostaju na mjestu. */
+        .btm--land .btm-media { min-height: auto; }
+        .btm--land .btm-img { height: auto; width: min(100%, calc(60vh * var(--ar))); max-width: none; }
         .btm-shade { position: absolute; inset: 0; background: linear-gradient(180deg, transparent 55%, rgba(0,0,0,0.7)); pointer-events: none; }
         .btm-dot {
           position: absolute; transform: translate(-50%, -50%); z-index: 2;
