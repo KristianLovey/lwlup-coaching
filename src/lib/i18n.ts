@@ -162,6 +162,11 @@ const translations = {
     'home.cat.m3plus':   'MASTERS 3+',
 
     // ── Team ────────────────────────────────────────────────────────
+    // ── 404 ─────────────────────────────────────────────────────────
+    'nf.eyebrow':  'GREŠKA 404',
+    'nf.desc':     'Ova stranica ne postoji. Link je možda kriv ili je stranica premještena. Kreni s početne ili otvori jednu od stranica ispod.',
+    'nf.judges':   'SUCI',
+    'nf.links':    'MOŽDA TRAŽIŠ',
     'team.eyebrow':               'UPOZNAJ',
     'team.desc':                  'Naši natjecatelji su srce i duša LWL UP-a. Svaki od njih nosi priču o predanosti, žrtvovanju i neprekidnoj potrazi za osobnim rekordom.',
     'team.filter.all':            'SVI',
@@ -479,6 +484,11 @@ const translations = {
     'home.cat.m3plus':   'MASTERS 3+',
 
     // ── Team ────────────────────────────────────────────────────────
+    // ── 404 ─────────────────────────────────────────────────────────
+    'nf.eyebrow':  'ERROR 404',
+    'nf.desc':     "This page doesn't exist. The link may be wrong or the page has moved. Start from home or open one of the pages below.",
+    'nf.judges':   'JUDGES',
+    'nf.links':    'MAYBE YOU WANT',
     'team.eyebrow':               'MEET',
     'team.desc':                  'Our competitors are the heart and soul of LWL UP. Each of them carries a story of dedication, sacrifice and a relentless pursuit of a personal record.',
     'team.filter.all':            'ALL',
