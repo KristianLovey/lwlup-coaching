@@ -1,20 +1,19 @@
 'use client'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
+import ErrorScreen from '@/app/components/site/ErrorScreen'
+import './globals.css'
 
-export default function GlobalError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+// Zamjenjuje root layout, zato sam postavlja <html> i globalne stilove.
+export default function GlobalError({ error }: { error: Error & { digest?: string } }) {
+  // Fontove ne može učitati sam (next/font ovdje ruši build), pa zadrži klase koje je
+  // postavio layout. Ako ih nema, --fd i --fm padaju na sistemski font.
+  const [fonts] = useState(() => (typeof document === 'undefined' ? '' : document.documentElement.className))
   useEffect(() => { console.error('[Global Error]', error) }, [error])
-
   return (
-    <html lang="hr">
-      <body style={{ background: '#08080a', margin: 0, padding: 0 }}>
-        <div style={{ color: '#fff', minHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', fontFamily: 'system-ui, sans-serif', padding: '40px 24px', textAlign: 'center' }}>
-          <div style={{ fontSize: '2.5rem', marginBottom: '12px' }}>⚠️</div>
-          <div style={{ fontSize: '1rem', fontWeight: 700, color: 'rgba(255,255,255,0.75)', marginBottom: '8px' }}>Kritična greška aplikacije</div>
-          <div style={{ fontSize: '0.8rem', color: 'rgba(255,255,255,0.55)', marginBottom: '28px' }}>Nešto je ozbiljno pošlo po zlu. Osvježi stranicu.</div>
-          <button onClick={reset} style={{ padding: '12px 28px', background: '#fff', color: '#000', border: 'none', cursor: 'pointer', fontSize: '0.75rem', fontWeight: 700, letterSpacing: '0.15em' }}>
-            OSVJEŽI
-          </button>
-        </div>
+    <html lang="hr" className={fonts} suppressHydrationWarning>
+      <body>
+        <title>Greška | LWL UP</title>
+        <ErrorScreen digest={error.digest} />
       </body>
     </html>
   )

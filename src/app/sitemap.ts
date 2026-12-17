@@ -1,12 +1,16 @@
 import type { MetadataRoute } from 'next'
 import { SITE_URL } from '@/lib/page-metadata'
+import { loadTeam } from '@/lib/public-data'
+import { lifterSlug } from '@/lib/team-member'
 
-// Samo javne rute. Dinamičkih ruta (npr. [slug]) trenutno nema; kad se dodaju,
-// njihove URL-ove treba ovdje generirati iz baze.
+// Samo javne rute, plus profil svakog aktivnog liftera iz baze.
 const PUBLIC_ROUTES = ['', '/team', '/competitions', '/records', '/treneri', '/survey', '/pravila']
 
-export default function sitemap(): MetadataRoute.Sitemap {
-  return PUBLIC_ROUTES.map(path => ({
+export const revalidate = 86400
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const lifters = (await loadTeam()).map(m => `/team/${lifterSlug(m.name)}`)
+  return [...PUBLIC_ROUTES, ...lifters].map(path => ({
     url: `${SITE_URL}${path}`,
   }))
 }

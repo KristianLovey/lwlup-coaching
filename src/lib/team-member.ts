@@ -38,3 +38,16 @@ export function toAthleteStat(s: any): AthleteStat {
 export const sortAthletes = (list: AthleteStat[]) =>
   list.sort((a, b) => a.display_order - b.display_order || a.name.localeCompare(b.name))
 
+/** Adresa profila: "Tara Petrović" → /team/tara-petrovic. */
+export const lifterSlug = (name: string) =>
+  name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D')
+    .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+
+export function glpTier(glp: number): { label: string; color: string } {
+  if (glp >= 115) return { label: 'MONSTER',      color: '#ff4444' }
+  if (glp >= 100) return { label: 'ELITE',         color: '#c0a060' }
+  if (glp >= 90)  return { label: 'PROFESSIONAL',  color: '#8888ff' }
+  if (glp >= 80)  return { label: 'ADVANCED',      color: '#44cc88' }
+  if (glp >= 70)  return { label: 'INTERMEDIATE',  color: '#aaaaaa' }
+  return                  { label: 'BEGINNER',      color: 'rgba(255,255,255,0.55)' }
+}

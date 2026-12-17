@@ -1,8 +1,9 @@
 'use client'
 import { useState, useEffect, useRef, type CSSProperties } from 'react'
 import Image from 'next/image'
+import Link from 'next/link'
 import * as Dialog from '@radix-ui/react-dialog'
-import { Instagram, Loader2, Pencil, Plus, X } from 'lucide-react'
+import { ArrowRight, Instagram, Loader2, Pencil, Plus, X } from 'lucide-react'
 import Footer from '@/app/components/Footer'
 import Navbar from '@/app/components/Navbar'
 import PageHero from '@/app/components/site/PageHero'
@@ -10,7 +11,7 @@ import PageCta from '@/app/components/site/PageCta'
 import { Num } from '@/components/ui/num'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { hasAuthCookie } from '@/lib/auth-cookie'
-import { toAthleteStat, sortAthletes, type AthleteStat } from '@/lib/team-member'
+import { toAthleteStat, sortAthletes, lifterSlug, glpTier, type AthleteStat } from '@/lib/team-member'
 import { refreshPublicPages } from './actions'
 import { useLanguage } from '@/context/LanguageContext'
 import '@/app/site.css'
@@ -38,15 +39,6 @@ const emptyForm: AthleteForm = {
 function normName(s: string | null | undefined) {
   if (!s) return ''
   return s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim()
-}
-
-function glpTier(glp: number): { label: string; color: string } {
-  if (glp >= 115) return { label: 'MONSTER',      color: '#ff4444' }
-  if (glp >= 100) return { label: 'ELITE',         color: '#c0a060' }
-  if (glp >= 90)  return { label: 'PROFESSIONAL',  color: '#8888ff' }
-  if (glp >= 80)  return { label: 'ADVANCED',      color: '#44cc88' }
-  if (glp >= 70)  return { label: 'INTERMEDIATE',  color: '#aaaaaa' }
-  return                  { label: 'BEGINNER',      color: 'rgba(255,255,255,0.55)' }
 }
 
 export default function TeamClient({ initial }: { initial: AthleteStat[] }) {
@@ -259,7 +251,8 @@ export default function TeamClient({ initial }: { initial: AthleteStat[] }) {
 
                     <div className="tm-body">
                       <div className="tm-head">
-                        <h2 className="tm-name">{member.name}</h2>
+                        {/* poveznica je rastegnuta preko cijele kartice (.tm-link::after) */}
+                        <h2 className="tm-name"><Link href={`/team/${lifterSlug(member.name)}`} className="tm-link">{member.name}</Link></h2>
                         {member.instagram && (
                           <a href={member.instagram} target="_blank" rel="noopener noreferrer" className="tm-ig" aria-label={`${member.name} na Instagramu`}>
                             <Instagram size={17} />
@@ -298,6 +291,8 @@ export default function TeamClient({ initial }: { initial: AthleteStat[] }) {
                           {hl.map((h, idx) => <li key={idx}>{h}</li>)}
                         </ul>
                       )}
+
+                      <span className="tm-more" aria-hidden>{t('lf.open')} <ArrowRight size={13} strokeWidth={2.4} /></span>
                     </div>
                   </article>
                 )
@@ -384,7 +379,15 @@ export default function TeamClient({ initial }: { initial: AthleteStat[] }) {
         .tm-body { padding: clamp(18px, 2vw, 24px); display: flex; flex-direction: column; flex: 1; }
         .tm-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 16px; }
         .tm-name { font-family: var(--fd); font-weight: 700; text-transform: uppercase; font-size: clamp(1.45rem, 1.9vw, 1.75rem); line-height: 1.02; margin: 0; }
-        .tm-ig { color: var(--s-mute); flex-shrink: 0; margin-top: 2px; transition: color 0.2s; }
+        .tm-link { color: inherit; text-decoration: none; }
+        .tm-link::after { content: ''; position: absolute; inset: 0; z-index: 1; }
+        .tm-link:focus-visible::after { outline: 2px solid #fff; outline-offset: -3px; }
+        .tm-more { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; padding-top: 14px; border-top: 1px solid var(--s-line); font-size: 0.6rem; font-weight: 800; letter-spacing: 0.22em; color: var(--s-mute); transition: color 0.25s; }
+        .tm-hl + .tm-more { border-top: none; }
+        .tm-more svg { transition: transform 0.35s var(--s-ease); }
+        .tm-card:hover .tm-more { color: #fff; }
+        .tm-card:hover .tm-more svg { color: var(--s-accent); transform: translateX(4px); }
+        .tm-ig { position: relative; z-index: 2; color: var(--s-mute); flex-shrink: 0; margin-top: 2px; transition: color 0.2s; }
         .tm-ig:hover { color: var(--s-accent); }
         .tm-lifts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--s-line); }
         .tm-lift { padding: 13px 0 13px 12px; border-left: 1px solid var(--s-line); display: flex; flex-direction: column; gap: 6px; }
@@ -461,6 +464,7 @@ export default function TeamClient({ initial }: { initial: AthleteStat[] }) {
           .tm-hl { padding-top: 8px; gap: 5px; }
           .tm-hl li { padding-left: 11px; font-size: 0.66rem; line-height: 1.4; }
           .tm-hl li::before { width: 6px; top: 0.65em; }
+          .tm-more { padding-top: 9px; font-size: 0.5rem; letter-spacing: 0.16em; }
           .tm-add { min-height: 220px; }
         }
         @media (prefers-reduced-motion: reduce) { .tm-card, .tm-overlay, .tm-modal { animation: none; } }

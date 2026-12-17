@@ -107,7 +107,10 @@ export async function GET(req: NextRequest) {
   }
 
   // Javne stranice su keširane (ISR): novi rezultati vidljivi odmah, ne tek za sat
-  if (!dry) for (const path of PUBLIC_PATHS) revalidatePath(path)
+  if (!dry) {
+    for (const path of PUBLIC_PATHS) revalidatePath(path)
+    revalidatePath('/team/[slug]', 'page')
+  }
 
   return NextResponse.json({
     dry, updated: changes.length, changes, missing, failed,

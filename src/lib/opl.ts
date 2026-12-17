@@ -67,11 +67,15 @@ const categoryOf = (sex: string, wc: string) => (wc ? `${sex === 'F' ? 'F' : 'M'
 
 export type OplRow = Record<string, string>
 
-/** Svi nastupi člana na OPL-u (samo njegovi retci, samo hrvatski lifter). null = nema ga na OPL-u. */
-export async function fetchOplLifter(name: string, signal?: AbortSignal): Promise<{ username: string; rows: OplRow[] } | null> {
+/**
+ * Svi nastupi člana na OPL-u (samo njegovi retci, samo hrvatski lifter). null = nema ga na OPL-u.
+ * Sync uvijek traži svježe podatke; keširane stranice (profil liftera) šalju `{ next: { revalidate } }`,
+ * jer `no-store` stranicu čini dinamičnom.
+ */
+export async function fetchOplLifter(name: string, signal?: AbortSignal, init: RequestInit = { cache: 'no-store' }): Promise<{ username: string; rows: OplRow[] } | null> {
   const username = oplUsername(name)
   if (!username) return null
-  const res = await fetch(`https://www.openpowerlifting.org/api/liftercsv/${username}`, { signal, cache: 'no-store' })
+  const res = await fetch(`https://www.openpowerlifting.org/api/liftercsv/${username}`, { ...init, signal })
   if (res.status === 404) return null
   if (!res.ok) throw new Error(`OPL ${username}: HTTP ${res.status}`)
   const text = await res.text()

@@ -15,5 +15,6 @@ export async function refreshPublicPages(): Promise<{ ok: boolean }> {
   const { data: prof } = await supabase.from('lifters').select('role').eq('id', user.id).single()
   if (prof?.role !== 'admin') return { ok: false }
   for (const p of PUBLIC_PATHS) revalidatePath(p)
+  revalidatePath('/team/[slug]', 'page')
   return { ok: true }
 }
