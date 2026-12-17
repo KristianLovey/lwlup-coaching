@@ -1,4 +1,5 @@
 'use client'
+import { ProgramIcon, HubIcon, MeetIcon } from './training-icons'
 import * as Popover from '@radix-ui/react-popover'
 import { toast } from '@/components/ui/toast'
 import { confirmDialog } from '@/components/ui/confirm'
@@ -73,6 +74,13 @@ export default function TrainingPage() {
     if (saved && ['program', 'hub', 'meet'].includes(saved)) setActiveTab(saved)
   }, [])
   useEffect(() => { localStorage.setItem('training:activeTab', activeTab) }, [activeTab])
+  // Traka je uvijek pri ruci, pa se dio mijenja i usred duge stranice: novi počinje od vrha.
+  // Dodir na već otvoreni dio vraća na vrh.
+  const openTab = (tab: 'program' | 'hub' | 'meet') => {
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    window.scrollTo({ top: 0, behavior: tab === activeTab && !calm ? 'smooth' : 'instant' })
+    setActiveTab(tab)
+  }
   const router = useRouter()
 
   const handleLogout = async () => { await supabase.auth.signOut(); router.push('/') }
@@ -507,11 +515,11 @@ export default function TrainingPage() {
       <AppNav athleteName={athleteName} isAdmin={isAdmin} role={userRole} onLogout={handleLogout} avatarIcon={avatarIcon} userId={userId ?? undefined} />
 
       <main className="tp-wrap" style={{ paddingTop: '56px', paddingBottom: '80px' }}>
-        {/* ── TABOVI (+ indikator osvježavanja sa strane); na mobitelu ostaju zalijepljeni ispod navigacije ── */}
+        {/* ── TABOVI (+ indikator osvježavanja sa strane); na mobitelu su ikone u plutajućoj traci pri dnu ── */}
         <div className="tp-tabbar">
           <div className="tp-tabs" role="tablist" aria-label="Dijelovi treninga">
-            {([['program', 'Program'], ['hub', 'Hub i alati'], ['meet', 'Meet Day']] as const).map(([tab, label]) => (
-              <button key={tab} role="tab" aria-selected={activeTab === tab} className="tp-tab" onClick={() => setActiveTab(tab)}>{label}</button>
+            {([['program', 'Program', ProgramIcon], ['hub', 'Hub i alati', HubIcon], ['meet', 'Meet Day', MeetIcon]] as const).map(([tab, label, Icon]) => (
+              <button key={tab} role="tab" aria-selected={activeTab === tab} className="tp-tab" onClick={() => openTab(tab)}><Icon /><span>{label}</span></button>
             ))}
           </div>
           {refreshing && activeTab === 'program' && block && (

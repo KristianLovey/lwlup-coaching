@@ -64,8 +64,9 @@
 .tp-tabs { display: flex; border: 1px solid var(--tp-edge-hi); border-radius: var(--t-r-sm); overflow: hidden; background: var(--tp-well); box-shadow: var(--tp-well-shadow); }
 .tp-tab { height: 40px; padding: 0 22px; border: 0; border-left: 1px solid var(--t-border-hi); background: transparent; color: var(--tp-dim); font-size: 0.66rem; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; white-space: nowrap; cursor: pointer; transition: background 0.2s, color 0.2s; }
 .tp-tab:first-child { border-left: 0; }
-.tp-tab:hover { background: var(--t-s3); color: #fff; }
+@media (hover: hover) { .tp-tab:hover { background: var(--t-s3); color: #fff; } }
 .tp-tab[aria-selected="true"] { background: #fff; color: #000; }
+.tp-tab .tp-ic { display: none; }
 .tp-tab:focus-visible { outline-offset: -3px !important; }
 .tp-sync { display: inline-flex; align-items: center; gap: 8px; font-size: 0.6rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--tp-mute); white-space: nowrap; }
 
@@ -78,7 +79,7 @@
 .tp-hero-l { min-width: 0; }
 .tp-name { margin: 14px 0 0; font-family: var(--fd); font-weight: 700; font-size: clamp(2.6rem, 6.4vw, 5.2rem); line-height: 1.04; letter-spacing: -0.015em; text-transform: uppercase; color: #fff; overflow-wrap: anywhere; }
 .tp-btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; flex-shrink: 0; height: 42px; padding: 0 18px; border: 1px solid var(--t-border-hi); border-radius: var(--t-r-sm); background: transparent; color: #fff; font-size: 0.64rem; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; text-decoration: none; white-space: nowrap; cursor: pointer; transition: background 0.25s, color 0.25s, border-color 0.25s; }
-.tp-btn:hover { background: #fff; color: #000; border-color: #fff; }
+@media (hover: hover) { .tp-btn:hover { background: #fff; color: #000; border-color: #fff; } }
 .tp-btn svg { transition: transform 0.25s var(--tp-ease); }
 .tp-btn[aria-expanded="true"] svg { transform: rotate(180deg); }
 
@@ -100,7 +101,7 @@
 .hero-comp:empty { display: none; }
 .tp-card { width: 100%; height: 100%; box-sizing: border-box; border: 1px solid var(--tp-edge); border-radius: var(--t-r); background: var(--tp-raise); box-shadow: var(--tp-shadow); }
 button.tp-card { cursor: pointer; text-align: left; transition: border-color 0.2s, background 0.2s; }
-button.tp-card:hover { border-color: var(--tp-edge-hi); background: var(--tp-raise-hi); }
+@media (hover: hover) { button.tp-card:hover { border-color: var(--tp-edge-hi); background: var(--tp-raise-hi); } }
 .tp-pick { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 16px 18px; color: #fff; }
 .tp-pick-t { display: block; margin-top: 6px; font-family: var(--fd); font-weight: 600; font-size: 1.15rem; line-height: 1.2; text-transform: uppercase; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tp-chev { flex-shrink: 0; color: var(--tp-mute); transition: transform 0.22s; }
@@ -126,15 +127,16 @@ button.tp-card:hover { border-color: var(--tp-edge-hi); background: var(--tp-rai
 .tp-act b { display: block; font-family: var(--fd); font-weight: 600; font-size: 1.05rem; line-height: 1.2; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tp-act small { display: block; margin-top: 3px; font-size: 0.7rem; color: var(--tp-mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: color 0.2s; }
 .tp-act svg { flex-shrink: 0; color: var(--tp-mute); transition: color 0.2s, transform 0.3s var(--tp-ease); }
-.tp-act:hover { background: #fff; color: #000; }
-.tp-act:hover small, .tp-act:hover svg { color: rgba(0,0,0,0.65); }
-.tp-act:hover svg:last-child { transform: translateX(4px); }
+@media (hover: hover) { .tp-act:hover { background: #fff; color: #000; } }
+@media (hover: hover) { .tp-act:hover small, .tp-act:hover svg { color: rgba(0,0,0,0.65); } }
+@media (hover: hover) { .tp-act:hover svg:last-child { transform: translateX(4px); } }
 .tp-act:focus-visible { outline-offset: -3px !important; }
 
 /* popover lista (blokovi, natjecanja) */
 .tp-pop { background: var(--t-s1); border: 1px solid var(--t-border-hi); border-radius: var(--t-r); box-shadow: 0 24px 64px rgba(0,0,0,0.8); overflow: hidden; }
 .tp-opt { display: flex; align-items: center; gap: 12px; width: 100%; min-width: 0; box-sizing: border-box; padding: 13px 16px; background: transparent; border: 0; color: #fff; text-align: left; cursor: pointer; transition: background 0.12s; }
-.tp-opt:hover, .tp-opt.on { background: var(--t-s3); }
+.tp-opt.on { background: var(--t-s3); }
+@media (hover: hover) { .tp-opt:hover { background: var(--t-s3); } }
 .tp-opt > span { flex: 1; min-width: 0; }
 .tp-opt b { display: block; font-size: 0.86rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tp-opt small { display: block; margin-top: 2px; font-size: 0.66rem; color: var(--tp-mute); }
@@ -157,10 +159,12 @@ button.tp-card:hover { border-color: var(--tp-edge-hi); background: var(--tp-rai
 
 /* ── Tjedan ──────────────────────────────────────────────────────── */
 .tp-week { margin-bottom: 12px; border: 1px solid var(--tp-edge); border-radius: var(--t-r); background: var(--tp-raise); box-shadow: var(--tp-shadow); overflow: hidden; transition: border-color 0.2s; }
-.tp-week:hover, .tp-week.open { border-color: var(--tp-edge-hi); }
+.tp-week.open { border-color: var(--tp-edge-hi); }
+@media (hover: hover) { .tp-week:hover { border-color: var(--tp-edge-hi); } }
 /* tekući tjedan je najbliže, odrađeni tonu u pozadinu */
 .tp-week.now { background: var(--tp-raise-hi); border-color: var(--tp-edge-now); box-shadow: var(--tp-shadow-hi); }
-.tp-week.done:not(.open):not(:hover) { background: rgba(255,255,255,0.022); box-shadow: none; }
+.tp-week.done:not(.open) { background: rgba(255,255,255,0.022); box-shadow: none; }
+@media (hover: hover) { .tp-week.done:not(.open):hover { background: var(--tp-raise); } }
 .tp-wh { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: clamp(14px, 2.4vw, 28px); padding: 16px clamp(14px, 2vw, 22px); cursor: pointer; }
 /* tjedan u kojem si sada: crvena crta, jedina na popisu */
 .tp-week.now > .tp-wh::before { content: ''; position: absolute; left: 0; top: 18px; bottom: 18px; width: 3px; background: var(--tp-vio); }
@@ -177,10 +181,10 @@ button.tp-card:hover { border-color: var(--tp-edge-hi); background: var(--tp-rai
 .tp-prog b small { font-size: 0.64em; font-weight: 500; color: var(--tp-mute); }
 .tp-prog span { display: block; margin-top: 5px; }
 .tp-icon { position: relative; display: grid; place-items: center; width: 36px; height: 36px; flex-shrink: 0; padding: 0; border: 1px solid var(--t-border); border-radius: var(--t-r-sm); background: transparent; color: var(--tp-mute); cursor: pointer; transition: background 0.2s, color 0.2s, border-color 0.2s; }
-.tp-icon:hover { background: #fff; border-color: #fff; color: #000; }
+@media (hover: hover) { .tp-icon:hover { background: #fff; border-color: #fff; color: #000; } }
 .tp-icon.has { border-color: var(--t-border-hi); color: #fff; }
 .tp-icon.has::after { content: ''; position: absolute; top: -3px; right: -3px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--t-s1); }
-.tp-icon.has:hover { color: #000; }
+@media (hover: hover) { .tp-icon.has:hover { color: #000; } }
 
 .tp-days { display: grid; border-top: 1px solid var(--tp-edge); background: var(--tp-well); box-shadow: var(--tp-well-shadow); cursor: pointer; }
 .tp-day { position: relative; display: flex; align-items: center; gap: 9px; min-width: 0; padding: 11px 14px 12px; border-left: 1px solid var(--t-border); font-size: 0.74rem; color: var(--tp-mute); }
@@ -195,7 +199,8 @@ button.tp-card:hover { border-color: var(--tp-edge-hi); background: var(--tp-rai
 
 /* ── Trening (dan) ───────────────────────────────────────────────── */
 .tp-wo { border: 1px solid var(--tp-edge); border-radius: var(--t-r-sm); background: var(--tp-raise); box-shadow: var(--tp-shadow); transition: border-color 0.2s; }
-.tp-wo:hover, .tp-wo.open { border-color: var(--tp-edge-hi); }
+.tp-wo.open { border-color: var(--tp-edge-hi); }
+@media (hover: hover) { .tp-wo:hover { border-color: var(--tp-edge-hi); } }
 .tp-wo-h { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-areas: "n t d c"; align-items: center; gap: 18px; padding: 14px 18px; cursor: pointer; }
 .tp-wo-n { grid-area: n; font-family: var(--fd); font-weight: 700; font-size: 1.9rem; line-height: 1; color: transparent; -webkit-text-stroke: 1px rgba(255,255,255,0.5); min-width: 1.2em; }
 .tp-wo.open .tp-wo-n { color: #fff; -webkit-text-stroke: 0; }
@@ -206,15 +211,15 @@ button.tp-card:hover { border-color: var(--tp-edge-hi); background: var(--tp-rai
 .tp-wo-name { font-family: var(--fd); font-weight: 600; font-size: 1.2rem; line-height: 1.3; letter-spacing: 0.005em; text-transform: uppercase; color: #fff; }
 .tp-wo-name > span, .tp-wo-name > span > span { font: inherit !important; border-bottom-color: transparent !important; }
 .tp-wo-name > span > span { color: #fff !important; }
-.tp-wo-name:hover > span > span { border-bottom-color: var(--t-border-hi) !important; }
+@media (hover: hover) { .tp-wo-name:hover > span > span { border-bottom-color: var(--t-border-hi) !important; } }
 .tp-wo-m { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 3px; font-size: 0.7rem; color: var(--tp-mute); }
 .tp-wo-m span + span::before { content: '·'; margin-right: 10px; }
 .tp-done { background: rgba(255,255,255,0.04); display: inline-flex; align-items: center; gap: 9px; height: 38px; padding: 0 14px; box-sizing: border-box; border: 1px solid var(--t-border-hi); border-radius: var(--t-r-sm); font-size: 0.62rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--tp-dim); cursor: pointer; user-select: none; transition: background 0.2s, color 0.2s, border-color 0.2s; -webkit-tap-highlight-color: transparent; }
-.tp-done:hover { background: #fff; border-color: #fff; color: #000; }
+@media (hover: hover) { .tp-done:hover { background: #fff; border-color: #fff; color: #000; } }
 .tp-done i { display: grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; box-sizing: border-box; border: 1.5px solid currentColor; }
 .tp-done.on { border-color: var(--t-border); color: #fff; }
 .tp-done.on i { border: 0; background: var(--t-ok); color: #04120a; }
-.tp-done.on:hover { background: var(--t-s3); border-color: var(--t-border-hi); color: #fff; }
+@media (hover: hover) { .tp-done.on:hover { background: var(--t-s3); border-color: var(--t-border-hi); color: #fff; } }
 .tp-wo .tp-bar { height: 2px; background: var(--t-border); }
 .tp-wo .tp-bar > span { background: #fff; }
 .tp-wo .tp-bar > span.full { background: var(--t-ok); }
@@ -222,7 +227,8 @@ button.tp-card:hover { border-color: var(--tp-edge-hi); background: var(--tp-rai
 /* ── Vježba ──────────────────────────────────────────────────────── */
 .tp-ex { border-top: 1px solid var(--tp-line); }
 .tp-ex-h { display: flex; align-items: center; gap: 16px; padding: 14px 18px; cursor: pointer; transition: background 0.2s; }
-.tp-ex-h:hover, .tp-ex.open > .tp-ex-h { background: rgba(255,255,255,0.045); }
+.tp-ex.open > .tp-ex-h { background: rgba(255,255,255,0.045); }
+@media (hover: hover) { .tp-ex-h:hover { background: rgba(255,255,255,0.045); } }
 .tp-ex-l { flex: 1; min-width: 0; }
 .tp-ex-n { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .tp-ex-n > b { font-size: 0.95rem; font-weight: 700; line-height: 1.3; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -236,8 +242,20 @@ button.tp-card:hover { border-color: var(--tp-edge-hi); background: var(--tp-rai
 .tp-ticks i { width: 10px; height: 3px; background: var(--t-border-hi); transition: background 0.2s; }
 .tp-ticks i.on { background: var(--t-ok); }
 .tp-ex-r > b { font-family: var(--fd); font-weight: 600; font-size: 0.88rem; color: var(--tp-dim); min-width: 2em; text-align: right; }
-.tp-mini { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-width: 24px; height: 24px; padding: 0 7px; box-sizing: border-box; flex-shrink: 0; border: 1px solid var(--t-border-hi); border-radius: var(--t-r-sm); background: transparent; color: var(--tp-mute); font-size: 0.6rem; font-weight: 800; letter-spacing: 0.04em; cursor: pointer; transition: background 0.15s, color 0.15s, border-color 0.15s; }
-.tp-mini:hover, .tp-mini.on { background: #fff; border-color: #fff; color: #000; }
+/* povijest i 1RM: jedan spojeni par gumba */
+.tp-pair { display: inline-flex; flex-shrink: 0; border: 1px solid var(--tp-edge-hi); border-radius: var(--t-r-sm); background: var(--tp-well); overflow: hidden; }
+.tp-mini { display: inline-flex; align-items: center; justify-content: center; min-width: 30px; height: 26px; padding: 0 9px; box-sizing: border-box; border: 0; background: transparent; color: var(--tp-dim); font-size: 0.66rem; font-weight: 800; line-height: 1; letter-spacing: 0.04em; cursor: pointer; transition: background 0.15s, color 0.15s; -webkit-tap-highlight-color: transparent; }
+.tp-mini + .tp-mini { border-left: 1px solid var(--tp-edge-hi); }
+@media (hover: hover) { .tp-mini:hover { background: var(--t-s3); color: #fff; } }
+.tp-mini.on { background: var(--tp-vio); color: #fff; }
+.tp-mini:focus-visible { outline-offset: -2px !important; }
+.tp-rm { width: 224px; box-sizing: border-box; padding: 14px 16px; color: #fff; font-family: var(--fm); }
+.tp-rm strong { display: block; margin-top: 8px; font-family: var(--fd); font-weight: 700; font-size: 2.1rem; line-height: 1; }
+.tp-rm strong small { margin-left: 4px; font-size: 0.45em; font-weight: 500; color: var(--tp-mute); }
+.tp-rm p { margin: 8px 0 0; font-size: 0.78rem; line-height: 1.45; color: var(--tp-dim); }
+.tp-rm ul { margin: 12px 0 0; padding: 8px 0 0; border-top: 1px solid var(--tp-line); list-style: none; }
+.tp-rm li { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; font-size: 0.78rem; color: var(--tp-dim); }
+.tp-rm li b { font-weight: 700; color: #fff; }
 
 .tp-panel { padding: 14px 18px; border-top: 1px solid var(--tp-edge); background: var(--tp-well); box-shadow: var(--tp-well-shadow); }
 .tp-hist { grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 8px; margin-top: 10px; border: 0; border-radius: 0; background: none; box-shadow: none; overflow: visible; }
@@ -305,7 +323,8 @@ button.tp-card:hover { border-color: var(--tp-edge-hi); background: var(--tp-rai
 /* zadnji red mreže: prazna mjesta ostaju boje kartice, bez sivih rupa */
 .tp-tools { background: none; border: 0; gap: 10px; border-radius: 0; box-shadow: none; overflow: visible; }
 .tp-tool { display: flex; flex-direction: column; border: 1px solid var(--tp-edge); border-radius: var(--t-r); overflow: hidden; box-shadow: var(--tp-shadow); transition: border-color 0.2s; }
-.tp-tool:not(.soon):hover, .tp-tool.open { border-color: var(--t-border-hi); }
+.tp-tool.open { border-color: var(--t-border-hi); }
+@media (hover: hover) { .tp-tool:not(.soon):hover { border-color: var(--t-border-hi); } }
 .tp-tool-b { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 76px; padding: 14px 16px; border: 0; background: transparent; color: #fff; text-align: left; cursor: pointer; transition: background 0.2s, color 0.2s; }
 .tp-tool-b:focus-visible { outline-offset: -3px !important; }
 .tp-tool-n { flex-shrink: 0; min-width: 1.25em; font-family: var(--fd); font-weight: 700; font-size: 1.7rem; line-height: 1; color: transparent; -webkit-text-stroke: 1px rgba(255,255,255,0.42); }
@@ -345,7 +364,7 @@ button.tp-card:hover { border-color: var(--tp-edge-hi); background: var(--tp-rai
 .tp-modal-f { display: flex; gap: 8px; padding: 14px 22px; border-top: 1px solid var(--t-border); flex-shrink: 0; }
 .tp-modal-f .tp-btn { flex: 1; }
 .tp-btn--fill { background: #fff; color: #000; border-color: #fff; }
-.tp-btn--fill:hover { background: transparent; color: #fff; }
+@media (hover: hover) { .tp-btn--fill:hover { background: transparent; color: #fff; } }
 .tp-btn:disabled { opacity: 0.6; cursor: not-allowed; }
 .tp-switch { position: relative; width: 38px; height: 22px; flex-shrink: 0; box-sizing: border-box; border: 1px solid var(--t-border-hi); border-radius: 999px; background: transparent; transition: background 0.2s, border-color 0.2s; }
 .tp-switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; border-radius: 50%; background: var(--t-border-hi); transition: transform 0.2s, background 0.2s; }
@@ -378,10 +397,23 @@ button.tp-card:hover { border-color: var(--tp-edge-hi); background: var(--tp-rai
   .tp-set.locked .set-log-row > div:not(:first-child) > * { visibility: hidden; }
   /* 64px: toliko globals.css daje svakoj <nav> na mobitelu */
   .tp-wrap { padding-top: 64px !important; }
-  .tp-tabbar { position: sticky; top: 64px; z-index: 50; margin: 0 calc(var(--tp-x) * -1); padding: 0; background: var(--t-bg); border-bottom: 1px solid var(--t-border-hi); }
-  .tp-tabs { flex: 1; border: 0; border-radius: 0; }
-  .tp-tab { flex: 1; height: 44px; padding: 0 6px; font-size: 0.62rem; letter-spacing: 0.1em; }
-  .tp-sync { position: absolute; left: 0; right: 0; top: 100%; justify-content: center; padding: 6px; font-size: 0.56rem; background: var(--t-bg); }
+  /* Traka pri dnu, odvojena od rubova. .tp-tabbar je bez z-indexa da traka bude iznad sadržaja,
+     a ispod navigacije (200) i prozora. */
+  .tp { --tp-dock: calc(58px + max(14px, env(safe-area-inset-bottom))); }
+  .tp-wrap { padding-bottom: calc(var(--tp-dock) + 32px) !important; }
+  .tp-tabbar { z-index: auto; display: block; height: 0; padding: 0; }
+  .tp-tabs { position: fixed; z-index: 150; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); width: min(300px, calc(100vw - 48px)); height: 58px; box-sizing: border-box; padding: 5px; gap: 4px; transform: translateX(-50%); border-radius: 999px; background: #17151d; box-shadow: 0 10px 34px rgba(0,0,0,0.65), 0 2px 8px rgba(0,0,0,0.5); transition: transform 0.25s var(--tp-ease), opacity 0.2s; }
+  .tp-tab { flex: 1; display: grid; place-items: center; height: 100%; padding: 0; border: 0; border-radius: 999px; color: var(--tp-mute); -webkit-tap-highlight-color: transparent; transition: background 0.25s, color 0.2s; }
+  .tp-tab[aria-selected="true"] { background: rgba(155,92,255,0.26); color: #fff; }
+  .tp-tab .tp-ic { display: block; transition: transform 0.2s var(--tp-ease); }
+  .tp-tab:active .tp-ic { transform: scale(0.88); }
+  .tp-tab[aria-selected="true"] .f { fill: currentColor; }
+  /* ikona bez teksta; naziv ostaje čitačima ekrana */
+  .tp-tab > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  /* dok se tipka, traka se makne da ne stoji iznad tipkovnice preko serija */
+  .tp:has(:is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="date"]), textarea):focus) .tp-tabs { transform: translate(-50%, 140%); opacity: 0; pointer-events: none; }
+  .tp-meet .mc-savebar { bottom: calc(var(--tp-dock) + 10px); margin-right: 0; }
+  .tp-sync { position: absolute; left: 0; right: 0; top: 6px; justify-content: center; font-size: 0.56rem; }
   .tp-top { grid-template-columns: minmax(0, 1fr); grid-template-areas: "l" "s" "b"; }
   .tp-top > .tp-btn { margin: 8px 0 0; }
   .tp-hero { padding: 24px 0 14px; }
@@ -417,10 +449,14 @@ button.tp-card:hover { border-color: var(--tp-edge-hi); background: var(--tp-rai
   .tp-wo-name { font-size: 1.05rem; }
   .tp-wo-d { justify-self: start; }
   .tp-done { height: 34px; padding: 0 12px; }
-  .tp-ex-h { padding: 12px 14px; gap: 10px; }
-  .tp-ex-r { gap: 8px; }
+  /* ime i gumbi u prvom redu, plan i broj serija u drugom */
+  .tp-ex-h { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "n n" "p r" "c c"; gap: 8px 10px; padding: 12px 14px; }
+  .tp-ex-l { display: contents; }
+  .tp-ex-n { grid-area: n; justify-content: space-between; gap: 12px; }
+  .tp-plan { grid-area: p; margin: 0; }
+  .tp-coach { grid-area: c; margin: 0; }
+  .tp-ex-r { grid-area: r; gap: 8px; }
   .tp-ticks { display: none; }
-  .tp-ex-n { flex-wrap: wrap; }
   .tp-ex-n > b { white-space: normal; }
   .tp-panel, .tp-foot, .tp-wo-f > div { padding: 11px 14px; }
   .tp-tool-b { min-height: 64px; padding: 11px 14px; gap: 12px; }
@@ -436,7 +472,6 @@ button.tp-card:hover { border-color: var(--tp-edge-hi); background: var(--tp-rai
   .tp-count b { font-size: 1.25rem; }
 }
 @media (max-width: 360px) {
-  .tp-tab { font-size: 0.56rem; letter-spacing: 0.06em; }
   .tp-stat { padding: 9px 7px 11px; }
   .tp-stat b { font-size: 1.25rem; }
   .tp-label { font-size: 0.48rem; letter-spacing: 0.04em; }
@@ -451,7 +486,7 @@ button.tp-card:hover { border-color: var(--tp-edge-hi); background: var(--tp-rai
   .tp-prog b { font-size: 1rem; }
 }
 /* prst: gumbi uz vježbu dovoljno veliki za dodir */
-@media (pointer: coarse) { .tp-mini { min-width: 30px; height: 30px; } }
+@media (pointer: coarse) { .tp-mini { min-width: 38px; height: 34px; } }
 
 @media (prefers-reduced-motion: reduce) {
   .tp *, .tp *::before, .tp *::after { animation: none !important; transition: none !important; }

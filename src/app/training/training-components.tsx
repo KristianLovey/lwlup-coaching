@@ -12,7 +12,7 @@ import Image from 'next/image'
 import {
   Plus, Trash2, ChevronDown, ChevronRight, Check, Search,
   GripVertical, Loader2, LogOut, Lock, TrendingDown, TrendingUp,
-  User, Shield, X, Dumbbell, BarChart2, MessageSquare, Copy, CalendarDays, ArrowUp, ArrowDown, Home,
+  User, Shield, X, Dumbbell, BarChart2, MessageSquare, Copy, CalendarDays, ArrowUp, ArrowDown, Home, Info,
   Flame, Zap, Rocket, Gauge, Activity, Trophy, Medal, Crown, Star, Award, Gem,
   Target, Crosshair, Sword, Compass, Mountain, Anchor, Skull, Sparkles, Brain,
   Timer, Ghost, Forklift, Drama, Cat, Bird, PawPrint, Clover, Spade,
@@ -420,7 +420,8 @@ export function AppNav({ athleteName, isAdmin, role, onLogout, avatarIcon, userI
 
       <style>{`
         .appnav-btn { position:relative; display:flex; align-items:center; gap:9px; height:40px; padding:0 11px; background:transparent; border:1px solid var(--t-border); border-radius:var(--t-r-sm); color:rgba(255,255,255,0.6); cursor:pointer; transition:background 0.2s, border-color 0.2s, color 0.2s; }
-        .appnav-btn:hover, .appnav-btn[data-state="open"] { background:var(--t-s3); border-color:var(--t-border-hi); color:#fff; }
+        .appnav-btn[data-state="open"] { background:var(--t-s3); border-color:var(--t-border-hi); color:#fff; }
+        @media (hover: hover) { .appnav-btn:hover { background:var(--t-s3); border-color:var(--t-border-hi); color:#fff; } }
         .appnav-btn.has { color:#fff; border-color:var(--t-border-hi); }
         .appnav-me { padding:0 10px 0 5px; }
         .appnav-count { position:absolute; top:-6px; right:-6px; min-width:17px; height:17px; box-sizing:border-box; padding:0 4px; display:grid; place-items:center; border-radius:999px; background:#ef3535; color:#fff; font-family:var(--fm); font-size:0.58rem; font-weight:800; line-height:1; }
@@ -1398,37 +1399,38 @@ export function ExerciseRow({ we, isAdmin, userId, weekNumber, dayName, blockId,
   const [historyWeeks, setHistoryWeeks] = useState<{ week: number; logs: any[] }[]>([])
   const [historyLoading, setHistoryLoading] = useState(false)
   const [rmOpen, setRmOpen] = useState(false)
+  const [rmHost, setRmHost] = useState<HTMLElement | null>(null)
   type RmRow = { w: number; r: number; rpe: number | null; e: number }
   const [rmRows, setRmRows] = useState<RmRow[] | undefined>(undefined) // undefined = not loaded yet
 
-  const toggleRm = async (e: React.MouseEvent) => {
-    e.stopPropagation()
-    const next = !rmOpen
-    setRmOpen(next)
-    if (next && rmRows === undefined) {
-      const { data } = await supabase.from('set_logs')
-        .select('weight_kg, reps, rpe, set_number')
-        .eq('workout_exercise_id', we.id).eq('athlete_id', userId).eq('is_top_set', true)
-        .order('set_number', { ascending: true })
-      const rows: RmRow[] = []
-      for (const s of (data ?? [])) {
-        const e1 = estimate1RM(s.weight_kg, s.reps, s.rpe)
-        if (e1 != null && s.weight_kg != null && s.reps != null) rows.push({ w: s.weight_kg, r: s.reps, rpe: s.rpe ?? null, e: e1 })
-      }
-      setRmRows(rows)
+  const loadRm = async () => {
+    const { data } = await supabase.from('set_logs')
+      .select('weight_kg, reps, rpe, set_number')
+      .eq('workout_exercise_id', we.id).eq('athlete_id', userId).eq('is_top_set', true)
+      .order('set_number', { ascending: true })
+    const rows: RmRow[] = []
+    for (const s of (data ?? [])) {
+      const e1 = estimate1RM(s.weight_kg, s.reps, s.rpe)
+      if (e1 != null && s.weight_kg != null && s.reps != null) rows.push({ w: s.weight_kg, r: s.reps, rpe: s.rpe ?? null, e: e1 })
     }
+    setRmRows(rows)
+  }
+  const toggleRm = (e: React.MouseEvent) => {
+    e.stopPropagation()
+    setRmOpen(!rmOpen)
+    if (!rmOpen && rmRows === undefined) loadRm()
   }
   const rmBest = rmRows && rmRows.length ? Math.max(...rmRows.map(r => r.e)) : null
   // Small "1RM" pill next to the ⓘ button — toggles a breakdown of all top sets: kg × reps @ rpe = 1RM
   const rmButton = (
     <div style={{ position: 'relative', flexShrink: 0 }}>
-      <button onClick={toggleRm} title="Procijenjeni 1RM po top setovima" className={isAdmin ? undefined : 'tp-mini' + (rmOpen ? ' on' : '')}
-        style={!isAdmin ? undefined : { display: 'inline-flex', alignItems: 'center', gap: '4px', background: rmOpen ? 'rgba(34,197,94,0.12)' : 'var(--t-s3)', border: `1px solid ${rmOpen ? 'rgba(34,197,94,0.4)' : 'var(--t-border)'}`, borderRadius: 'var(--t-r-sm)', color: rmOpen ? '#4ade80' : '#777', cursor: 'pointer', padding: '3px 7px', fontSize: '0.5rem', letterSpacing: '0.1em', fontWeight: 800, fontFamily: 'var(--fm)', transition: 'all 0.15s' }}>
-        1RM{rmOpen && rmBest != null && <span style={{ fontFamily: 'var(--fd)', fontSize: '0.72rem', color: isAdmin ? '#4ade80' : undefined }}>{rmBest}</span>}
+      <button onClick={toggleRm} title="Procijenjeni 1RM po top setovima"
+        style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', background: rmOpen ? 'rgba(34,197,94,0.12)' : 'var(--t-s3)', border: `1px solid ${rmOpen ? 'rgba(34,197,94,0.4)' : 'var(--t-border)'}`, borderRadius: 'var(--t-r-sm)', color: rmOpen ? '#4ade80' : '#777', cursor: 'pointer', padding: '3px 7px', fontSize: '0.5rem', letterSpacing: '0.1em', fontWeight: 800, fontFamily: 'var(--fm)', transition: 'all 0.15s' }}>
+        1RM{rmOpen && rmBest != null && <span style={{ fontFamily: 'var(--fd)', fontSize: '0.72rem', color: '#4ade80' }}>{rmBest}</span>}
       </button>
       {rmOpen && (
         <div onClick={e => e.stopPropagation()}
-          style={{ position: 'absolute', top: 'calc(100% + 6px)', left: 0, zIndex: 60, background: isAdmin ? '#0c100c' : 'var(--t-s3)', border: `1px solid ${isAdmin ? 'rgba(34,197,94,0.28)' : 'var(--t-border-hi)'}`, borderRadius: 'var(--t-r-sm)', padding: '7px 9px', minWidth: '170px', boxShadow: '0 14px 36px rgba(0,0,0,0.65)', display: 'flex', flexDirection: 'column', gap: '3px' }}>
+          style={{ position: 'absolute', top: 'calc(100% + 6px)', left: 0, zIndex: 60, background: '#0c100c', border: '1px solid rgba(34,197,94,0.28)', borderRadius: 'var(--t-r-sm)', padding: '7px 9px', minWidth: '170px', boxShadow: '0 14px 36px rgba(0,0,0,0.65)', display: 'flex', flexDirection: 'column', gap: '3px' }}>
           {rmRows === undefined ? (
             <span style={{ color: '#777', fontSize: '0.62rem', fontFamily: 'var(--fm)' }}>…</span>
           ) : rmRows.length === 0 ? (
@@ -1436,14 +1438,43 @@ export function ExerciseRow({ we, isAdmin, userId, weekNumber, dayName, blockId,
           ) : rmRows.map((r, i) => (
             <div key={i} style={{ display: 'flex', alignItems: 'baseline', gap: '5px', whiteSpace: 'nowrap', fontFamily: 'var(--fm)', fontSize: '0.64rem' }}>
               <span style={{ color: '#cfcfcf' }}>{r.w} × {r.r} @ {r.rpe != null ? r.rpe : '–'}</span>
-              <span style={{ color: isAdmin ? '#555' : 'var(--tp-mute)' }}>=</span>
-              <span style={{ color: isAdmin ? '#4ade80' : '#fff', fontFamily: 'var(--fd)', fontWeight: 800, fontSize: '0.74rem' }}>{r.e}</span>
-              <span style={{ color: isAdmin ? 'rgba(74,222,128,0.55)' : 'var(--tp-mute)', fontSize: '0.5rem' }}>kg</span>
+              <span style={{ color: '#555' }}>=</span>
+              <span style={{ color: '#4ade80', fontFamily: 'var(--fd)', fontWeight: 800, fontSize: '0.74rem' }}>{r.e}</span>
+              <span style={{ color: 'rgba(74,222,128,0.55)', fontSize: '0.5rem' }}>kg</span>
             </div>
           ))}
         </div>
       )}
     </div>
+  )
+
+  // Lifter: isti podaci u popoveru, zatvara se dodirom izvan. Učitava se pri svakom otvaranju,
+  // jer lifter upravo tu mijenja serije iz kojih se 1RM računa.
+  const kg = (n: number) => n.toLocaleString('hr-HR', { maximumFractionDigits: 1 })
+  const rmPopover = (
+    <Popover.Root open={rmOpen} onOpenChange={o => { setRmOpen(o); if (o) loadRm() }}>
+      <Popover.Trigger asChild>
+        <button onClick={e => { e.stopPropagation(); setRmHost(e.currentTarget.closest<HTMLElement>('.tp')) }} className={'tp-mini' + (rmOpen ? ' on' : '')} aria-label="Procijenjeni 1RM">1RM</button>
+      </Popover.Trigger>
+      {/* portal u .tp: zadržava tokene, a izlazi iz kartica koje režu sadržaj */}
+      <Popover.Portal container={rmHost}>
+        <Popover.Content className="ui-pop tp-pop tp-rm" side="bottom" align="end" sideOffset={8} collisionPadding={12} onClick={e => e.stopPropagation()}>
+          <span className="tp-label">Procijenjeni 1RM</span>
+          {rmRows === undefined ? (
+            <p>Računam…</p>
+          ) : rmBest == null ? (
+            <p>Upiši kg i ponavljanja za top set.</p>
+          ) : (<>
+            <strong>{kg(rmBest)}<small>kg</small></strong>
+            <ul>
+              {rmRows.map((r, i) => (
+                <li key={i}><span>{kg(r.w)} kg × {r.r}{r.rpe != null && ` @ RPE ${r.rpe}`}</span>{rmRows.length > 1 && <b>{kg(r.e)}</b>}</li>
+              ))}
+            </ul>
+          </>)}
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
   )
 
   const save = (field: keyof WorkoutExercise, val: string, isNum = false) =>
@@ -1584,8 +1615,10 @@ export function ExerciseRow({ we, isAdmin, userId, weekNumber, dayName, blockId,
           <div className="tp-ex-l">
             <div className="tp-ex-n">
               <b>{we.exercise?.name ?? '—'}</b>
-              <button onClick={toggleHistory} className={'tp-mini' + (showHistory ? ' on' : '')} title="Usporedi s prošlim tjednima" aria-label="Povijest vježbe" aria-pressed={showHistory}>i</button>
-              {rmButton}
+              <div className="tp-pair">
+                <button onClick={toggleHistory} className={'tp-mini' + (showHistory ? ' on' : '')} title="Usporedi s prošlim tjednima" aria-label="Povijest vježbe" aria-expanded={showHistory}><Info size={15} strokeWidth={2.2} /></button>
+                {rmPopover}
+              </div>
             </div>
             <div className="tp-plan">
               {(we.planned_sets || we.planned_reps) && <b>{we.planned_sets}×{we.planned_reps}</b>}
