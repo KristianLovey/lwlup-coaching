@@ -7,6 +7,7 @@
 import { toast } from '@/components/ui/toast'
 import { confirmDialog } from '@/components/ui/confirm'
 import { UiHosts } from '@/components/ui/ui-hosts'
+import '../training/training.css'
 import './admin-os.css'
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import dynamic from 'next/dynamic'
@@ -265,8 +266,8 @@ export default function AdminOS({ role = 'admin' }: { role?: 'admin' | 'trener' 
   if (error) return (
     <div className="lwl-admin-os" style={{ display: 'grid', placeItems: 'center', minHeight: '100vh', padding: 40 }}>
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14, textAlign: 'center' }}>
-        <AlertCircle size={30} color="var(--accent)" />
-        <div style={{ color: 'var(--accent)', maxWidth: 460, lineHeight: 1.7, fontSize: 14 }}>{error}</div>
+        <AlertCircle size={30} color="var(--danger)" />
+        <div style={{ color: 'var(--danger)', maxWidth: 460, lineHeight: 1.7, fontSize: 14 }}>{error}</div>
         <button className="btn-a" onClick={() => router.push('/')}>← Početna</button>
       </div>
     </div>
@@ -309,7 +310,7 @@ export default function AdminOS({ role = 'admin' }: { role?: 'admin' | 'trener' 
                     <div className="avatar" style={{ width: 36, height: 36 }}>{initials(adminName)}</div>
                     <div>
                       <div style={{ fontSize: 14, fontWeight: 600, fontFamily: 'var(--font-display)' }}>{adminName}</div>
-                      <div style={{ fontSize: 11, color: isTrener ? '#f59e0b' : '#ef4444', fontFamily: 'var(--font-mono)', marginTop: 1 }}>● {isTrener ? 'Trener' : 'Administrator'}</div>
+                      <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 1 }}>{isTrener ? 'Trener' : 'Administrator'}</div>
                     </div>
                   </div>
                   <div style={{ padding: 6 }}>
@@ -405,11 +406,11 @@ export default function AdminOS({ role = 'admin' }: { role?: 'admin' | 'trener' 
               <div className="eyebrow">LWL UP · {section === 'dashboard' ? 'PREGLED' : (section === 'lifteri' && lifteriManaging) ? 'UREĐIVANJE' : 'ADMIN PANEL'}</div>
               <h1>
                 {section === 'dashboard' && selected
-                  ? <>{selected.full_name} <span className="dim">· {(selected.role ?? 'lifter').toUpperCase()}</span></>
+                  ? <>{selected.full_name} <span className="dim">{(selected.role ?? 'lifter').toUpperCase()}</span></>
                   : (isLifterSection && section !== 'dashboard' && selected)
-                    ? <>{sectionTitle[section]} <span className="dim">· {selected.full_name}</span></>
+                    ? <>{sectionTitle[section]} <span className="dim">{selected.full_name}</span></>
                     : (section === 'lifteri' && lifteriManaging && selected)
-                      ? <>{selected.full_name} <span className="dim">· {(selected.role ?? 'lifter').toUpperCase()}</span></>
+                      ? <>{selected.full_name} <span className="dim">{(selected.role ?? 'lifter').toUpperCase()}</span></>
                       : sectionTitle[section]}
               </h1>
             </div>
@@ -641,7 +642,7 @@ function LifteriSection({ athletes, search, setSearch, onPick, onAdded, onDelete
             </p>
             <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
               <button className="btn-a" onClick={() => setConfirmId(null)}>Odustani</button>
-              <button className="btn-a accent" onClick={() => { onDelete(confirmId); setConfirmId(null) }}>Obriši</button>
+              <button className="btn-a danger" onClick={() => { onDelete(confirmId); setConfirmId(null) }}>Obriši</button>
             </div>
           </div>
         </div>
@@ -689,7 +690,7 @@ function AddLifterModal({ onClose, onAdded }: { onClose: () => void; onAdded: ()
           </div>
           <div className="field" style={{ maxWidth: 140 }}><label>Deadlift</label><input value={dl} onChange={e => setDl(e.target.value)} /></div>
           <div className="field"><label>Lozinka (min. 8 znakova)</label><input type="text" value={pass} onChange={e => setPass(e.target.value)} placeholder="prazno = generiraj automatski" autoComplete="new-password" /></div>
-          {err && <div style={{ color: 'var(--accent)', fontSize: 12, fontFamily: 'var(--font-mono)' }}>{err}</div>}
+          {err && <div style={{ color: 'var(--danger)', fontSize: 12, fontFamily: 'var(--font-mono)' }}>{err}</div>}
           {ok && (
             <div style={{ color: '#6fcf7e', fontSize: 12, fontFamily: 'var(--font-mono)', userSelect: 'text', background: 'rgba(34,197,94,0.08)', border: '1px solid rgba(34,197,94,0.3)', borderRadius: 'var(--t-r-sm)', padding: '10px 12px', lineHeight: 1.6 }}>
               {ok}
@@ -732,7 +733,7 @@ function ResetPasswordModal({ athlete, onClose }: { athlete: AthleteProfile; onC
         <div className="card-head"><span className="t">Promijeni lozinku — {athlete.full_name}</span></div>
         <div style={{ display: 'grid', gap: 10 }}>
           <div className="field"><label>Nova lozinka (min. 8 znakova)</label><input type="text" value={pass} onChange={e => setPass(e.target.value)} placeholder="prazno = generiraj automatski" autoComplete="new-password" /></div>
-          {err && <div style={{ color: 'var(--accent)', fontSize: 12, fontFamily: 'var(--font-mono)' }}>{err}</div>}
+          {err && <div style={{ color: 'var(--danger)', fontSize: 12, fontFamily: 'var(--font-mono)' }}>{err}</div>}
           {ok && (
             <div style={{ color: '#6fcf7e', fontSize: 12, fontFamily: 'var(--font-mono)', userSelect: 'text', background: 'rgba(34,197,94,0.08)', border: '1px solid rgba(34,197,94,0.3)', borderRadius: 'var(--t-r-sm)', padding: '10px 12px', lineHeight: 1.6 }}>
               {ok}

@@ -510,7 +510,7 @@ export default function TrainingPage() {
 
   return (
     <div className="tp">
-      <div className="t-fx tp-grain" style={{ backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.08'/%3E%3C/svg%3E")` }} />
+      <div className="t-fx tp-grain" />
 
       <AppNav athleteName={athleteName} isAdmin={isAdmin} role={userRole} onLogout={handleLogout} avatarIcon={avatarIcon} userId={userId ?? undefined} />
 
@@ -722,7 +722,7 @@ export default function TrainingPage() {
             ))}
             </BlockSuggestionsProvider>
             {canEdit && (
-              <button onClick={addWeek} className="add-week-btn">
+              <button onClick={addWeek} className="te-new">
                 <Plus size={13} /> DODAJ TJEDAN {block.weeks ? block.weeks.length + 1 : 1}
               </button>
             )}
@@ -734,24 +734,6 @@ export default function TrainingPage() {
         @keyframes fadeUp        { from { opacity:0; transform:translateY(10px) } to { opacity:1; transform:none } }
         @keyframes panelSlideIn  { from { opacity:0; transform:translateY(18px) } to { opacity:1; transform:translateY(0) } }
         @keyframes spin          { to { transform:rotate(360deg) } }
-        .cat-btn { padding:4px 12px; font-size:0.62rem; letter-spacing:0.12em; font-weight:600; cursor:pointer; transition:all 0.15s; font-family:var(--fm); background: transparent; color:#555; border: 1px solid var(--t-border); border-radius:var(--t-r-sm); }
-        .cat-btn:hover { border-color: var(--t-border-hi); color:#aaa; }
-        .cat-btn-active { background: #e0e0e0 !important; color:#000 !important; border-color: #e0e0e0 !important; }
-
-        .icon-btn-danger { background: transparent; border: none; cursor:pointer; color:#555; padding:4px; display:flex; align-items:center; justify-content:center; transition:color 0.15s; border-radius:4px; }
-        .icon-btn-danger:hover { color:#ef4444; background: #1a0a0a; }
-        .icon-btn { width:28px; height:28px; border-radius:var(--t-r-sm); border: 1px solid var(--t-border); background: var(--t-s2); display:grid; place-items:center; color:rgba(255,255,255,0.55); cursor:pointer; transition:all 0.2s; }
-        .icon-btn:hover { border-color: var(--t-border-hi); color:#fff; background: var(--t-s3); }
-
-        .add-btn { width:100%; padding:10px; background: var(--t-s2); border: 1px dashed var(--t-border); color:rgba(255,255,255,0.55); cursor:pointer; display:flex; align-items:center; justify-content:center; gap:7px; font-size:0.6rem; letter-spacing:0.22em; font-family:var(--fm); font-weight:700; transition:all 0.2s; border-radius:var(--t-r-sm); }
-        .add-btn:hover { border-color: var(--t-border-hi); color:rgba(255,255,255,0.65); background: var(--t-s3); }
-
-        .add-week-btn { width:100%; padding:18px; background: var(--t-s2); border: 1px dashed var(--t-border); color:rgba(255,255,255,0.55); cursor:pointer; display:flex; align-items:center; justify-content:center; gap:10px; font-size:0.62rem; letter-spacing:0.3em; font-family:var(--fm); font-weight:800; transition:all 0.2s; border-radius:var(--t-r); margin-top:8px; }
-        .add-week-btn:hover { border-color: var(--t-border-hi); color:rgba(255,255,255,0.65); background: var(--t-s3); }
-
-        .action-btn { display:flex; align-items:center; gap:7px; background: transparent; border: none; color:#555; cursor:pointer; font-size:0.58rem; letter-spacing:0.2em; font-family:var(--fm); font-weight:800; transition:all 0.15s; white-space:nowrap; padding:0 16px; }
-        .action-btn:hover { color:#e0e0e0; }
-
         @keyframes popIn    { from { opacity:0; transform:scale(0.96) translateY(4px) } to { opacity:1; transform:none } }
         @keyframes panelIn  { from { opacity:0; transform:translateY(8px) } to { opacity:1; transform:none } }
         input[type=number]::-webkit-inner-spin-button,

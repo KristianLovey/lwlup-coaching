@@ -353,8 +353,8 @@ export function LiftPriorityView({ athleteId, blockId }: { athleteId: string; bl
 
 // ── izgled (isti za admin i liftera; samo tokeni panela, pa radi u oba i u svijetloj temi admina) ──
 const PR_CSS = `
-.pr { --acc: var(--accent, #ef3535); --pr-text: var(--text, #f0f0f0); --pr-dim: var(--text-dim, rgba(255,255,255,0.7)); --pr-muted: var(--text-muted, rgba(255,255,255,0.5));
-  --pr-mono: var(--font-jb), ui-monospace, monospace; font-family: var(--fm); color: var(--pr-text); }
+.pr { --acc: var(--tp-vio, #9b5cff); --pr-text: var(--text, #f0f0f0); --pr-dim: var(--text-dim, rgba(255,255,255,0.7)); --pr-muted: var(--text-muted, rgba(255,255,255,0.5));
+  --pr-mono: var(--fm); font-family: var(--fm); color: var(--pr-text); }
 .pr-in { animation: prIn 0.3s cubic-bezier(0.16,1,0.3,1); }
 @keyframes prIn { from { opacity: 0; transform: translateY(10px); } }
 .pr-card { position: relative; overflow: hidden; padding: 20px 22px; border: 1px solid var(--t-border); border-radius: var(--t-r);
@@ -385,7 +385,7 @@ const PR_CSS = `
 .pr-item .txt b { font-weight: 600; color: var(--pr-text); }
 .pr-item .txt small { font-family: var(--pr-mono); font-size: 10px; color: var(--pr-muted); margin-top: 2px; letter-spacing: 0.04em; }
 .pr-item .ck { margin-left: auto; color: var(--pr-text); flex-shrink: 0; }
-.pr-item.danger .txt b { color: var(--acc); }
+.pr-item.danger .txt b { color: var(--danger, #ef3535); }
 .pr-sep { height: 1px; margin: 5px 4px; background: var(--t-border); }
 
 /* ljestvica I–V: jačina, ne boja */

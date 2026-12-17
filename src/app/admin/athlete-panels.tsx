@@ -1,4 +1,5 @@
 'use client'
+import * as Dialog from '@radix-ui/react-dialog'
 import * as Popover from '@radix-ui/react-popover'
 import { toast } from '@/components/ui/toast'
 import { confirmDialog } from '@/components/ui/confirm'
@@ -9,7 +10,8 @@ import {
   Plus, Trash2, ChevronDown, Check, Pencil,
   Loader2,
   FolderOpen, Copy,
-  ChevronLeft, ChevronRight, Trophy, History as HistoryIcon, TrendingUp, } from 'lucide-react'
+  ChevronLeft, ChevronRight, Trophy, History as HistoryIcon, TrendingUp, X,
+} from 'lucide-react'
 import { WeekPanel, EditableField } from '../training/training-components'
 import { estimate1RM } from '../training/training-setplan'
 import { PrevBlockLiftsModal } from '../training/PrevBlockLifts'
@@ -308,13 +310,12 @@ export function AthleteOverview({ athlete, onGoTraining, fixedTab }: {
     </div>
   )
 
-  const roleColor = athlete.role === 'admin' ? '#ef4444' : athlete.role === 'trener' ? '#fbbf24' : '#4ade80'
 
   return (
     <div style={{ padding: '20px 28px', maxWidth: '1140px', margin: '0 auto', paddingBottom: '60px' }}>
 
       {/* ── Hero header ── (brojevi bijeli kao KPI; boja samo za ulogu) */}
-      <div className="os-panel ath-hero" style={{ '--rc': roleColor } as React.CSSProperties}>
+      <div className="os-panel ath-hero">
         <div className="av">{initials}</div>
         <div className="who">
           <div className="nm">{athlete.full_name}</div>
@@ -354,7 +355,7 @@ export function AthleteOverview({ athlete, onGoTraining, fixedTab }: {
       ) : tab === 'opcenito' ? (
         <>
           {/* Today stats — horizontal strip */}
-          <div style={{ display: 'flex', background: '#09090f', border: '1px solid rgba(255,255,255,0.07)', borderRadius: 'var(--t-r)', overflow: 'hidden', marginBottom: '10px' }}>
+          <div style={{ display: 'flex', background: 'var(--card-bg)', border: '1px solid var(--border)', borderRadius: 'var(--t-r)', overflow: 'hidden', marginBottom: '10px' }}>
             {[
               { label: 'BW',     val: todayBw !== '—' ? `${todayBw}kg` : '—',      color: '#a78bfa' },
               { label: 'KCAL',   val: todayCal !== '—' ? `${todayCal}` : '—',       color: '#f59e0b' },
@@ -363,7 +364,7 @@ export function AthleteOverview({ athlete, onGoTraining, fixedTab }: {
               { label: 'STRES',  val: todayStress !== '—' ? `${todayStress}/10` : '—', color: todayStress !== '—' && Number(todayStress) > 7 ? '#f87171' : todayStress !== '—' && Number(todayStress) > 4 ? '#f59e0b' : '#4ade80' },
               { label: 'SUPLEM.', val: todaySuppsCount > 0 ? `${todaySuppsCount}×` : '—', color: '#10b981' },
             ].map((s, i) => (
-              <div key={s.label} style={{ flex: 1, padding: '18px 6px', textAlign: 'center', borderLeft: i > 0 ? '1px solid rgba(255,255,255,0.05)' : 'none' }}>
+              <div key={s.label} style={{ flex: 1, padding: '18px 6px', textAlign: 'center', borderLeft: i > 0 ? '1px solid var(--border)' : 'none' }}>
                 <div style={{ fontSize: '0.41rem', letterSpacing: '0.25em', color: 'rgba(255,255,255,0.55)', fontFamily: FM, fontWeight: 700, marginBottom: '8px' }}>{s.label}</div>
                 <div style={{ fontSize: '1.35rem', fontWeight: 900, color: s.val === '—' ? 'rgba(255,255,255,0.1)' : s.color, fontFamily: FD, lineHeight: 1 }}>{s.val}</div>
               </div>
@@ -371,7 +372,7 @@ export function AthleteOverview({ athlete, onGoTraining, fixedTab }: {
           </div>
 
           {/* 7-day activity grid */}
-          <div style={{ background: '#09090f', border: '1px solid rgba(255,255,255,0.07)', borderRadius: 'var(--t-r)', padding: '16px 18px', marginBottom: '10px' }}>
+          <div style={{ background: 'var(--card-bg)', border: '1px solid var(--border)', borderRadius: 'var(--t-r)', padding: '16px 18px', marginBottom: '10px' }}>
             <div style={{ fontSize: '0.44rem', letterSpacing: '0.3em', color: 'rgba(255,255,255,0.55)', fontFamily: FM, fontWeight: 700, marginBottom: '14px' }}>AKTIVNOST OVAJ TJEDAN</div>
             <div style={{ display: 'grid', gridTemplateColumns: '52px repeat(7, 1fr)', gap: '3px', marginBottom: '6px' }}>
               <div />
@@ -416,7 +417,7 @@ export function AthleteOverview({ athlete, onGoTraining, fixedTab }: {
                 const dl = row.result_deadlift != null ? Number(row.result_deadlift) : null
                 const total = row.result_total != null ? Number(row.result_total) : ((sq ?? 0) + (bp ?? 0) + (dl ?? 0)) || null
                 return (
-                  <div key={row.competition_id} style={{ borderBottom: '1px solid rgba(255,255,255,0.05)', paddingBottom: '12px', marginBottom: '12px' }}>
+                  <div key={row.competition_id} style={{ borderBottom: '1px solid var(--border)', paddingBottom: '12px', marginBottom: '12px' }}>
                     <div style={{ display: 'flex', alignItems: 'baseline', gap: '10px', marginBottom: '8px' }}>
                       <span style={{ fontSize: '0.78rem', color: '#f0f0f0', fontFamily: FM, fontWeight: 700 }}>{compName}</span>
                       {compDate && <span style={{ fontSize: '0.5rem', color: 'rgba(255,255,255,0.55)', fontFamily: FM }}>{compDate}</span>}
@@ -505,8 +506,8 @@ export function AthleteOverview({ athlete, onGoTraining, fixedTab }: {
                       return (
                         <button key={ci} onClick={() => setSelectedDay(isSelected ? null : dateStr)}
                           style={{
-                            background: isSelected ? 'rgba(239,53,53,0.15)' : dayPhases.length > 0 ? `${dayPhases[0].color}18` : 'transparent',
-                            border: isSelected ? '1px solid rgba(239,53,53,0.5)' : isToday ? '1px solid rgba(255,255,255,0.2)' : dayPhases.length > 0 ? `1px solid ${dayPhases[0].color}40` : '1px solid transparent',
+                            background: isSelected ? 'var(--accent-soft)' : dayPhases.length > 0 ? `${dayPhases[0].color}18` : 'transparent',
+                            border: isSelected ? '1px solid var(--accent)' : isToday ? '1px solid rgba(255,255,255,0.2)' : dayPhases.length > 0 ? `1px solid ${dayPhases[0].color}40` : '1px solid transparent',
                             borderRadius: 'var(--t-r-sm)', cursor: 'pointer', padding: '4px 2px',
                             display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2px',
                             transition: 'all 0.15s', position: 'relative' as const,
@@ -1480,27 +1481,24 @@ export function AthletePanel({
     <div style={{ animation: 'fadeUp 0.3s ease' }}>
 
       <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginBottom: '28px', flexWrap: 'wrap' }}>
-        <button onClick={onBack}
-          style={{ display: 'flex', alignItems: 'center', gap: '8px', background: 'transparent', border: '1px solid rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.5)', padding: '8px 16px', cursor: 'pointer', fontSize: '0.65rem', letterSpacing: '0.2em', fontFamily: 'var(--fm)', borderRadius: 'var(--t-r-sm)', transition: 'all 0.2s' }}
-          onMouseEnter={e => { e.currentTarget.style.borderColor = '#fff'; e.currentTarget.style.color = '#fff' }}
-          onMouseLeave={e => { e.currentTarget.style.borderColor = 'rgba(255,255,255,0.1)'; e.currentTarget.style.color = 'rgba(255,255,255,0.5)' }}>
-          <ChevronLeft size={13} /> NAZAD
+        <button onClick={onBack} className="btn-a">
+          <ChevronLeft size={14} /> Nazad
         </button>
         <div style={{ width: '44px', height: '44px', borderRadius: '50%', background: 'rgba(255,255,255,0.08)', border: '1.5px solid rgba(255,255,255,0.18)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.8rem', fontWeight: 800, color: '#f0f0f0', fontFamily: 'var(--fm)', flexShrink: 0 }}>{initials}</div>
         <div>
           <div style={{ fontSize: '1.4rem', fontWeight: 900, color: '#f0f0ff', fontFamily: 'var(--fd)', lineHeight: 1, letterSpacing: '-0.02em' }}>{athlete.full_name}</div>
           <div style={{ fontSize: '0.58rem', color: 'rgba(255,255,255,0.55)', letterSpacing: '0.15em', marginTop: '4px' }}>
-            {athlete.email} · <span style={{ color: athlete.role === 'admin' ? '#ef4444' : athlete.role === 'trener' ? '#fbbf24' : '#4ade80' }}>{(athlete.role ?? 'lifter').toUpperCase()}</span>
+            {[athlete.email, (athlete.role ?? 'lifter').toUpperCase()].filter(Boolean).join(' · ')}
           </div>
         </div>
         {block && (
-          <div style={{ marginLeft: 'auto', display: 'flex', gap: '1px', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 'var(--t-r)', overflow: 'hidden' }}>
+          <div style={{ marginLeft: 'auto', display: 'flex', gap: '1px', background: 'var(--border)', border: '1px solid var(--border)', borderRadius: 'var(--t-r)', overflow: 'hidden' }}>
             {[
               { val: allBlocks.length, label: 'BLOKOVA' },
               { val: totalWorkouts, label: 'TRENINGA' },
               { val: `${pct}%`, label: 'NAPREDAK' },
             ].map((s, i) => (
-              <div key={i} style={{ padding: '10px 18px', background: '#08080e', textAlign: 'center' }}>
+              <div key={i} style={{ padding: '10px 18px', background: 'var(--card-bg)', textAlign: 'center' }}>
                 <div style={{ fontFamily: 'var(--fd)', fontSize: '1.4rem', fontWeight: 800, color: '#f0f0ff', lineHeight: 1 }}>{s.val}</div>
                 <div style={{ fontSize: '0.48rem', color: 'rgba(255,255,255,0.55)', letterSpacing: '0.2em', marginTop: '3px' }}>{s.label}</div>
               </div>
@@ -1513,29 +1511,29 @@ export function AthletePanel({
       <Popover.Root open={showBlockSelector} onOpenChange={setShowBlockSelector}>
       <Popover.Anchor asChild>
       <div style={{ position: 'relative', marginBottom: '24px' }}>
-        <div className="block-bar-inner" style={{ display: 'flex', alignItems: 'stretch', background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border)', borderRadius: 'var(--t-r)', overflow: 'hidden', boxShadow: '0 2px 16px rgba(0,0,0,0.3)' }}>
+        <div className="block-bar-inner" style={{ display: 'flex', alignItems: 'stretch', background: 'var(--card-bg)', border: '1px solid var(--border)', borderRadius: 'var(--t-r)', overflow: 'hidden', boxShadow: 'var(--card-shadow)' }}>
 
           <div className="block-bar-top" style={{ display: 'flex', alignItems: 'stretch', flex: 1 }}>
             <Popover.Trigger asChild>
             <button
               className="block-bar-switcher"
-              style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '12px 16px', background: showBlockSelector ? '#111113' : 'transparent', border: 'none', borderRight: '1px solid rgba(255,255,255,0.05)', cursor: 'pointer', flex: 1, textAlign: 'left', transition: 'background 0.15s' }}
-              onMouseEnter={e => { if (!showBlockSelector) e.currentTarget.style.background = '#111113' }}
+              style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '12px 16px', background: showBlockSelector ? 'var(--surface-3)' : 'transparent', border: 'none', borderRight: '1px solid var(--border)', cursor: 'pointer', flex: 1, textAlign: 'left', transition: 'background 0.15s' }}
+              onMouseEnter={e => { if (!showBlockSelector) e.currentTarget.style.background = 'var(--surface-3)' }}
               onMouseLeave={e => { if (!showBlockSelector) e.currentTarget.style.background = 'transparent' }}>
-              <FolderOpen size={14} color="#555" />
+              <FolderOpen size={16} color="var(--text-muted)" />
               <div>
-                <div style={{ fontSize: '0.5rem', letterSpacing: '0.35em', color: viewingCurrent ? '#4ade80' : '#888', marginBottom: '2px', fontFamily: 'var(--fm)' }}>
-                  {!block ? 'BLOK' : viewingCurrent ? '● TRENUTNI BLOK' : 'OTVOREN · NIJE TRENUTNI'}
+                <div style={{ fontSize: '0.58rem', fontWeight: 700, letterSpacing: '0.16em', color: viewingCurrent ? 'var(--t-ok)' : 'var(--text-muted)', marginBottom: '3px' }}>
+                  {!block ? 'BLOK' : viewingCurrent ? 'TRENUTNI BLOK' : 'OTVOREN · NIJE TRENUTNI'}
                 </div>
                 <div style={{ fontSize: '0.9rem', fontWeight: 600, color: '#e0e0e0', fontFamily: 'var(--fm)' }}>{block?.name ?? 'Nema bloka'}</div>
               </div>
-              <ChevronDown size={12} color="#444" style={{ marginLeft: 'auto', transform: showBlockSelector ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }} />
+              <ChevronDown size={14} color="var(--text-muted)" style={{ marginLeft: 'auto', transform: showBlockSelector ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }} />
             </button>
             </Popover.Trigger>
 
             {block && (
-              <div className="block-bar-name" style={{ padding: '12px 16px', borderRight: '1px solid rgba(255,255,255,0.05)', display: 'flex', alignItems: 'center', gap: '8px', minWidth: '160px' }}>
-                <div style={{ fontSize: '0.5rem', letterSpacing: '0.3em', color: '#888', flexShrink: 0, fontFamily: 'var(--fm)' }}>NAZIV</div>
+              <div className="block-bar-name" style={{ padding: '12px 16px', borderRight: '1px solid var(--border)', display: 'flex', alignItems: 'center', gap: '8px', minWidth: '160px' }}>
+                <div style={{ fontSize: '0.58rem', fontWeight: 700, letterSpacing: '0.16em', color: 'var(--text-muted)', flexShrink: 0 }}>NAZIV</div>
                 <EditableField value={block.name} placeholder="Naziv programa"
                   onSave={async v => {
                     await supabase.from('blocks').update({ name: v }).eq('id', block.id)
@@ -1546,7 +1544,7 @@ export function AthletePanel({
             )}
 
             {saving && (
-              <div style={{ padding: '0 14px', display: 'flex', alignItems: 'center', borderLeft: '1px solid rgba(255,255,255,0.05)' }}>
+              <div style={{ padding: '0 14px', display: 'flex', alignItems: 'center', borderLeft: '1px solid var(--border)' }}>
                 <Loader2 size={13} color="#555" style={{ animation: 'spin 1s linear infinite' }} />
               </div>
             )}
@@ -1554,9 +1552,6 @@ export function AthletePanel({
 
           <div className="block-bar-actions" style={{ display: 'flex', alignItems: 'stretch' }}>
             <button onClick={createBlock} className="block-action-btn"
-              style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', padding: '0 14px', background: 'transparent', border: 'none', borderLeft: '1px solid rgba(255,255,255,0.05)', cursor: 'pointer', color: 'rgba(255,255,255,0.55)', fontSize: '0.6rem', letterSpacing: '0.15em', fontFamily: 'var(--fm)', fontWeight: 700, transition: 'all 0.15s', whiteSpace: 'nowrap' as const }}
-              onMouseEnter={e => { e.currentTarget.style.color = '#fff'; e.currentTarget.style.background = '#111113' }}
-              onMouseLeave={e => { e.currentTarget.style.color = 'rgba(255,255,255,0.4)'; e.currentTarget.style.background = 'transparent' }}
               title="Novi blok">
               <Plus size={13} /><span className="block-btn-label"> NOVI BLOK</span>
             </button>
@@ -1564,9 +1559,6 @@ export function AthletePanel({
               {/* Kilaže glavnih liftova iz prošlog bloka — nema smisla u uređivaču predložaka */}
               {!goalFilter && (
                 <button onClick={() => setShowPrevLifts(true)} className="block-action-btn"
-                  style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', padding: '0 14px', background: 'transparent', border: 'none', borderLeft: '1px solid rgba(255,255,255,0.05)', cursor: 'pointer', color: 'rgba(255,255,255,0.55)', fontSize: '0.6rem', letterSpacing: '0.15em', fontFamily: 'var(--fm)', fontWeight: 700, transition: 'all 0.15s', whiteSpace: 'nowrap' as const }}
-                  onMouseEnter={e => { e.currentTarget.style.color = '#facc15'; e.currentTarget.style.background = '#111113' }}
-                  onMouseLeave={e => { e.currentTarget.style.color = 'rgba(255,255,255,0.4)'; e.currentTarget.style.background = 'transparent' }}
                   title="Kilaže squata, bencha i deadlifta iz prošlog bloka">
                   <HistoryIcon size={13} /><span className="block-btn-label"> PROŠLI BLOK</span>
                 </button>
@@ -1575,9 +1567,6 @@ export function AthletePanel({
               {/* Projekcija kilaža za kraj bloka — trener/admin upisuje, lifter vidi na svom treningu */}
               {!goalFilter && (
                 <button onClick={() => setShowProjections(true)} className="block-action-btn"
-                  style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', padding: '0 14px', background: 'transparent', border: 'none', borderLeft: '1px solid rgba(255,255,255,0.05)', cursor: 'pointer', color: 'rgba(255,255,255,0.55)', fontSize: '0.6rem', letterSpacing: '0.15em', fontFamily: 'var(--fm)', fontWeight: 700, transition: 'all 0.15s', whiteSpace: 'nowrap' as const }}
-                  onMouseEnter={e => { e.currentTarget.style.color = '#4ade80'; e.currentTarget.style.background = '#111113' }}
-                  onMouseLeave={e => { e.currentTarget.style.color = 'rgba(255,255,255,0.4)'; e.currentTarget.style.background = 'transparent' }}
                   title="Projekcija kilaža squata, bencha i deadlifta za kraj bloka">
                   <TrendingUp size={13} /><span className="block-btn-label"> PROJEKCIJE</span>
                 </button>
@@ -1589,23 +1578,14 @@ export function AthletePanel({
                   onClose={() => setShowProjections(false)} />
               )}
               <button onClick={copyBlock} className="block-action-btn"
-                style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', padding: '0 14px', background: 'transparent', border: 'none', borderLeft: '1px solid rgba(255,255,255,0.05)', cursor: 'pointer', color: 'rgba(255,255,255,0.55)', fontSize: '0.6rem', letterSpacing: '0.15em', fontFamily: 'var(--fm)', fontWeight: 700, transition: 'all 0.15s', whiteSpace: 'nowrap' as const }}
-                onMouseEnter={e => { e.currentTarget.style.color = '#fff'; e.currentTarget.style.background = '#111113' }}
-                onMouseLeave={e => { e.currentTarget.style.color = 'rgba(255,255,255,0.4)'; e.currentTarget.style.background = 'transparent' }}
                 title="Kopiraj blok">
                 <Copy size={13} /><span className="block-btn-label"> KOPIRAJ</span>
               </button>
               <button onClick={() => { setDuplicateName(`${block.name} (kopija)`); setDuplicateTarget(''); setShowDupModal(true) }} className="block-action-btn"
-                style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', padding: '0 14px', background: 'transparent', border: 'none', borderLeft: '1px solid rgba(255,255,255,0.05)', cursor: 'pointer', color: 'rgba(255,255,255,0.55)', fontSize: '0.6rem', letterSpacing: '0.15em', fontFamily: 'var(--fm)', fontWeight: 700, transition: 'all 0.15s', whiteSpace: 'nowrap' as const }}
-                onMouseEnter={e => { e.currentTarget.style.color = '#60a5fa'; e.currentTarget.style.background = '#111113' }}
-                onMouseLeave={e => { e.currentTarget.style.color = 'rgba(255,255,255,0.4)'; e.currentTarget.style.background = 'transparent' }}
                 title="Dupliciraj na...">
                 <Copy size={13} /><span className="block-btn-label"> DUPLIKAT</span>
               </button>
-              <button onClick={deleteBlock} className="block-action-btn"
-                style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', padding: '0 14px', background: 'transparent', border: 'none', borderLeft: '1px solid rgba(255,255,255,0.05)', cursor: 'pointer', color: 'rgba(239,68,68,0.5)', fontSize: '0.6rem', letterSpacing: '0.15em', fontFamily: 'var(--fm)', fontWeight: 700, transition: 'all 0.15s', whiteSpace: 'nowrap' as const }}
-                onMouseEnter={e => { e.currentTarget.style.color = '#ef4444'; e.currentTarget.style.background = 'rgba(239,68,68,0.06)' }}
-                onMouseLeave={e => { e.currentTarget.style.color = 'rgba(239,68,68,0.5)'; e.currentTarget.style.background = 'transparent' }}
+              <button onClick={deleteBlock} className="block-action-btn del"
                 title="Briši blok">
                 <Trash2 size={13} /><span className="block-btn-label"> BRIŠI</span>
               </button>
@@ -1615,21 +1595,21 @@ export function AthletePanel({
 
         {allBlocks.length > 0 && (
           <Popover.Content className="ui-pop" side="bottom" align="start" sideOffset={4} collisionPadding={12}
-            style={{ width: 'var(--radix-popover-trigger-width)', background: '#09090e', border: '1px solid var(--border)', borderRadius: 'var(--t-r)', boxShadow: '0 24px 64px rgba(0,0,0,0.8)', maxHeight: 'min(280px, var(--radix-popover-content-available-height))', overflowY: 'auto' }}>
+            style={{ width: 'var(--radix-popover-trigger-width)', background: 'var(--surface-2)', border: '1px solid var(--border-strong)', borderRadius: 'var(--t-r)', boxShadow: '0 24px 64px rgba(0,0,0,0.8)', maxHeight: 'min(280px, var(--radix-popover-content-available-height))', overflowY: 'auto' }}>
             {allBlocks.map(b => {
               const isCurrent = currentBlock?.id === b.id
               const isOpen = b.id === block?.id
               return (
-                <div key={b.id} style={{ display: 'flex', alignItems: 'stretch', borderBottom: '1px solid var(--border)', background: isOpen ? '#111113' : 'transparent' }}>
+                <div key={b.id} style={{ display: 'flex', alignItems: 'stretch', borderBottom: '1px solid var(--border)', background: isOpen ? 'var(--surface-3)' : 'transparent' }}>
                   {/* klik na blok ga samo otvara */}
                   <button onClick={() => switchBlock(b.id)}
                     style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: '12px', padding: '12px 16px', background: 'transparent', border: 'none', cursor: 'pointer', textAlign: 'left', transition: 'background 0.12s' }}
-                    onMouseEnter={e => e.currentTarget.style.background = '#111113'}
+                    onMouseEnter={e => e.currentTarget.style.background = 'var(--surface-3)'}
                     onMouseLeave={e => e.currentTarget.style.background = 'transparent'}>
-                    <div style={{ width: '7px', height: '7px', borderRadius: '50%', background: isCurrent ? '#22c55e' : b.status === 'completed' ? '#60a5fa' : '#333', flexShrink: 0 }} />
+                    <div style={{ width: '7px', height: '7px', borderRadius: '50%', background: isCurrent ? 'var(--t-ok)' : b.status === 'completed' ? 'var(--text-muted)' : 'var(--surface-hi)', flexShrink: 0 }} />
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ fontSize: '0.84rem', fontWeight: 500, color: '#e0e0e0', fontFamily: 'var(--fm)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{b.name}</div>
-                      <div style={{ fontSize: '0.56rem', color: '#666', marginTop: '1px', fontFamily: 'var(--fm)' }}>
+                      <div style={{ fontSize: '0.66rem', color: 'var(--text-muted)', marginTop: '2px', fontFamily: 'var(--fm)' }}>
                         {isOpen && <span style={{ color: '#aaa', letterSpacing: '0.12em' }}>OTVOREN · </span>}{b.start_date} — {b.end_date}
                       </div>
                     </div>
@@ -1639,9 +1619,9 @@ export function AthletePanel({
                     aria-pressed={isCurrent}
                     aria-label={isCurrent ? `${b.name} je trenutni blok` : `Označi ${b.name} kao trenutni blok`}
                     title={isCurrent ? 'Trenutni blok — lifter trenira po njemu, projekcije se odnose na njega' : 'Označi kao trenutni blok'}
-                    style={{ display: 'flex', alignItems: 'center', gap: '7px', padding: '0 14px', background: 'transparent', border: 'none', borderLeft: '1px solid var(--border)', cursor: isCurrent ? 'default' : 'pointer', color: isCurrent ? '#22c55e' : '#555', fontFamily: 'var(--fm)', fontSize: '0.5rem', letterSpacing: '0.16em', fontWeight: 700, flexShrink: 0, transition: 'color 0.12s' }}
+                    style={{ display: 'flex', alignItems: 'center', gap: '7px', padding: '0 14px', background: 'transparent', border: 'none', borderLeft: '1px solid var(--border)', cursor: isCurrent ? 'default' : 'pointer', color: isCurrent ? 'var(--t-ok)' : 'var(--text-muted)', fontFamily: 'var(--fm)', fontSize: '0.5rem', letterSpacing: '0.16em', fontWeight: 700, flexShrink: 0, transition: 'color 0.12s' }}
                     onMouseEnter={e => { if (!isCurrent) e.currentTarget.style.color = '#22c55e' }}
-                    onMouseLeave={e => { if (!isCurrent) e.currentTarget.style.color = '#555' }}>
+                    onMouseLeave={e => { if (!isCurrent) e.currentTarget.style.color = 'var(--text-muted)' }}>
                     <span style={{ width: '20px', height: '20px', borderRadius: '50%', display: 'grid', placeItems: 'center', border: '1.5px solid currentColor', background: isCurrent ? 'rgba(34,197,94,0.15)' : 'transparent' }}>
                       <Check size={11} strokeWidth={3} />
                     </span>
@@ -1665,9 +1645,8 @@ export function AthletePanel({
         <div style={{ textAlign: 'center', padding: '60px 0' }}>
           <div style={{ fontFamily: 'var(--fd)', fontSize: '3rem', opacity: 0.1, marginBottom: '12px', color: '#fff' }}>—</div>
           <div style={{ color: 'rgba(255,255,255,0.55)', fontSize: '0.75rem', letterSpacing: '0.2em', marginBottom: '24px', fontFamily: 'var(--fm)' }}>NEMA BLOKA</div>
-          <button onClick={createBlock}
-            style={{ padding: '12px 28px', background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.18)', color: '#f0f0f0', cursor: 'pointer', fontSize: '0.7rem', letterSpacing: '0.25em', fontFamily: 'var(--fm)', fontWeight: 700, borderRadius: 'var(--t-r-sm)' }}>
-            + KREIRAJ PRVI BLOK
+          <button onClick={createBlock} className="btn-a primary">
+            <Plus size={14} /> Kreiraj prvi blok
           </button>
         </div>
       ) : (
@@ -1702,68 +1681,51 @@ export function AthletePanel({
             />
           ))}
           </BlockSuggestionsProvider>
-          <button onClick={addWeek}
-            style={{ width: '100%', padding: '14px', background: 'transparent', border: '1px dashed rgba(255,255,255,0.18)', color: 'rgba(255,255,255,0.55)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px', fontSize: '0.68rem', letterSpacing: '0.3em', fontFamily: 'var(--fm)', fontWeight: 700, transition: 'all 0.2s', borderRadius: 'var(--t-r-sm)' }}
-            onMouseEnter={e => { e.currentTarget.style.borderColor = 'rgba(255,255,255,0.4)'; e.currentTarget.style.color = '#f0f0f0' }}
-            onMouseLeave={e => { e.currentTarget.style.borderColor = 'rgba(255,255,255,0.18)'; e.currentTarget.style.color = 'rgba(255,255,255,0.35)' }}>
-            <Plus size={13} /> DODAJ TJEDAN {(block.weeks?.length ?? 0) + 1}
+          <button onClick={addWeek} className="te-new">
+            <Plus size={14} /> Dodaj tjedan {(block.weeks?.length ?? 0) + 1}
           </button>
         </>
       )}
 
       {showDupModal && block && (
-        <div style={{ position: 'fixed', inset: 0, zIndex: 4000, background: 'rgba(0,0,0,0.85)', backdropFilter: 'blur(12px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px' }}
-          onClick={() => setShowDupModal(false)}>
-          <div style={{ width: '100%', maxWidth: '460px', background: '#0d0d16', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 'var(--t-r)', padding: '28px', animation: 'slideUp 0.25s ease' }}
-            onClick={e => e.stopPropagation()}>
-            <div style={{ fontSize: '0.55rem', letterSpacing: '0.4em', color: 'rgba(255,255,255,0.55)', marginBottom: '6px', fontFamily: 'var(--fm)' }}>DUPLICIRAJ BLOK</div>
-            <div style={{ fontSize: '1.2rem', fontWeight: 800, color: '#fff', fontFamily: 'var(--fd)', marginBottom: '24px' }}>{block.name}</div>
-            <div style={{ marginBottom: '16px' }}>
-              <div style={{ fontSize: '0.58rem', letterSpacing: '0.25em', color: 'rgba(255,255,255,0.55)', marginBottom: '8px', fontFamily: 'var(--fm)' }}>NAZIV KOPIJE</div>
-              <input value={duplicateName} onChange={e => setDuplicateName(e.target.value)}
-                style={{ width: '100%', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', color: '#fff', padding: '10px 14px', fontSize: '0.88rem', outline: 'none', fontFamily: 'var(--fm)', borderRadius: 'var(--t-r-sm)', boxSizing: 'border-box' as const }} />
-            </div>
-            <div style={{ marginBottom: '24px' }}>
-              <div style={{ fontSize: '0.58rem', letterSpacing: '0.25em', color: 'rgba(255,255,255,0.55)', marginBottom: '8px', fontFamily: 'var(--fm)' }}>KOPIRAJ NA KORISNIKA</div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', maxHeight: '200px', overflowY: 'auto' }}>
-                {allAthletes.filter(a => a.id !== athlete.id).map(a => (
-                  <button key={a.id} onClick={() => setDuplicateTarget(a.id)}
-                    style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '10px 14px', background: duplicateTarget === a.id ? 'rgba(239,53,53,0.08)' : 'transparent', border: `1px solid ${duplicateTarget === a.id ? 'rgba(239,53,53,0.35)' : 'rgba(255,255,255,0.06)'}`, borderRadius: 'var(--t-r-sm)', cursor: 'pointer', textAlign: 'left', transition: 'all 0.15s' }}>
-                    <div style={{ width: '30px', height: '30px', borderRadius: '50%', background: 'rgba(255,255,255,0.07)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.65rem', fontWeight: 800, color: '#fff', flexShrink: 0 }}>
-                      {a.full_name?.split(' ').map((n: string) => n[0]).join('').slice(0,2).toUpperCase()}
-                    </div>
-                    <div style={{ flex: 1 }}>
-                      <div style={{ fontSize: '0.82rem', color: '#fff', fontWeight: 600, fontFamily: 'var(--fm)' }}>{a.full_name}</div>
-                      <div style={{ fontSize: '0.54rem', color: 'rgba(255,255,255,0.55)', letterSpacing: '0.1em' }}>{a.role}</div>
-                    </div>
-                    {duplicateTarget === a.id && <Check size={12} color="#818cf8" />}
-                  </button>
-                ))}
+        <Dialog.Root open onOpenChange={o => { if (!o) setShowDupModal(false) }}>
+          <Dialog.Overlay className="tp-scrim">
+            <Dialog.Content className="tp-modal" style={{ maxWidth: '480px' }} aria-describedby={undefined}>
+              <div className="tp-modal-h">
+                <div>
+                  <div className="tp-eyebrow"><span>Dupliciraj blok</span></div>
+                  <Dialog.Title className="tp-h2">{block.name}</Dialog.Title>
+                </div>
+                <Dialog.Close className="tp-icon" aria-label="Zatvori"><X size={16} /></Dialog.Close>
               </div>
-            </div>
-            <div style={{ display: 'flex', gap: '8px' }}>
-              <button onClick={() => setShowDupModal(false)}
-                style={{ flex: 1, padding: '10px', background: 'transparent', border: '1px solid rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.55)', cursor: 'pointer', fontSize: '0.68rem', letterSpacing: '0.15em', fontFamily: 'var(--fm)', borderRadius: 'var(--t-r-sm)' }}>
-                ODUSTANI
-              </button>
-              <button onClick={duplicateBlockTo} disabled={!duplicateTarget || !duplicateName || saving}
-                style={{ flex: 1, padding: '10px', background: duplicateTarget && duplicateName ? 'rgba(99,102,241,0.2)' : 'rgba(255,255,255,0.05)', border: `1px solid ${duplicateTarget && duplicateName ? 'rgba(99,102,241,0.5)' : 'transparent'}`, color: duplicateTarget && duplicateName ? '#a5b4fc' : 'rgba(255,255,255,0.2)', cursor: duplicateTarget && duplicateName ? 'pointer' : 'not-allowed', fontSize: '0.68rem', letterSpacing: '0.15em', fontFamily: 'var(--fm)', fontWeight: 700, borderRadius: 'var(--t-r-sm)', transition: 'all 0.2s' }}>
-                {saving ? 'DUPLICIRA...' : 'DUPLICIRAJ'}
-              </button>
-            </div>
-          </div>
-        </div>
+              <div className="tp-modal-b">
+                <label className="tp-field">
+                  <span className="tp-label">Naziv kopije</span>
+                  <input value={duplicateName} onChange={e => setDuplicateName(e.target.value)} />
+                </label>
+                <div className="tp-label" style={{ margin: '20px 0 8px' }}>Kopiraj na korisnika</div>
+                <div className="recipients" style={{ maxHeight: '240px' }}>
+                  {allAthletes.filter(a => a.id !== athlete.id).map(a => (
+                    <button key={a.id} onClick={() => setDuplicateTarget(a.id)} aria-pressed={duplicateTarget === a.id} className={'recipient' + (duplicateTarget === a.id ? ' on' : '')}>
+                      <span className="a-avatar">{a.full_name?.split(' ').map((n: string) => n[0]).join('').slice(0,2).toUpperCase()}</span>
+                      <span className="nm">{a.full_name}</span>
+                      {duplicateTarget === a.id && <Check size={16} />}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="tp-modal-f">
+                <button className="tp-btn" onClick={() => setShowDupModal(false)}>Odustani</button>
+                <button className="tp-btn tp-btn--fill" onClick={duplicateBlockTo} disabled={!duplicateTarget || !duplicateName || saving}>{saving ? 'Dupliciram…' : 'Dupliciraj'}</button>
+              </div>
+            </Dialog.Content>
+          </Dialog.Overlay>
+        </Dialog.Root>
       )}
 
       <style>{`
         @keyframes dropDown { from { opacity:0; transform:translateY(-6px) } to { opacity:1; transform:none } }
         @keyframes slideUp  { from { opacity:0; transform:translateY(12px) } to { opacity:1; transform:none } }
-        .add-btn { display:flex; align-items:center; gap:6px; width:100%; padding:10px 14px; background:transparent; border:1px dashed rgba(255,255,255,0.15); color:rgba(255,255,255,0.55); cursor:pointer; font-size:0.65rem; letter-spacing:0.2em; font-family:var(--fm); font-weight:700; transition:all 0.2s; border-radius:var(--t-r-sm); justify-content:center; margin-top:6px; }
-        .add-btn:hover { border-color:rgba(255,255,255,0.4); color:#f0f0f0; background:rgba(255,255,255,0.04); }
-        .icon-btn-danger { background:transparent; border:none; cursor:pointer; color:rgba(255,255,255,0.55); padding:6px; display:flex; align-items:center; justify-content:center; border-radius:var(--t-r-sm); transition:all 0.15s; }
-        .icon-btn-danger:hover { color:#ef4444; background:rgba(239,68,68,0.08); }
-        .cat-btn { padding:4px 12px; font-size:0.62rem; letter-spacing:0.1em; font-weight:700; cursor:pointer; font-family:var(--fm); background:rgba(255,255,255,0.04); color:rgba(255,255,255,0.55); border:1px solid var(--border); border-radius:var(--t-r-sm); transition:all 0.15s; }
-        .cat-btn-active, .cat-btn:hover { background:rgba(255,255,255,0.08); color:#f0f0f0; border-color:rgba(255,255,255,0.2); }
         @keyframes fadeUp { from { opacity:0; transform:translateY(8px) } to { opacity:1; transform:none } }
         @keyframes fadeIn { from { opacity:0 } to { opacity:1 } }
         @keyframes spin { to { transform:rotate(360deg) } }
