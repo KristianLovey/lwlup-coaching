@@ -76,7 +76,7 @@ export default function Navbar({ variant = 'transparent', backLink, simple }: Na
   }, [variant])
 
   useEffect(() => {
-    const fn = () => { if (window.innerWidth > 768) setMenuOpen(false) }
+    const fn = () => { if (window.innerWidth > 1023) setMenuOpen(false) }
     window.addEventListener('resize', fn)
     return () => window.removeEventListener('resize', fn)
   }, [])
@@ -121,7 +121,8 @@ export default function Navbar({ variant = 'transparent', backLink, simple }: Na
     const isPrimary = !loggedIn
 
     return (
-      <Link href={href} style={{ textDecoration: 'none', width: mobile ? '100%' : 'auto' }} onClick={() => setMenuOpen(false)}>
+      // bez prefetcha: /auth i /training povlače Supabase (~64 KB) svakom posjetitelju
+      <Link href={href} prefetch={false} style={{ textDecoration: 'none', width: mobile ? '100%' : 'auto' }} onClick={() => setMenuOpen(false)}>
         <button className={isPrimary ? 'nav-cta-primary' : 'nav-cta-secondary'}
           style={{
             width: mobile ? '100%' : 'auto',
@@ -175,7 +176,7 @@ export default function Navbar({ variant = 'transparent', backLink, simple }: Na
             {/* Atributi moraju pratiti omjer datoteke (1481×1080 ≈ 1.3713): 73 px → 100.1 px,
                 pa je širina 100 i kad preglednik zaokružuje i kad odsijeca. Kod 72 px (98.7)
                 ispadne 99 ≠ 98 i Next javlja "width or height modified, but not the other". */}
-            <Image src="/slike/logopng.png" alt="LWL UP" width={100} height={73} loading="eager"
+            <Image src="/slike/logopng.png" alt="LWL UP" width={100} height={73} priority
               className="nav-logo-img" style={{ height: '73px', width: 'auto' }} />
           </Link>
           {pathname === '/' && <MeetAnnouncement />}
@@ -248,7 +249,7 @@ export default function Navbar({ variant = 'transparent', backLink, simple }: Na
 
       {/* Mobile menu */}
       <div className="nav-mobile-menu" style={{
-        position: 'fixed', top: '64px', left: 0, right: 0, bottom: 0, zIndex: 199,
+        position: 'fixed', top: '80px', left: 0, right: 0, bottom: 0, zIndex: 199,
         background: '#0a0a0a', display: 'flex', flexDirection: 'column',
         padding: '32px 24px 60px', overflowY: 'auto',
         opacity: menuOpen ? 1 : 0,
@@ -344,8 +345,10 @@ export default function Navbar({ variant = 'transparent', backLink, simple }: Na
       <style>{`
         .nav-cta-primary:hover  { background:var(--s-accent, #9b5cff) !important; color:#fff !important; border-color:var(--s-accent, #9b5cff) !important; }
         .nav-cta-secondary:hover { background:rgba(255,255,255,0.08) !important; border-color:rgba(255,255,255,0.6) !important; }
-        @media (min-width: 769px) { .nav-desktop { display:flex !important; } .nav-hamburger { display:none !important; } }
-        @media (max-width: 768px) { nav { padding:0 20px !important; height:64px !important; } .nav-desktop { display:none !important; } .nav-hamburger { display:flex !important; } .nav-logo-img { height:52px !important; } }
+        /* puni izbornik (logo + stavke + jezik + prijava) treba ~970 px; ispod toga gumb Prijava bježi preko ruba */
+        @media (min-width: 1024px) { .nav-desktop { display:flex !important; } .nav-hamburger { display:none !important; } }
+        @media (max-width: 1023px) { .nav-desktop { display:none !important; } .nav-hamburger { display:flex !important; } }
+        @media (max-width: 768px) { nav { padding:0 20px !important; height:64px !important; } .nav-mobile-menu { top:64px !important; } .nav-logo-img { height:52px !important; } }
         :root.is-native nav { top: 0 !important; height: calc(56px + env(safe-area-inset-top)) !important; padding-top: env(safe-area-inset-top) !important; background: #0a0a0a !important; backdrop-filter: none !important; }
         :root.is-native .nav-mobile-menu { top: calc(56px + env(safe-area-inset-top)) !important; }
         :root.is-native .nav-logo-img { height: 44px !important; }

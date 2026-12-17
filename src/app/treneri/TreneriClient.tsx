@@ -58,6 +58,7 @@ export default function TreneriClient({ stats }: { stats: Record<string, CoachSt
   return (
     <div className="s-page">
       <Navbar variant="solid" />
+      <main>
 
       <PageHero eyebrow={c.eyebrow} title={c.title} desc={c.desc}>
         <div className="tr-hero-btns">
@@ -99,6 +100,7 @@ export default function TreneriClient({ stats }: { stats: Record<string, CoachSt
 
       <PageCta title={c.ctaTitle} sub={c.ctaDesc} primary={{ href: '/survey', label: c.ctaBtn }} secondary={{ href: '/team', label: t('nav.team') }} />
 
+      </main>
       <Footer />
 
       <style>{`

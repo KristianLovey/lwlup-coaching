@@ -929,7 +929,7 @@ const styles = (
     .s-page .sv-mode[aria-checked="true"] { border-color: var(--s-accent); background: linear-gradient(180deg, rgba(155,92,255,0.12), rgba(155,92,255,0.02) 70%), var(--s-card); }
     .sv-mode[aria-checked="true"]::after { content: ''; position: absolute; left: -1px; right: -1px; top: -1px; height: 3px; background: var(--s-accent); }
     .sv-mode-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
-    .sv-mode-n { font-family: var(--fd); font-weight: 700; font-size: 0.95rem; letter-spacing: 0.1em; color: var(--s-faint); }
+    .sv-mode-n { font-family: var(--fd); font-weight: 700; font-size: 0.95rem; letter-spacing: 0.1em; color: var(--s-mute); }
     .sv-mode[aria-checked="true"] .sv-mode-n { color: var(--s-accent); }
     .sv-mode-top i { width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--s-line-2); color: #fff; }
     .sv-mode[aria-checked="true"] .sv-mode-top i { background: var(--s-accent); border-color: var(--s-accent); }

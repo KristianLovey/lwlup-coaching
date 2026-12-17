@@ -184,6 +184,7 @@ export default function LifterClient({ profile }: { profile: LifterProfile }) {
     <div className="s-page lf">
       <noscript><style>{'.s-rv{opacity:1!important;transform:none!important}'}</style></noscript>
       <Navbar variant="transparent" />
+      <main>
 
       {/* ══ HERO ══════════════════════════════════════════════════ */}
       <section className="lf-hero">
@@ -367,6 +368,7 @@ export default function LifterClient({ profile }: { profile: LifterProfile }) {
 
       <PageCta title={`${t('team.cta.title1')} ${t('team.cta.title2')}`} sub={t('team.cta.desc')}
         primary={{ href: '/survey', label: t('team.cta.btn') }} secondary={{ href: '/team', label: t('nav.team') }} />
+      </main>
       <Footer />
 
       <style>{`

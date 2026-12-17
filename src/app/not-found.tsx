@@ -26,7 +26,7 @@ export default function NotFound() {
     <div className="s-page">
       <Navbar variant="solid" />
 
-      <section className="nf">
+      <main className="nf">
         <div className="ph-bg" aria-hidden />
         <StarSky className="ph-sky" meteors={false} density={0.75} />
 
@@ -60,7 +60,7 @@ export default function NotFound() {
             </div>
           </div>
         </div>
-      </section>
+      </main>
 
       <style>{`
         .nf { position: relative; overflow: hidden; min-height: 100svh; display: flex; align-items: center;
@@ -96,7 +96,7 @@ export default function NotFound() {
           .nf-judges { align-items: flex-end; }
         }
         @media (max-width: 768px) {
-          .s-page section.nf { padding: calc(var(--s-nav) + 28px) 20px 40px !important; }
+          .s-page main.nf { padding: calc(var(--s-nav) + 28px) 20px 40px !important; }
         }
         @media (max-width: 560px) {
           .nf-title { font-size: clamp(3rem, 16vw, 4rem); }

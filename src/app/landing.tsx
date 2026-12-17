@@ -16,7 +16,7 @@ import { useReveal } from '@/app/components/site/use-reveal'
 import { Num } from '@/components/ui/num'
 import { useLanguage } from '@/context/LanguageContext'
 import { FAQ, type Faq } from '@/lib/faq'
-import { animate } from 'motion/react'
+import { animate } from 'motion/mini'
 import { OFFER } from '@/lib/coaching'
 import '@/app/site.css'
 
@@ -136,7 +136,7 @@ function FaqItem({ f, i }: { f: Faq; i: number }) {
       d.open = true
       const to = b.scrollHeight
       const a = animate(b, { height: [from, to], opacity: [from ? Number(getComputedStyle(b).opacity) : 0, 1] }, { duration: 0.55, ease: [0.16, 1, 0.3, 1] })
-      animate(b.firstElementChild as HTMLElement, { y: [10, 0] }, { duration: 0.55, ease: [0.16, 1, 0.3, 1] })
+      animate(b.firstElementChild as HTMLElement, { transform: ['translateY(10px)', 'none'] }, { duration: 0.55, ease: [0.16, 1, 0.3, 1] })
       ctl.current = a
       a.then(done)
     } else {
@@ -203,6 +203,7 @@ export default function Landing() {
     <div className="s-page home">
       <noscript><style>{'.s-rv{opacity:1!important;transform:none!important}.lm .lm-path{stroke-dashoffset:0!important}.hero-bg,.hero-sky{opacity:1!important}'}</style></noscript>
       <Navbar variant="transparent" />
+      <main>
       <ScrollToTop />
 
       {/* ══ HERO ══════════════════════════════════════════════════ */}
@@ -453,6 +454,7 @@ export default function Landing() {
         </div>
       </section>
 
+      </main>
       <Footer />
 
       <style>{`

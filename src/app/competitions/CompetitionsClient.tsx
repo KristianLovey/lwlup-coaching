@@ -1,5 +1,6 @@
 'use client'
 import { useState, useEffect, type CSSProperties } from 'react'
+import dynamic from 'next/dynamic'
 import Image from 'next/image'
 import { MapPin, Users, ChevronDown, ExternalLink, Trophy } from 'lucide-react'
 import Footer from '@/app/components/Footer'
@@ -9,11 +10,13 @@ import PageCta from '@/app/components/site/PageCta'
 import { useReveal } from '@/app/components/site/use-reveal'
 import { Collapse } from '@/components/ui/collapse'
 import { Num } from '@/components/ui/num'
-import { MeetGallery } from '@/app/components/site/MeetGallery'
 import { MEET_GALLERIES } from '@/lib/galleries'
 import type { CompAthlete, Competition } from '@/lib/public-data'
 import { useLanguage } from '@/context/LanguageContext'
 import '@/app/site.css'
+
+// Galerija (Radix Dialog + povlačenje prstom) se učita tek kad je netko otvori
+const MeetGallery = dynamic(() => import('@/app/components/site/MeetGallery').then(x => x.MeetGallery), { ssr: false })
 
 type Athlete = CompAthlete
 
@@ -187,7 +190,7 @@ function NextUp({ comp }: { comp: Competition }) {
   )
 }
 
-export default function CompetitionsClient({ initial }: { initial: Competition[] }) {
+export default function CompetitionsClient({ initial, today }: { initial: Competition[]; today: string }) {
   const { t } = useLanguage()
   const now = useNow()
   // Podaci stižu sa servera (page.tsx); nema učitavanja u pregledniku
@@ -208,7 +211,8 @@ export default function CompetitionsClient({ initial }: { initial: Competition[]
     })
     .sort((a, b) => (sortBy === 'date-asc' ? a.date.localeCompare(b.date) : b.date.localeCompare(a.date)))
 
-  const upcomingAll = competitions.filter(c => c.status !== 'completed' && (now == null || daysUntil(c.date, now) >= 0)).sort((a, b) => a.date.localeCompare(b.date))
+  // prije montiranja vrijedi datum sa servera: inače kartica prošlog natjecanja bljesne pa nestane i sve poskoči
+  const upcomingAll = competitions.filter(c => c.status !== 'completed' && (now == null ? c.date >= today : daysUntil(c.date, now) >= 0)).sort((a, b) => a.date.localeCompare(b.date))
   const next = upcomingAll[0]
   const kpis = {
     upcoming: competitions.filter(c => c.status !== 'completed').length,
@@ -225,6 +229,7 @@ export default function CompetitionsClient({ initial }: { initial: Competition[]
   return (
     <div className="s-page cm">
       <Navbar variant="solid" />
+      <main>
 
       <PageHero eyebrow={t('comp.eyebrow')} title={t('comp.title1')} dim={t('comp.title2')} desc={t('comp.desc')}
         aside={
@@ -273,7 +278,7 @@ export default function CompetitionsClient({ initial }: { initial: Competition[]
               ) : groups.map(g => (
                 <div key={g.y} className="cm-year">
                   <div className="cm-year-h">
-                    <span className="cm-year-n">{g.y}</span>
+                    <h2 className="cm-year-n">{g.y}</h2>
                     <i />
                     <span className="s-label">{g.list.length} {t('comp.count')}</span>
                   </div>
@@ -294,6 +299,7 @@ export default function CompetitionsClient({ initial }: { initial: Competition[]
       <PageCta title={`${t('team.cta.title1')} ${t('team.cta.title2')}`} sub={t('team.cta.desc')}
         primary={{ href: '/survey', label: t('team.cta.btn') }} secondary={{ href: '/team', label: t('nav.team') }} />
 
+      </main>
       <Footer />
 
       <style>{`
@@ -327,7 +333,7 @@ export default function CompetitionsClient({ initial }: { initial: Competition[]
         /* godina */
         .cm-year + .cm-year { margin-top: clamp(40px, 7vh, 72px); }
         .cm-year-h { display: flex; align-items: center; gap: 18px; margin-bottom: 16px; }
-        .cm-year-n { font-family: var(--fd); font-weight: 700; font-size: clamp(2.4rem, 5vw, 3.6rem); line-height: 1; color: transparent; -webkit-text-stroke: 1.5px rgba(255,255,255,0.35); }
+        .cm .cm-year-n { margin: 0; font-family: var(--fd); font-weight: 700; font-size: clamp(2.4rem, 5vw, 3.6rem); line-height: 1; color: transparent; -webkit-text-stroke: 1.5px rgba(255,255,255,0.35); }
         .cm-year-h i { flex: 1; height: 1px; background: var(--s-line); }
         .cm-cards { display: flex; flex-direction: column; gap: 10px; }
 
@@ -338,7 +344,7 @@ export default function CompetitionsClient({ initial }: { initial: Competition[]
         .cm-date { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; height: 92px; border: 1px solid var(--s-line-2); background: #111; }
         .cm-date b { font-family: var(--fd); font-weight: 700; font-size: 2.3rem; line-height: 1; color: #fff; }
         .cm-date span { font-size: 0.62rem; font-weight: 800; letter-spacing: 0.22em; text-transform: uppercase; color: var(--s-dim); }
-        .cm-date small { font-size: 0.56rem; letter-spacing: 0.16em; color: var(--s-faint); }
+        .cm-date small { font-size: 0.56rem; letter-spacing: 0.16em; color: var(--s-mute); }
         .cm-main { min-width: 0; }
         .cm-status { display: inline-flex; align-items: center; gap: 8px; font-size: 0.56rem; font-weight: 800; letter-spacing: 0.24em; color: var(--s-mute); }
         .cm-status i { width: 6px; height: 6px; border-radius: 50%; background: var(--s-faint); }
@@ -427,7 +433,7 @@ export default function CompetitionsClient({ initial }: { initial: Competition[]
           .cm-list { padding-top: 24px; }
           .cm-year + .cm-year { margin-top: 32px; }
           .cm-year-h { margin-bottom: 10px; gap: 12px; }
-          .cm-year-n { font-size: 2rem; -webkit-text-stroke-width: 1.2px; }
+          .cm .cm-year-n { font-size: 2rem; -webkit-text-stroke-width: 1.2px; }
           .cm-cards { gap: 8px; }
           .cm-row { grid-template-columns: 50px minmax(0, 1fr); gap: 12px; padding: 14px; }
           .cm-date { height: 58px; }

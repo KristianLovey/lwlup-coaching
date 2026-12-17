@@ -9,8 +9,6 @@ import { Loader2, Plus, Check, FolderOpen, ChevronDown, ChevronRight, X, Menu, H
 import { useRouter } from 'next/navigation'
 import type { Block, BlockSummary, Week, Exercise, WorkoutExercise, Workout } from './types'
 import { AppNav, EditableField, CompetitionBanner, WeekPanel } from './training-components'
-import { PrevBlockLiftsModal } from './PrevBlockLifts'
-import { BlockProjectionsModal } from './BlockProjections'
 import { currentBlockOf, prepareNewBlock, setCurrentBlock, withCurrent } from '@/lib/current-block'
 import { BlockSuggestionsProvider } from './block-suggestions'
 import { totalTonnage } from './training-setplan'
@@ -30,6 +28,9 @@ const BLOCK_SELECT = 'id, athlete_id, name, start_date, end_date, goal, status, 
   + 'actual_weight_kg, actual_rpe, actual_note, notes, completed, set_plan, '
   + 'exercise:exercises(id, name, category))))'
 const HubTab = dynamic(() => import('./training-hub').then(module => module.HubTab), { ssr: false, loading: TrainingLoader })
+// prozori: učitaju se tek kad ih lifter otvori
+const PrevBlockLiftsModal = dynamic(() => import('./PrevBlockLifts').then(module => module.PrevBlockLiftsModal), { ssr: false })
+const BlockProjectionsModal = dynamic(() => import('./BlockProjections').then(module => module.BlockProjectionsModal), { ssr: false })
 const MeetDayTab = dynamic(() => import('./training-meet').then(module => module.MeetDayTab), { ssr: false, loading: TrainingLoader })
 
 // ─── LOADER ───────────────────────────────────────────────────────

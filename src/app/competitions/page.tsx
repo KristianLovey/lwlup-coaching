@@ -6,5 +6,5 @@ import { loadCompetitions } from '@/lib/public-data'
 export const revalidate = 3600
 
 export default async function CompetitionsPage() {
-  return <CompetitionsClient initial={await loadCompetitions()} />
+  return <CompetitionsClient initial={await loadCompetitions()} today={new Date().toISOString().slice(0, 10)} />
 }

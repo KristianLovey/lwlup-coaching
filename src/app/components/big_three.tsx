@@ -230,7 +230,7 @@ export default function BigThree({ index = '04' }: { index?: string }) {
         .bt3-bar > i { flex: 1; height: 1px; background: var(--s-line); }
         .bt3-bar > p { margin: 0; max-width: 40ch; font-size: 0.84rem; line-height: 1.55; text-align: right; }
         .bt3-sbd { font-family: var(--fd); font-weight: 700; font-size: clamp(1.4rem, 2.2vw, 2rem); line-height: 1; white-space: nowrap; }
-        .bt3-sbd span { color: rgba(255,255,255,0.32); }
+        .bt3-sbd span { color: rgba(255,255,255,0.42); }
 
         /* pravila (1 stupac) + tri discipline; kartice su visoke koliko dopušta ekran */
         .bt3-row { display: grid; grid-template-columns: minmax(0, 1.16fr) minmax(0, 3fr); gap: clamp(12px, 1.6vw, 20px); align-items: stretch; }

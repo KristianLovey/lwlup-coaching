@@ -161,7 +161,7 @@ export default function CoachSelect({ head, coaches, stats, L, labels, cta }: {
         .cs-shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(10,10,10,0.35) 0%, transparent 22%, transparent 62%, rgba(10,10,10,0.85) 100%), radial-gradient(ellipse 80% 50% at 50% 100%, rgba(155,92,255,0.22), transparent 70%); }
         .cs-count { position: absolute; top: 16px; left: 18px; font-family: var(--fd); font-size: 0.95rem; letter-spacing: 0.1em; color: var(--s-mute); }
         .cs-count b { color: #fff; font-size: 1.3rem; }
-        .cs-tag { position: absolute; top: 16px; right: 16px; padding: 6px 10px; background: var(--s-accent); color: #fff; font-size: 0.56rem; font-weight: 800; letter-spacing: 0.22em; }
+        .cs-tag { position: absolute; top: 16px; right: 16px; padding: 6px 10px; background: var(--s-accent-ink); color: #fff; font-size: 0.56rem; font-weight: 800; letter-spacing: 0.22em; }
         .cs-arrows { position: absolute; left: 16px; bottom: 16px; display: flex; gap: 8px; }
         .cs-arrows button { width: 48px; height: 48px; display: inline-flex; align-items: center; justify-content: center; background: rgba(10,10,10,0.7); color: #fff; border: 1px solid rgba(255,255,255,0.3); cursor: pointer; backdrop-filter: blur(6px); transition: background 0.2s, color 0.2s, border-color 0.2s; }
         .cs-arrows button:hover { background: #fff; color: #000; border-color: #fff; }

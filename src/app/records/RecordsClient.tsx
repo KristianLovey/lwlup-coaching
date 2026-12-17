@@ -651,6 +651,7 @@ export default function RecordsClient({ clubMembers }: { clubMembers: string[] }
   return (
     <div className="s-page">
       <Navbar variant="solid" />
+      <main>
 
       <PageHero eyebrow={t('rec.eyebrow')} title={t('rec.title1')} dim={t('rec.title2')}
         aside={
@@ -740,6 +741,7 @@ export default function RecordsClient({ clubMembers }: { clubMembers: string[] }
       <PageCta title={t('team.cta.title1') + ' ' + t('team.cta.title2')} sub={t('team.cta.desc')}
         primary={{ href: '/survey', label: t('team.cta.btn') }} secondary={{ href: '/team', label: t('nav.team') }} />
 
+      </main>
       <Footer />
 
       <style>{`
@@ -770,7 +772,7 @@ export default function RecordsClient({ clubMembers }: { clubMembers: string[] }
         .rc-cells { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 1px; background: var(--s-line); border: 1px solid var(--s-line); }
         .rc-cell { position: relative; background: var(--s-card); padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; min-width: 0; transition: background 0.2s; }
         .rc-cell:hover { background: var(--s-card-2); }
-        .rc-lab { font-size: 0.5rem; font-weight: 800; letter-spacing: 0.24em; color: var(--s-faint); margin-bottom: 4px; }
+        .rc-lab { font-size: 0.5rem; font-weight: 800; letter-spacing: 0.24em; color: var(--s-mute); margin-bottom: 4px; }
         .rc-kg { font-family: var(--fd); font-weight: 700; font-size: 1.5rem; line-height: 1; font-variant-numeric: tabular-nums; }
         .rc-kg small { font-size: 0.46em; color: var(--s-mute); margin-left: 4px; font-family: var(--fm); font-weight: 600; }
         .rc-who { font-size: 0.78rem; font-weight: 600; color: rgba(255,255,255,0.86); display: flex; flex-wrap: wrap; align-items: center; gap: 6px; line-height: 1.35; }

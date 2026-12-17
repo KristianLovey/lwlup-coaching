@@ -196,6 +196,7 @@ export default function TeamClient({ initial }: { initial: AthleteStat[] }) {
   return (
     <div className="s-page">
       <Navbar variant="solid" />
+      <main>
 
       <PageHero eyebrow={t('team.eyebrow')} title="LWL UP" dim="TEAM" desc={t('team.desc')}
         aside={
@@ -236,7 +237,9 @@ export default function TeamClient({ initial }: { initial: AthleteStat[] }) {
                       {member.img ? (
                         <Image src={member.img} alt={member.name} fill
                           sizes="(max-width: 560px) 50vw, (max-width: 768px) calc(100vw - 40px), (max-width: 1200px) 50vw, 340px"
-                          unoptimized={!member.img.startsWith('/slike/')} loading="lazy" decoding="async"
+                          unoptimized={!member.img.startsWith('/slike/')} decoding="async"
+                          // prvi red je na mobitelu odmah na ekranu
+                          {...(i < 2 ? { priority: true } : { loading: 'lazy' as const })}
                           style={{ objectFit: 'cover' }}
                           onError={e => { (e.currentTarget as HTMLImageElement).style.display = 'none' }} />
                       ) : (
@@ -316,6 +319,7 @@ export default function TeamClient({ initial }: { initial: AthleteStat[] }) {
       <PageCta title={`${t('team.cta.title1')} ${t('team.cta.title2')}`} sub={t('team.cta.desc')}
         primary={{ href: '/survey', label: t('team.cta.btn') }} secondary={{ href: '/records', label: t('nav.records') }} />
 
+      </main>
       <Footer />
 
       {/* Admin: dodaj / uredi liftera */}

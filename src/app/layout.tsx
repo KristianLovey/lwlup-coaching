@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next'
 import { Oswald, Inter, JetBrains_Mono, Archivo } from 'next/font/google'
+import localFont from 'next/font/local'
 import './globals.css'
 import { LanguageProvider } from '@/context/LanguageContext'
 import { ErrorBoundary } from '@/components/ErrorBoundary'
@@ -22,6 +23,27 @@ const inter = Inter({
   subsets: ['latin'],
   display: 'swap',
   variable: '--font-in',
+})
+
+// Hrvatska slova (č ć đ š ž) u zasebnim malim datotekama. Googleov "latin-ext" ima ih zajedno sa
+// stotinama drugih (107 KB za oba fonta), a naslov se konačno iscrta tek kad on stigne.
+// Izdvojeno iz istih fontova (pyftsubset); u --fm i --fd stoje ispred Intera i Oswalda (globals.css),
+// pa se latin-ext preuzme samo ako se pojavi neko drugo slovo (npr. ő, ł).
+const interHr = localFont({
+  src: './fonts/inter-hr.woff2',
+  weight: '100 900',
+  display: 'swap',
+  adjustFontFallback: false,
+  variable: '--font-in-hr',
+  declarations: [{ prop: 'unicode-range', value: 'U+0106-0107, U+010C-010D, U+0110-0111, U+0160-0161, U+017D-017E' }],
+})
+const oswaldHr = localFont({
+  src: './fonts/oswald-hr.woff2',
+  weight: '200 700',
+  display: 'swap',
+  adjustFontFallback: false,
+  variable: '--font-os-hr',
+  declarations: [{ prop: 'unicode-range', value: 'U+0106-0107, U+010C-010D, U+0110-0111, U+0160-0161, U+017D-017E' }],
 })
 
 // Tekst i podaci u admin i trening panelu (globals.css: --fb, .lwl-panel; admin-os.css: --font-body).
@@ -76,7 +98,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     // data-scroll-behavior: Next privremeno gasi glatko skrolanje (globals.css) dok mijenja stranicu
     // suppressHydrationWarning: data-perf postavlja skripta ispod prije Reacta
-    <html lang="hr" data-scroll-behavior="smooth" suppressHydrationWarning className={`${oswald.variable} ${inter.variable} ${jetbrainsMono.variable} ${archivo.variable}`}>
+    <html lang="hr" data-scroll-behavior="smooth" suppressHydrationWarning className={`${oswald.variable} ${inter.variable} ${jetbrainsMono.variable} ${archivo.variable} ${interHr.variable} ${oswaldHr.variable}`}>
       <head>
         {/* način za slabije uređaje — mora prije prvog iscrtavanja, inače animacije bljesnu */}
         <script dangerouslySetInnerHTML={{ __html: PERF_BOOT_SCRIPT }} />
@@ -89,7 +111,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       {/* suppressHydrationWarning: ekstenzije preglednika (npr. Grammarly) dodaju atribute na <body>
           prije Reacta (data-gr-ext-installed…); vrijedi samo za atribute samog bodyja, ne za djecu */}
-      <body className={inter.className} suppressHydrationWarning>
+      <body suppressHydrationWarning>
         <CapacitorDetect />
         <LanguageProvider>
           <ErrorBoundary label="App">{children}</ErrorBoundary>

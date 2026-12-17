@@ -43,7 +43,7 @@
      Prije je to bio JetBrains Mono, pa je gotovo cijeli admin bio monospace (teže se čita,
      zauzima više mjesta). Sada je to font za tekst; mono ostaje samo za male oznake. */
   --fm: var(--fb);
-  --fd: var(--font-os), Oswald, system-ui, sans-serif;
+  --fd: var(--font-os-hr), var(--font-os), Oswald, system-ui, sans-serif;
 
   /* Trening editor i Meet Day se renderiraju i unutar OS-a — vežemo njihove
      plohe na OS tokene da prate i svijetlu temu. */
