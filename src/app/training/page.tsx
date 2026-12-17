@@ -2,10 +2,11 @@
 import * as Popover from '@radix-ui/react-popover'
 import { toast } from '@/components/ui/toast'
 import { confirmDialog } from '@/components/ui/confirm'
+import { Collapse } from '@/components/ui/collapse'
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react'
 import dynamic from 'next/dynamic'
 import { createClient } from '@/lib/supabase/client'
-import { Loader2, Plus, Check, FolderOpen, ChevronDown, ChevronRight, X, Menu, History as HistoryIcon, TrendingUp } from 'lucide-react'
+import { Loader2, Plus, Check, ChevronDown, ChevronRight, History as HistoryIcon, TrendingUp } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import type { Block, BlockSummary, Week, Exercise, WorkoutExercise, Workout } from './types'
 import { AppNav, EditableField, CompetitionBanner, WeekPanel } from './training-components'
@@ -38,19 +39,9 @@ const MeetDayTab = dynamic(() => import('./training-meet').then(module => module
 // prije nego što baza uopće odgovori.
 function TrainingLoader() {
   return (
-    <div role="status" aria-live="polite" style={{ padding: '8px 0 60px' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '18px', color: 'rgba(255,255,255,0.55)' }}>
-        <Loader2 size={14} style={{ animation: 'spin 1s linear infinite' }} />
-        <span style={{ fontSize: '0.62rem', letterSpacing: '0.22em', fontFamily: 'var(--fm)', fontWeight: 700 }}>UČITAVAMO TVOJ TRENING…</span>
-      </div>
-      {[0, 1, 2].map(i => (
-        <div key={i} className="t-skel" style={{ height: i === 0 ? '120px' : '74px', borderRadius: 'var(--t-r)', marginBottom: '10px', animationDelay: `${i * 0.15}s` }} />
-      ))}
-      <style>{`
-        .t-skel { background: linear-gradient(90deg, var(--t-s1) 0%, var(--t-s3) 50%, var(--t-s1) 100%); background-size: 200% 100%; border: 1px solid var(--t-border); animation: tSkel 1.4s ease-in-out infinite; }
-        @keyframes tSkel { from { background-position: 100% 0; } to { background-position: -100% 0; } }
-        @media (prefers-reduced-motion: reduce) { .t-skel { animation: none; } }
-      `}</style>
+    <div role="status" aria-live="polite" className="tp-load">
+      <div className="tp-eyebrow"><span>Učitavamo tvoj trening…</span></div>
+      {[0, 1, 2].map(i => <div key={i} className="tp-skel" style={{ animationDelay: `${i * 0.15}s` }} />)}
     </div>
   )
 }
@@ -75,7 +66,6 @@ export default function TrainingPage() {
   const [avatarIcon, setAvatarIcon] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [activeTab, setActiveTab] = useState<'program' | 'hub' | 'meet'>('program')
-  const [navOpen, setNavOpen] = useState(false)
   const [heroOpen, setHeroOpen] = useState(false)
 
   useEffect(() => {
@@ -230,17 +220,26 @@ export default function TrainingPage() {
       if (!byWeId[sl.workout_exercise_id]) byWeId[sl.workout_exercise_id] = []
       byWeId[sl.workout_exercise_id].push(sl)
     }
-    blockData.weeks?.forEach((w: Week) => {
-      w.workouts?.forEach((wo: Workout) => {
-        wo.workout_exercises?.forEach((we: WorkoutExercise) => {
-          const logs = byWeId[we.id] ?? []
-          we._totalSets = Math.max(logs.length, we.planned_sets ?? 0)
-          we._completedSets = logs.filter((l: any) => l.completed).length
-          we._tonnage = totalTonnage(logs)
-        })
-      })
-    })
-    return blockData
+    // Novi objekti, ne izmjena postojećih: s istom referencom React ne iscrta ponovno,
+    // pa se započete serije ne bi vidjele dok lifter nešto ne klikne.
+    return {
+      ...blockData,
+      weeks: blockData.weeks?.map((w: Week) => ({
+        ...w,
+        workouts: w.workouts?.map((wo: Workout) => ({
+          ...wo,
+          workout_exercises: wo.workout_exercises?.map((we: WorkoutExercise) => {
+            const logs = byWeId[we.id] ?? []
+            return {
+              ...we,
+              _totalSets: Math.max(logs.length, we.planned_sets ?? 0),
+              _completedSets: logs.filter((l: any) => l.completed).length,
+              _tonnage: totalTonnage(logs),
+            }
+          }),
+        })),
+      })),
+    }
   }
 
   const addWeek = async () => {
@@ -497,302 +496,218 @@ export default function TrainingPage() {
     return { totalWorkouts, completedWorkouts, totalSets, doneSets, pct }
   }, [block])
 
-  return (
-    <div style={{ background: 'var(--t-bg)', color: '#f0f0f0', minHeight: '100vh', fontFamily: 'var(--fm)', overflowX: 'hidden' }}>
+  // Tjedan u kojem je lifter sada: prvi koji nije do kraja odrađen
+  const currentWeek = block?.weeks?.find(w => (w.workouts ?? []).some(wo => !wo.completed))
+  const [firstName, ...restName] = athleteName.trim().split(/\s+/)
 
-      {/* ── GRAIN ── */}
-      <div className="t-fx" style={{ position: 'fixed', inset: 0, zIndex: 0, pointerEvents: 'none', opacity: 0.22, backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.08'/%3E%3C/svg%3E")`, backgroundSize: '200px 200px' }} />
-      <div className="t-fx" style={{ position: 'fixed', top: '-20vh', right: '-10vw', width: '55vw', height: '55vh', zIndex: 0, pointerEvents: 'none', background: 'radial-gradient(ellipse at 70% 30%, rgba(239,53,53,0.05) 0%, transparent 70%)', filter: 'blur(60px)' }} />
-      <div className="t-fx" style={{ position: 'fixed', inset: 0, zIndex: 0, pointerEvents: 'none', background: 'radial-gradient(ellipse at 50% 50%, transparent 40%, rgba(0,0,0,0.45) 100%)' }} />
+  return (
+    <div className="tp">
+      <div className="t-fx tp-grain" style={{ backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.08'/%3E%3C/svg%3E")` }} />
 
       <AppNav athleteName={athleteName} isAdmin={isAdmin} role={userRole} onLogout={handleLogout} avatarIcon={avatarIcon} userId={userId ?? undefined} />
 
-      <div style={{ paddingTop: '56px', position: 'relative', zIndex: 1 }}>
-        <div className='page-header' style={{ maxWidth: '1200px', margin: '0 auto', padding: '28px 32px 0', position: 'relative', zIndex: 1 }}>
-
-          {/* ── TAB SWITCHER (+ indikator osvježavanja sa strane) ── */}
-          <div className="tab-row" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap', marginBottom: '32px' }}>
-          <div className="tab-switcher" style={{ display: 'flex', gap: '4px', padding: '5px', background: 'var(--t-s3)', borderRadius: '999px', border: '1px solid var(--t-border-hi)', width: 'fit-content', overflowX: 'auto' as const }}>
-            {([['program','Program'],['hub','Hub i Alati'],['meet','Meet Day']] as [string,string][]).map(([tab,label]) => (
-              <button key={tab} onClick={() => setActiveTab(tab as 'program'|'hub'|'meet')}
-                style={{ padding: '9px 22px', background: activeTab === tab ? '#f0f0f0' : 'transparent', border: 'none', borderRadius: '999px', cursor: 'pointer', fontSize: '0.7rem', fontFamily: 'var(--fm)', fontWeight: activeTab === tab ? 700 : 500, color: activeTab === tab ? '#090909' : 'rgba(255,255,255,0.65)', transition: 'all 0.18s', whiteSpace: 'nowrap' as const, letterSpacing: '0.14em', textTransform: 'uppercase' as const }}>
-                {label}
-              </button>
+      <main className="tp-wrap" style={{ paddingTop: '56px', paddingBottom: '80px' }}>
+        {/* ── TABOVI (+ indikator osvježavanja sa strane); na mobitelu ostaju zalijepljeni ispod navigacije ── */}
+        <div className="tp-tabbar">
+          <div className="tp-tabs" role="tablist" aria-label="Dijelovi treninga">
+            {([['program', 'Program'], ['hub', 'Hub i alati'], ['meet', 'Meet Day']] as const).map(([tab, label]) => (
+              <button key={tab} role="tab" aria-selected={activeTab === tab} className="tp-tab" onClick={() => setActiveTab(tab)}>{label}</button>
             ))}
           </div>
-            {refreshing && activeTab === 'program' && block && (
-              <div role="status" aria-live="polite" className="t-refresh-pill"
-                style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '8px', padding: '7px 14px', borderRadius: '999px', border: '1px solid var(--t-border-hi)', background: 'var(--t-s3)', color: 'rgba(255,255,255,0.55)', fontSize: '0.6rem', letterSpacing: '0.14em', fontFamily: 'var(--fm)', fontWeight: 700, whiteSpace: 'nowrap' as const, animation: 'fadeIn 0.2s ease' }}>
-                <Loader2 size={12} style={{ animation: 'spin 1s linear infinite' }} />
-                DOHVAĆAMO NAJNOVIJE PODATKE
-              </div>
-            )}
-          </div>
-
-          {/* ── PROGRAM TAB ── */}
-          {activeTab === 'program' && (<>
-
-            {/* Loading — i dok se osvježava keš u kojem nije bilo bloka */}
-            {(loading || (refreshing && !block)) && <TrainingLoader />}
-
-            {/* Error */}
-            {error && (
-              <div style={{ padding: '14px 18px', background: 'rgba(239,53,53,0.06)', border: '1px solid rgba(239,53,53,0.18)', color: '#ff8080', fontSize: '0.84rem', borderRadius: 'var(--t-r)', marginBottom: '24px' }}>{error}</div>
-            )}
-
-            {/* No block — tek kad je baza stvarno odgovorila, ne dok se još dohvaća */}
-            {!loading && !refreshing && !block && (
-              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '100px 0', gap: '14px' }}>
-                <div style={{ fontFamily: 'var(--fd)', fontSize: '3.5rem', opacity: 0.1, lineHeight: 1 }}>—</div>
-                {allBlocks.length > 0 ? (
-                  <>
-                    <div style={{ fontSize: '0.68rem', letterSpacing: '0.25em', color: 'rgba(255,255,255,0.55)', fontFamily: 'var(--fm)', fontWeight: 700 }}>ODABERI SVOJ BLOK</div>
-                    <div style={{ fontSize: '0.72rem', color: 'rgba(255,255,255,0.55)', fontFamily: 'var(--fm)', textAlign: 'center', maxWidth: '320px', lineHeight: 1.6, marginBottom: '6px' }}>
-                      Klikni blok koji želiš trenirati.
-                    </div>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', width: '100%', maxWidth: '340px' }}>
-                      {allBlocks.map((b: BlockSummary) => (
-                        <button key={b.id} onClick={() => switchBlock(b.id)}
-                          style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '14px 18px', borderRadius: 'var(--t-r)', background: 'var(--t-s1)', border: '1px solid var(--t-border)', cursor: 'pointer', textAlign: 'left' as const, transition: 'all 0.15s' }}
-                          onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.borderColor = 'rgba(255,255,255,0.28)' }}
-                          onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.borderColor = 'rgba(255,255,255,0.1)' }}>
-                          <FolderOpen size={16} color="rgba(255,255,255,0.35)" style={{ flexShrink: 0 }} />
-                          <div style={{ flex: 1, minWidth: 0 }}>
-                            <div style={{ fontSize: '0.9rem', fontWeight: 600, color: '#e8e8e8', fontFamily: 'var(--fd)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' as const }}>{b.name}</div>
-                            <div style={{ fontSize: '0.56rem', color: 'rgba(255,255,255,0.55)', fontFamily: 'var(--fm)', letterSpacing: '0.08em', marginTop: '2px' }}>{b.id === currentBlock?.id ? 'TRENUTNI' : b.status === 'completed' ? 'ZAVRŠEN' : 'PLANIRAN'}</div>
-                          </div>
-                          <ChevronRight size={15} color="rgba(255,255,255,0.25)" style={{ flexShrink: 0 }} />
-                        </button>
-                      ))}
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    <div style={{ fontSize: '0.68rem', letterSpacing: '0.25em', color: 'rgba(255,255,255,0.55)', fontFamily: 'var(--fm)', fontWeight: 700 }}>NEMA AKTIVNOG PROGRAMA</div>
-                    <div style={{ fontSize: '0.72rem', color: 'rgba(255,255,255,0.55)', fontFamily: 'var(--fm)', textAlign: 'center', maxWidth: '300px', lineHeight: 1.6 }}>
-                      Tvoj trener još nije kreirao program. Javi se treneru za više informacija.
-                    </div>
-                  </>
-                )}
-              </div>
-            )}
-
-            {!loading && block && (<>
-
-              {/* ── HERO TOGGLE BUTTON ── */}
-              <button
-                onClick={() => setHeroOpen(v => !v)}
-                style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '8px 18px 8px 14px', borderRadius: '999px', border: '1px solid var(--t-border-hi)', background: 'var(--t-s3)', cursor: 'pointer', marginBottom: heroOpen ? '20px' : '28px', transition: 'all 0.2s', width: 'fit-content' }}
-                onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.borderColor = 'rgba(255,255,255,0.35)'; (e.currentTarget as HTMLButtonElement).style.background = 'rgba(255,255,255,0.12)' }}
-                onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.borderColor = 'rgba(255,255,255,0.22)'; (e.currentTarget as HTMLButtonElement).style.background = 'rgba(255,255,255,0.07)' }}>
-                <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: '#ef3535', boxShadow: '0 0 8px rgba(239,53,53,0.5)', flexShrink: 0, display: 'inline-block' }} />
-                <span style={{ fontFamily: 'var(--fm)', fontSize: '0.66rem', letterSpacing: '0.14em', color: 'rgba(255,255,255,0.8)', textTransform: 'uppercase' as const }}>
-                  {athleteName.toUpperCase()} · {pct}% · {block.name}
-                </span>
-                <ChevronDown size={12} color="rgba(255,255,255,0.25)" style={{ marginLeft: '4px', transform: heroOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.25s' }} />
-              </button>
-
-              {/* ── HERO SECTION (collapsible) ── */}
-              {heroOpen && (
-                <div style={{ animation: 'fadeUp 0.3s cubic-bezier(0.16,1,0.3,1)', display: 'flex', flexDirection: 'column', gap: '10px', marginBottom: '24px' }}>
-
-                  {/* Red 1: ime + status */}
-                  <div className="hero-name" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap', padding: '14px 18px', borderRadius: 'var(--t-r)', background: 'var(--t-s1)', border: '1px solid var(--t-border)', position: 'relative', overflow: 'hidden' }}>
-                    <div style={{ position: 'absolute', right: '-30px', top: '-50px', width: '140px', height: '140px', borderRadius: '50%', background: 'radial-gradient(circle, rgba(239,53,53,0.08) 0%, transparent 70%)', pointerEvents: 'none' }} />
-                    <h1 style={{ fontFamily: 'var(--fd)', fontWeight: 700, fontSize: 'clamp(26px, 3.2vw, 40px)', lineHeight: 1.05, margin: 0, color: '#f0f0f0', minWidth: 0 }}>
-                      {athleteName.split(' ')[0] || athleteName}
-                      {athleteName.split(' ').length > 1 && (
-                        <span style={{ color: 'rgba(255,255,255,0.55)', fontWeight: 500 }}> {athleteName.split(' ').slice(1).join(' ')}</span>
-                      )}
-                    </h1>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '5px 11px', borderRadius: '999px', background: 'var(--t-s3)', border: '1px solid var(--t-border)', flexShrink: 0 }}>
-                      <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#ef3535', flexShrink: 0, animation: 'pulse-dot 2s infinite' }} />
-                      <span style={{ fontSize: '0.52rem', letterSpacing: '0.18em', color: 'rgba(255,255,255,0.6)', fontFamily: 'var(--fm)', fontWeight: 700 }}>SPORTAŠ · AKTIVAN</span>
-                    </div>
-                  </div>
-
-                  {/* Red 2: 4 statistike — uvijek u jednom redu, i na mobitelu */}
-                  <div className="stats-4col" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: '1px', borderRadius: 'var(--t-r)', overflow: 'hidden', background: 'var(--t-border)', border: '1px solid var(--t-border)' }}>
-                    {[
-                      { num: block.weeks?.length ?? 0, sub: '', label: 'TJEDANA', delta: 'u bloku' },
-                      { num: completedWorkouts, sub: `/${totalWorkouts}`, label: 'TRENINGA', delta: `${totalWorkouts - completedWorkouts} preostalo` },
-                      { num: doneSets, sub: `/${totalSets}`, label: 'SERIJA', delta: `${pct}% gotovo` },
-                      { num: pct, sub: '%', label: 'NAPREDAK', delta: pct >= 75 ? 'odlično' : pct >= 50 ? 'na putu' : 'u tijeku' },
-                    ].map((s, i) => (
-                      <div key={i} className="stats-item" style={{ background: 'var(--t-s1)', padding: '12px 14px', minWidth: 0 }}>
-                        <div className="stats-label" style={{ fontFamily: 'var(--fm)', fontSize: '0.5rem', letterSpacing: '0.18em', color: 'rgba(255,255,255,0.55)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{s.label}</div>
-                        <div className="stats-num" style={{ fontFamily: 'var(--fd)', fontWeight: 700, fontSize: 'clamp(22px, 2.6vw, 34px)', lineHeight: 1.05, color: '#f0f0f0', fontVariantNumeric: 'tabular-nums', marginTop: '6px', whiteSpace: 'nowrap' }}>
-                          {s.num}<span style={{ fontSize: '0.5em', color: 'rgba(255,255,255,0.55)', fontWeight: 500 }}>{s.sub}</span>
-                        </div>
-                        <div className="stats-delta" style={{ fontFamily: 'var(--fm)', fontSize: '0.6rem', color: '#ef3535', marginTop: '4px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>↗ {s.delta}</div>
-                      </div>
-                    ))}
-                  </div>
-
-                  {/* Red 3: aktivni blok (dropdown) + odbrojavanje do natjecanja */}
-                  <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'stretch' }}>
-                    <Popover.Root open={showBlockSelector} onOpenChange={setShowBlockSelector}>
-                    <div style={{ position: 'relative', flex: '1 1 240px', minWidth: 0 }}>
-                      <Popover.Trigger asChild>
-                      <button
-                        style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', padding: '10px 14px', borderRadius: 'var(--t-r)', background: 'var(--t-s1)', border: '1px solid var(--t-border)', cursor: 'pointer', transition: 'border-color 0.2s', textAlign: 'left' as const, boxSizing: 'border-box' as const }}
-                        onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.borderColor = 'var(--t-border-hi)' }}
-                        onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.borderColor = 'var(--t-border)' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: 1, minWidth: 0 }}>
-                          <div style={{ width: '32px', height: '32px', borderRadius: 'var(--t-r)', background: 'var(--t-s3)', border: '1px solid var(--t-border)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                            <FolderOpen size={14} color="rgba(255,255,255,0.35)" />
-                          </div>
-                          <div style={{ minWidth: 0 }}>
-                            <div style={{ fontSize: '0.44rem', letterSpacing: '0.32em', color: 'rgba(255,255,255,0.55)', fontFamily: 'var(--fm)', marginBottom: '2px' }}>AKTIVNI BLOK</div>
-                            <div style={{ fontSize: '0.92rem', fontWeight: 600, color: '#e8e8e8', fontFamily: 'var(--fd)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' as const }}>{block.name}</div>
-                          </div>
-                        </div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
-                          {saving && <Loader2 size={11} color="#555" style={{ animation: 'spin 1s linear infinite' }} />}
-                          <span style={{ fontSize: '0.48rem', fontFamily: 'var(--fm)', letterSpacing: '0.12em', color: 'rgba(255,255,255,0.55)' }}>{block.weeks?.length ?? 0} TJ.</span>
-                          <ChevronDown size={14} color="rgba(255,255,255,0.25)" style={{ transform: showBlockSelector ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }} />
-                        </div>
-                      </button>
-                      </Popover.Trigger>
-
-                      {/* Dropdown: izbor bloka + preimenovanje (upravljanje blokom na jednom mjestu) */}
-                        {/* Escape u polju za naziv prekida samo uređivanje, ne zatvara listu */}
-                        <Popover.Content className="ui-pop" side="bottom" align="start" sideOffset={6} collisionPadding={12}
-                          onEscapeKeyDown={e => { if ((e.target as HTMLElement | null)?.tagName === 'INPUT') e.preventDefault() }}
-                          style={{ width: 'var(--radix-popover-trigger-width)', background: 'var(--t-s1)', border: '1px solid var(--t-border)', borderRadius: 'var(--t-r)', boxShadow: '0 24px 64px rgba(0,0,0,0.8)', overflow: 'hidden' }}>
-                          <div style={{ maxHeight: '240px', overflowY: 'auto' }}>
-                            {allBlocks.map((b: BlockSummary, i: number) => {
-                              const isCurrent = b.id === currentBlock?.id
-                              const isOpen = b.id === block.id
-                              return (
-                                <div key={b.id} style={{ display: 'flex', alignItems: 'stretch', background: isOpen ? 'var(--t-s3)' : 'transparent', borderBottom: i < allBlocks.length - 1 ? '1px solid var(--t-border)' : 'none' }}>
-                                  <button onClick={() => switchBlock(b.id)}
-                                    style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: '12px', padding: '12px 16px', background: 'transparent', border: 'none', cursor: 'pointer', textAlign: 'left' as const, transition: 'background 0.12s' }}
-                                    onMouseEnter={e => (e.currentTarget as HTMLButtonElement).style.background = 'var(--t-s3)'}
-                                    onMouseLeave={e => (e.currentTarget as HTMLButtonElement).style.background = 'transparent'}>
-                                    <div style={{ width: '7px', height: '7px', borderRadius: '50%', background: isCurrent ? '#ef3535' : 'var(--t-border-hi)', flexShrink: 0 }} />
-                                    <div style={{ flex: 1, minWidth: 0 }}>
-                                      <div style={{ fontSize: '0.82rem', fontWeight: 500, color: '#e0e0e0', fontFamily: 'var(--fm)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' as const }}>{b.name}</div>
-                                      <div style={{ fontSize: '0.52rem', color: 'rgba(255,255,255,0.55)', marginTop: '1px' }}>
-                                        {isCurrent && <span style={{ color: '#ef3535', letterSpacing: '0.12em', fontWeight: 700 }}>TRENUTNI · </span>}{b.start_date} — {b.end_date}
-                                      </div>
-                                    </div>
-                                  </button>
-                                  {/* kvačica mijenja trenutni blok — samo trener i admin */}
-                                  {isAdmin && (
-                                    <button onClick={() => { if (!isCurrent) makeCurrent(b.id) }}
-                                      aria-pressed={isCurrent}
-                                      aria-label={isCurrent ? `${b.name} je trenutni blok` : `Označi ${b.name} kao trenutni blok`}
-                                      title={isCurrent ? 'Trenutni blok' : 'Označi kao trenutni blok'}
-                                      style={{ display: 'grid', placeItems: 'center', padding: '0 14px', background: 'transparent', border: 'none', borderLeft: '1px solid var(--t-border)', cursor: isCurrent ? 'default' : 'pointer', color: isCurrent ? '#ef3535' : 'rgba(255,255,255,0.35)', flexShrink: 0 }}>
-                                      <span style={{ width: '20px', height: '20px', borderRadius: '50%', display: 'grid', placeItems: 'center', border: '1.5px solid currentColor', background: isCurrent ? 'rgba(239,53,53,0.14)' : 'transparent' }}>
-                                        <Check size={11} strokeWidth={3} />
-                                      </span>
-                                    </button>
-                                  )}
-                                </div>
-                              )
-                            })}
-                          </div>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '10px 16px', borderTop: '1px solid var(--t-border)', background: 'var(--t-s2)' }}>
-                            <span style={{ fontSize: '0.46rem', color: 'rgba(255,255,255,0.55)', fontFamily: 'var(--fm)', letterSpacing: '0.2em', flexShrink: 0 }}>NAZIV:</span>
-                            <EditableField value={block.name} placeholder="Naziv programa"
-                              onSave={async v => {
-                                await supabase.from('blocks').update({ name: v }).eq('id', block.id)
-                                setBlock(b => b ? { ...b, name: v } : b)
-                                setAllBlocks(bs => bs.map(b2 => b2.id === block.id ? { ...b2, name: v } : b2) as BlockSummary[])
-                              }} />
-                          </div>
-                        </Popover.Content>
-                    </div>
-                    </Popover.Root>
-
-                    {/* Kad nema nadolazećih natjecanja banner vrati null → prazan div se skriva (:empty) i blok zauzme cijeli red */}
-                    <div className="hero-comp" style={{ flex: '1.3 1 300px', minWidth: 0 }}>{userId && <CompetitionBanner userId={userId} />}</div>
-                  </div>
-
-                  {/* Red 4: tipke se same slažu u 2 ili 3 stupca, ovisno o širini */}
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '10px' }}>
-                    <button onClick={() => setShowPrevLifts(true)} className="hero-action hero-action-prev">
-                      <span className="hero-action-ico"><HistoryIcon size={15} /></span>
-                      <span style={{ minWidth: 0, textAlign: 'left' as const }}>
-                        <span className="hero-action-title">PROŠLI BLOK</span>
-                        <span className="hero-action-sub">kilaže iz prošlog bloka</span>
-                      </span>
-                    </button>
-                    <button onClick={() => setShowProjections(true)} className="hero-action hero-action-proj">
-                      <span className="hero-action-ico"><TrendingUp size={15} /></span>
-                      <span style={{ minWidth: 0, textAlign: 'left' as const }}>
-                        <span className="hero-action-title">PROJEKCIJE BLOKA</span>
-                        <span className="hero-action-sub">cilj i skokovi po tjednima</span>
-                      </span>
-                    </button>
-                  </div>
-                  {showPrevLifts && effectiveAthleteId && (
-                    <PrevBlockLiftsModal athleteId={effectiveAthleteId} currentBlockId={block.id} onClose={() => setShowPrevLifts(false)} />
-                  )}
-                  {showProjections && effectiveAthleteId && (
-                    <BlockProjectionsModal athleteId={effectiveAthleteId} blockId={currentBlock?.id ?? block.id} blockName={currentBlock?.name ?? block.name} canEdit={false} onClose={() => setShowProjections(false)} />
-                  )}
-
-                  {/* ── PRIORITY TABLE ── */}
-                  {userId && block && (
-                    <LiftPriorityView athleteId={userId} blockId={block.id} />
-                  )}
-
-                </div>
-              )}
-
-              {/* ── ADMIN/TRENER BANNER ── */}
-              {(isAdmin || isCoach) && (
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', padding: '11px 16px', marginBottom: '20px', background: 'var(--t-s3)', border: '1px solid var(--t-border-hi)', borderLeft: '3px solid #ef3535', borderRadius: 'var(--t-r)' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
-                    <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#ef3535', flexShrink: 0, boxShadow: '0 0 6px rgba(239,53,53,0.5)' }} />
-                    <span style={{ fontSize: '0.7rem', color: 'rgba(255,255,255,0.75)', fontFamily: 'var(--fm)', fontWeight: 500 }}>
-                      {isCoach
-                        ? 'Pregledavaš trening kao lifter — uređivanje programa u trener panelu'
-                        : 'Pregledavaš trening kao lifter — uređivanje programa u admin panelu'}
-                    </span>
-                  </div>
-                  <a
-                    href={isCoach ? '/trainer' : '/admin'}
-                    style={{ flexShrink: 0, display: 'flex', alignItems: 'center', gap: '6px', padding: '5px 12px', background: 'var(--t-s3)', border: '1px solid var(--t-border)', borderRadius: 'var(--t-r-sm)', fontSize: '0.58rem', fontFamily: 'var(--fm)', fontWeight: 700, letterSpacing: '0.1em', color: '#f0f0f0', textDecoration: 'none', transition: 'all 0.15s', whiteSpace: 'nowrap' as const }}
-                    onMouseEnter={e => { (e.currentTarget as HTMLAnchorElement).style.background = 'rgba(255,255,255,0.1)'; (e.currentTarget as HTMLAnchorElement).style.borderColor = 'rgba(255,255,255,0.25)' }}
-                    onMouseLeave={e => { (e.currentTarget as HTMLAnchorElement).style.background = 'rgba(255,255,255,0.05)'; (e.currentTarget as HTMLAnchorElement).style.borderColor = 'rgba(255,255,255,0.12)' }}>
-                    {isCoach ? 'TRENER PANEL' : 'ADMIN PANEL'} →
-                  </a>
-                </div>
-              )}
-
-              {/* ── SECTION HEADER ── */}
-              <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: '18px', padding: '0 2px' }}>
-                <h2 style={{ fontFamily: 'var(--fd)', fontWeight: 600, fontSize: '1.05rem', letterSpacing: '-0.01em', color: '#f0f0f0', margin: 0 }}>Trening program</h2>
-                <span style={{ fontFamily: 'var(--fm)', fontSize: '0.56rem', color: 'rgba(255,255,255,0.55)', letterSpacing: '0.14em', textTransform: 'uppercase' as const }}>
-                  {block.weeks?.length ?? 0} tjedana · {totalSets} serija
-                </span>
-              </div>
-
-            </>)}
-          </>)}
-
+          {refreshing && activeTab === 'program' && block && (
+            <div role="status" aria-live="polite" className="tp-sync">
+              <Loader2 size={12} style={{ animation: 'spin 1s linear infinite' }} /> Dohvaćamo najnovije podatke
+            </div>
+          )}
         </div>
 
-        {/* ─── WEEK LIST ─────────────────────────────────────────── */}
-        <div className='page-content' style={{ maxWidth: '1200px', margin: '0 auto', padding: '0 32px 80px' }}>
-          {activeTab === 'hub' && <HubTab athleteName={athleteName} userId={userId ?? undefined} />}
-          {activeTab === 'meet' && userId && <MeetDayTab userId={userId} isAdmin={isAdmin} />}
-          {activeTab === 'program' && !loading && block && (
-            <div key={block.id} style={{ animation: 'panelSlideIn 0.38s cubic-bezier(0.16,1,0.3,1)' }}>
-            {(block.weeks?.length ?? 0) === 0 && (
-              <div style={{ textAlign: 'center', padding: '80px 0', color: 'rgba(255,255,255,0.12)' }}>
-                <div style={{ fontFamily: 'var(--fd)', fontSize: '4rem', marginBottom: '14px', opacity: 0.3 }}>—</div>
-                <div style={{ fontSize: '0.7rem', letterSpacing: '0.2em', fontFamily: 'var(--fm)' }}>PROGRAM JE PRAZAN</div>
+        {/* ── PROGRAM TAB ── */}
+        {activeTab === 'program' && (<>
+
+          {/* Loading — i dok se osvježava keš u kojem nije bilo bloka */}
+          {(loading || (refreshing && !block)) && <TrainingLoader />}
+
+          {error && <div role="alert" className="tp-error">{error}</div>}
+
+          {/* No block — tek kad je baza stvarno odgovorila, ne dok se još dohvaća */}
+          {!loading && !refreshing && !block && (
+            <div className="tp-empty">
+              {allBlocks.length > 0 ? (<>
+                <h2 className="tp-h2">Odaberi <em>blok</em></h2>
+                <p>Klikni blok koji želiš trenirati.</p>
+                <div className="tp-cells">
+                  {allBlocks.map((b: BlockSummary) => (
+                    <button key={b.id} onClick={() => switchBlock(b.id)} className="tp-opt">
+                      <span>
+                        <b>{b.name}</b>
+                        <small>{b.id === currentBlock?.id ? 'Trenutni' : b.status === 'completed' ? 'Završen' : 'Planiran'}</small>
+                      </span>
+                      <ChevronRight size={15} className="tp-chev" />
+                    </button>
+                  ))}
+                </div>
+              </>) : (<>
+                <h2 className="tp-h2">Nema <em>programa</em></h2>
+                <p>Tvoj trener još nije kreirao program. Javi se treneru za više informacija.</p>
+              </>)}
+            </div>
+          )}
+
+          {!loading && block && (<>
+
+            {/* ── ZAGLAVLJE: blok, ime, brojke ── */}
+            <div className="tp-top">
+            <div className="tp-hero">
+              <div className="tp-hero-l">
+                <div className="tp-eyebrow">
+                  <b>{block.name}</b>
+                  {currentWeek && <><i /><span>Tjedan {currentWeek.week_number} od {block.weeks?.length}</span></>}
+                </div>
+                <h1 className="tp-name">
+                  {firstName || athleteName}
+                  {restName.length > 0 && <> <span className="tp-outline">{restName.join(' ')}</span></>}
+                </h1>
               </div>
+            </div>
+            <button className="tp-btn" aria-expanded={heroOpen} onClick={() => setHeroOpen(v => !v)}>
+              Detalji bloka <ChevronDown size={14} />
+            </button>
+            <div className="tp-sum">
+            <div className="tp-cells tp-stats">
+              {[
+                { num: block.weeks?.length ?? 0, sub: '', label: 'Tjedana' },
+                { num: completedWorkouts, sub: `/${totalWorkouts}`, label: 'Treninga' },
+                { num: doneSets, sub: `/${totalSets}`, label: 'Serija' },
+                { num: pct, sub: '%', label: 'Napredak' },
+              ].map(s => (
+                <div key={s.label} className="tp-stat">
+                  <span className="tp-label">{s.label}</span>
+                  <b>{s.num}<small>{s.sub}</small></b>
+                </div>
+              ))}
+            </div>
+            <div className="tp-bar" aria-hidden><span style={{ width: `${pct}%` }} /></div>
+            </div>
+            </div>
+
+            {/* ── DETALJI BLOKA (otvara gumb gore) ── */}
+            <Collapse open={heroOpen}>
+              <div className="tp-details">
+                {/* aktivni blok (izbor) + odbrojavanje do natjecanja */}
+                <div className="tp-row2">
+                  <Popover.Root open={showBlockSelector} onOpenChange={setShowBlockSelector}>
+                    <div style={{ position: 'relative', minWidth: 0 }}>
+                      <Popover.Trigger asChild>
+                        <button className="tp-card tp-pick">
+                          <span style={{ minWidth: 0 }}>
+                            <span className="tp-label">Aktivni blok</span>
+                            <span className="tp-pick-t">{block.name}</span>
+                          </span>
+                          {saving ? <Loader2 size={14} style={{ animation: 'spin 1s linear infinite', flexShrink: 0 }} /> : <ChevronDown size={16} className={'tp-chev' + (showBlockSelector ? ' up' : '')} />}
+                        </button>
+                      </Popover.Trigger>
+
+                      {/* Izbor bloka + preimenovanje (upravljanje blokom na jednom mjestu).
+                          Escape u polju za naziv prekida samo uređivanje, ne zatvara listu */}
+                      <Popover.Content className="ui-pop tp-pop" side="bottom" align="start" sideOffset={6} collisionPadding={12}
+                        onEscapeKeyDown={e => { if ((e.target as HTMLElement | null)?.tagName === 'INPUT') e.preventDefault() }}
+                        style={{ width: 'var(--radix-popover-trigger-width)' }}>
+                        <div style={{ maxHeight: '260px', overflowY: 'auto' }}>
+                          {allBlocks.map((b: BlockSummary) => {
+                            const isCurrent = b.id === currentBlock?.id
+                            return (
+                              <div key={b.id} className="tp-opt-row">
+                                <button onClick={() => switchBlock(b.id)} className={'tp-opt' + (b.id === block.id ? ' on' : '')}>
+                                  <i className={'tp-dot' + (isCurrent ? ' on' : '')} />
+                                  <span>
+                                    <b>{b.name}</b>
+                                    <small>{isCurrent && <em>Trenutni · </em>}{b.start_date} — {b.end_date}</small>
+                                  </span>
+                                </button>
+                                {/* kvačica mijenja trenutni blok — samo trener i admin */}
+                                {isAdmin && (
+                                  <button onClick={() => { if (!isCurrent) makeCurrent(b.id) }}
+                                    aria-pressed={isCurrent}
+                                    aria-label={isCurrent ? `${b.name} je trenutni blok` : `Označi ${b.name} kao trenutni blok`}
+                                    title={isCurrent ? 'Trenutni blok' : 'Označi kao trenutni blok'}
+                                    style={{ display: 'grid', placeItems: 'center', padding: '0 14px', background: 'transparent', border: 'none', borderLeft: '1px solid var(--t-border)', cursor: isCurrent ? 'default' : 'pointer', color: isCurrent ? '#fff' : 'rgba(255,255,255,0.35)', flexShrink: 0 }}>
+                                    <span style={{ width: '20px', height: '20px', borderRadius: '50%', display: 'grid', placeItems: 'center', border: '1.5px solid currentColor' }}>
+                                      <Check size={11} strokeWidth={3} />
+                                    </span>
+                                  </button>
+                                )}
+                              </div>
+                            )
+                          })}
+                        </div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '11px 16px', borderTop: '1px solid var(--t-border)', background: 'var(--t-s2)' }}>
+                          <span className="tp-label">Naziv</span>
+                          <EditableField value={block.name} placeholder="Naziv programa"
+                            onSave={async v => {
+                              await supabase.from('blocks').update({ name: v }).eq('id', block.id)
+                              setBlock(b => b ? { ...b, name: v } : b)
+                              setAllBlocks(bs => bs.map(b2 => b2.id === block.id ? { ...b2, name: v } : b2) as BlockSummary[])
+                            }} />
+                        </div>
+                      </Popover.Content>
+                    </div>
+                  </Popover.Root>
+
+                  {/* Kad nema nadolazećih natjecanja banner vrati null → prazan div se skriva (:empty) i blok zauzme cijeli red */}
+                  <div className="hero-comp" style={{ minWidth: 0 }}>{userId && <CompetitionBanner userId={userId} />}</div>
+                </div>
+
+                <div className="tp-cells tp-acts">
+                  <button onClick={() => setShowPrevLifts(true)} className="tp-act">
+                    <HistoryIcon size={18} />
+                    <span><b>Prošli blok</b><small>kilaže iz prošlog bloka</small></span>
+                    <ChevronRight size={16} />
+                  </button>
+                  <button onClick={() => setShowProjections(true)} className="tp-act">
+                    <TrendingUp size={18} />
+                    <span><b>Projekcije</b><small>cilj i skokovi po tjednima</small></span>
+                    <ChevronRight size={16} />
+                  </button>
+                </div>
+
+                {userId && <LiftPriorityView athleteId={userId} blockId={block.id} />}
+              </div>
+            </Collapse>
+            {showPrevLifts && effectiveAthleteId && (
+              <PrevBlockLiftsModal athleteId={effectiveAthleteId} currentBlockId={block.id} onClose={() => setShowPrevLifts(false)} />
+            )}
+            {showProjections && effectiveAthleteId && (
+              <BlockProjectionsModal athleteId={effectiveAthleteId} blockId={currentBlock?.id ?? block.id} blockName={currentBlock?.name ?? block.name} canEdit={false} onClose={() => setShowProjections(false)} />
+            )}
+
+            {/* ── ADMIN/TRENER BANNER ── */}
+            {(isAdmin || isCoach) && (
+              <div className="tp-note">
+                <span>Pregledavaš trening kao lifter. Program uređuješ u {isCoach ? 'trener' : 'admin'} panelu.</span>
+                <a href={isCoach ? '/trainer' : '/admin'} className="tp-btn">{isCoach ? 'Trener panel' : 'Admin panel'} <ChevronRight size={14} /></a>
+              </div>
+            )}
+
+            <div className="tp-head">
+              <h2 className="tp-h2">Trening <em>program</em></h2>
+              <span className="tp-label">{block.weeks?.length ?? 0} tjedana · {totalSets} serija</span>
+            </div>
+          </>)}
+        </>)}
+
+        {activeTab === 'hub' && <HubTab athleteName={athleteName} userId={userId ?? undefined} />}
+        {activeTab === 'meet' && userId && <div className="tp-meet"><MeetDayTab userId={userId} isAdmin={isAdmin} /></div>}
+
+        {/* ─── POPIS TJEDANA ─────────────────────────────────────── */}
+        {activeTab === 'program' && !loading && block && (
+          <div key={block.id} style={{ animation: 'panelSlideIn 0.38s cubic-bezier(0.16,1,0.3,1)' }}>
+            {(block.weeks?.length ?? 0) === 0 && (
+              <div className="tp-empty" style={{ marginTop: 0 }}><p>Program je prazan. Trener još slaže tjedne.</p></div>
             )}
             {/* Prijedlozi kilaža (sivi tekst) za top serije — jedno učitavanje po bloku */}
             <BlockSuggestionsProvider athleteId={effectiveAthleteId ?? ''} blockId={block.id}>
             {block.weeks?.map(week => (
-              <WeekPanel key={week.id} week={week} exercises={exercises} isAdmin={canEdit} userId={userId ?? ''}
+              <WeekPanel key={week.id} week={week} exercises={exercises} isAdmin={canEdit} isCurrent={week.id === currentWeek?.id} userId={userId ?? ''}
                 onDeleteWeek={deleteWeek} onCopyWeek={copyWeek} onUpdateWeek={updateWeek} onAddWorkout={addWorkout}
                 onUpdateWorkout={updateWorkout} onDeleteWorkout={deleteWorkout}
                 onAddExercise={addExercise} onUpdateExercise={updateExercise} onDeleteExercise={deleteExercise} />
@@ -803,27 +718,14 @@ export default function TrainingPage() {
                 <Plus size={13} /> DODAJ TJEDAN {block.weeks ? block.weeks.length + 1 : 1}
               </button>
             )}
-            </div>
-          )}
-        </div>
-      </div>
+          </div>
+        )}
+      </main>
 
       <style>{`
         @keyframes fadeUp        { from { opacity:0; transform:translateY(10px) } to { opacity:1; transform:none } }
         @keyframes panelSlideIn  { from { opacity:0; transform:translateY(18px) } to { opacity:1; transform:translateY(0) } }
-        @keyframes dropDown      { from { opacity:0; transform:translateY(-6px) scale(0.98) } to { opacity:1; transform:none } }
         @keyframes spin          { to { transform:rotate(360deg) } }
-        @keyframes pulse-dot {
-          0%,100% { box-shadow: 0 0 0 0 rgba(239,53,53,0.45); }
-          70%      { box-shadow: 0 0 0 8px transparent; }
-        }
-
-        .nav-menu-item { width:100%; display:flex; align-items:center; gap:10px; padding:9px 10px; background: transparent; border: none; cursor:pointer; color:#999; font-size:0.82rem; font-family:var(--fm); transition:all 0.15s; text-align:left; border-radius:var(--t-r-sm); }
-        .nav-menu-item:hover { background: #161618; color:#e0e0e0; }
-        .nav-menu-admin:hover { color:#ef4444 !important; }
-        .nav-menu-logout { color:#666; }
-        .nav-menu-logout:hover { background: #1a0a0a !important; color:#ff7070 !important; }
-
         .cat-btn { padding:4px 12px; font-size:0.62rem; letter-spacing:0.12em; font-weight:600; cursor:pointer; transition:all 0.15s; font-family:var(--fm); background: transparent; color:#555; border: 1px solid var(--t-border); border-radius:var(--t-r-sm); }
         .cat-btn:hover { border-color: var(--t-border-hi); color:#aaa; }
         .cat-btn-active { background: #e0e0e0 !important; color:#000 !important; border-color: #e0e0e0 !important; }
@@ -832,12 +734,6 @@ export default function TrainingPage() {
         .icon-btn-danger:hover { color:#ef4444; background: #1a0a0a; }
         .icon-btn { width:28px; height:28px; border-radius:var(--t-r-sm); border: 1px solid var(--t-border); background: var(--t-s2); display:grid; place-items:center; color:rgba(255,255,255,0.55); cursor:pointer; transition:all 0.2s; }
         .icon-btn:hover { border-color: var(--t-border-hi); color:#fff; background: var(--t-s3); }
-
-        .done-badge { display:flex; align-items:center; gap:6px; padding:6px 12px; border: 1px solid var(--t-border); cursor:pointer; transition:all 0.2s; border-radius:var(--t-r-sm); background: var(--t-s3); }
-        .done-badge span { font-size:0.54rem; letter-spacing:0.2em; color:rgba(255,255,255,0.55); font-family:var(--fm); font-weight:800; }
-        .done-badge:hover { border-color: var(--t-border-hi); background: var(--t-s3); }
-        .done-badge-active { border-color: rgba(34,197,94,0.45) !important; background: rgba(34,197,94,0.1) !important; }
-        .done-badge-active span { color:#4ade80 !important; }
 
         .add-btn { width:100%; padding:10px; background: var(--t-s2); border: 1px dashed var(--t-border); color:rgba(255,255,255,0.55); cursor:pointer; display:flex; align-items:center; justify-content:center; gap:7px; font-size:0.6rem; letter-spacing:0.22em; font-family:var(--fm); font-weight:700; transition:all 0.2s; border-radius:var(--t-r-sm); }
         .add-btn:hover { border-color: var(--t-border-hi); color:rgba(255,255,255,0.65); background: var(--t-s3); }
@@ -848,58 +744,8 @@ export default function TrainingPage() {
         .action-btn { display:flex; align-items:center; gap:7px; background: transparent; border: none; color:#555; cursor:pointer; font-size:0.58rem; letter-spacing:0.2em; font-family:var(--fm); font-weight:800; transition:all 0.15s; white-space:nowrap; padding:0 16px; }
         .action-btn:hover { color:#e0e0e0; }
 
-        .workout-card:hover { border-color: var(--t-border-hi) !important; }
-        .ex-row-wrap { border-left: 2px solid var(--t-border); }
-        .ex-row-main:hover { background: #0e0e0e; }
-
-        .tab-switcher { scrollbar-width:none; }
-        .tab-switcher::-webkit-scrollbar { display:none; }
-
-        .tnav-pill { display:flex; align-items:center; }
-        @media (max-width:640px) { .tnav-status { display:none !important; } }
-        @media (max-width:520px)  { .tnav-name  { display:none !important; } }
-
         @keyframes popIn    { from { opacity:0; transform:scale(0.96) translateY(4px) } to { opacity:1; transform:none } }
         @keyframes panelIn  { from { opacity:0; transform:translateY(8px) } to { opacity:1; transform:none } }
-        @keyframes pingPulse { 0%,100% { transform:scale(1); opacity:0.5 } 50% { transform:scale(2.4); opacity:0 } }
-
-        @media (max-width:768px) {
-          .page-header  { padding: 14px 16px 0 !important; }
-          .page-content { padding: 0 16px 100px !important; }
-          .tab-switcher { display:none !important; }
-          /* Tabovi su na mobitelu skriveni → prazan red ne smije ostaviti razmak;
-             kad se osvježava, razmak nosi sam indikator */
-          .tab-row { margin-bottom: 0 !important; }
-          .t-refresh-pill { margin-bottom: 14px; }
-        }
-        /* Zaglavlje treninga: redovi ime → 4 statistike → blok + natjecanje → tipke.
-           4 statistike ostaju u jednom redu i na mobitelu — samo se stisnu. */
-        .hero-comp:empty { display: none; }
-        .hero-action { display:flex; align-items:center; gap:12px; width:100%; padding:14px 16px; border-radius:var(--t-r); background:var(--t-s1); border:1px solid var(--t-border); cursor:pointer; color:#e8e8e8; font-family:var(--fm); transition:border-color 0.2s, background 0.2s, transform 0.15s; box-sizing:border-box; }
-        .hero-action:hover { background:var(--t-s2); transform:translateY(-1px); }
-        .hero-action:active { transform:scale(0.98); }
-        .hero-action-ico { width:34px; height:34px; border-radius:var(--t-r); display:grid; place-items:center; flex-shrink:0; background:var(--t-s3); border:1px solid var(--t-border); }
-        .hero-action-title { display:block; font-size:0.66rem; letter-spacing:0.18em; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-        .hero-action-sub { display:block; font-size:0.58rem; color:rgba(255,255,255,0.55); margin-top:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-        .hero-action-prev .hero-action-ico { color:#facc15; }
-        .hero-action-prev:hover { border-color:rgba(250,204,21,0.45); }
-        .hero-action-proj .hero-action-ico { color:#4ade80; }
-        .hero-action-proj:hover { border-color:rgba(74,222,128,0.45); }
-        @media (max-width:540px) {
-          .hero-name { padding: 12px 14px !important; }
-          .stats-item { padding: 10px 8px !important; }
-          .stats-num { font-size: 20px !important; }
-          .stats-label { font-size: 0.42rem !important; letter-spacing: 0.1em !important; }
-          .stats-delta { font-size: 0.5rem !important; }
-          .hero-action { padding: 12px; gap: 10px; }
-          .hero-action-ico { width: 30px; height: 30px; }
-          .hero-action-title { font-size: 0.56rem; letter-spacing: 0.12em; }
-          .hero-action-sub { display: none; }
-        }
-        @media (max-width:640px) {
-          .page-header { padding: 20px 16px 0 !important; }
-        }
-
         input[type=number]::-webkit-inner-spin-button,
         input[type=number]::-webkit-outer-spin-button { -webkit-appearance:none; margin:0; }
         input[type=number] { -moz-appearance:textfield; }
@@ -909,33 +755,9 @@ export default function TrainingPage() {
         @media (max-width:360px) {
           .set-log-header, .set-log-row { grid-template-columns:32px 1fr 1fr 46px 30px !important; }
         }
-        @media (max-width:480px) { .ex-table-footer { flex-direction:column !important; gap:8px !important; } }
-        @media (max-width:480px) { .nav-home-text { display:none !important; } }
-        @media (max-width:480px) { .profile-dropdown { width:min(220px,calc(100vw - 32px)) !important; right:0 !important; } }
         @media (max-width:480px) { .gl-lifts-grid { grid-template-columns:1fr !important; } }
-        @media (max-width:400px) { .hub-tools-grid { grid-template-columns:1fr !important; } }
-
-        .fab-nav { display:none; }
-        @media (max-width:768px) { .fab-nav { display:block; } }
       `}</style>
 
-      {/* ── MOBILE FAB NAV ── */}
-      <div className="fab-nav" style={{ position: 'fixed', bottom: '24px', right: '20px', zIndex: 1000 }}>
-        {navOpen && <div onClick={() => setNavOpen(false)} style={{ position: 'fixed', inset: 0, zIndex: -1 }} />}
-        {navOpen && (
-          <div style={{ position: 'absolute', bottom: '64px', right: 0, background: 'rgba(10,10,10,0.97)', border: '1px solid var(--t-border)', borderRadius: 'var(--t-r)', overflow: 'hidden', boxShadow: '0 8px 40px rgba(0,0,0,0.7)', backdropFilter: 'blur(24px)', animation: 'fadeUp 0.18s cubic-bezier(0.16,1,0.3,1)', minWidth: '160px' }}>
-            {([['program','Program'],['hub','Hub i Alati'],['meet','Meet Day']] as [string,string][]).map(([tab,label]) => (
-              <button key={tab} onClick={() => { setActiveTab(tab as 'program'|'hub'|'meet'); setNavOpen(false) }}
-                style={{ display: 'flex', alignItems: 'center', width: '100%', padding: '14px 18px', background: activeTab === tab ? 'rgba(239,53,53,0.09)' : 'transparent', border: 'none', borderBottom: '1px solid var(--t-border)', color: activeTab === tab ? '#fca5a5' : 'rgba(255,255,255,0.7)', fontFamily: 'var(--fm)', fontSize: '0.78rem', fontWeight: activeTab === tab ? 700 : 400, letterSpacing: '0.06em', cursor: 'pointer', textAlign: 'left' as const, borderLeft: activeTab === tab ? '3px solid #ef3535' : '3px solid transparent' }}>
-                {label}
-              </button>
-            ))}
-          </div>
-        )}
-        <button onClick={() => setNavOpen(v => !v)} style={{ width: '54px', height: '54px', borderRadius: '50%', background: navOpen ? 'rgba(239,53,53,0.9)' : 'rgba(18,18,18,0.95)', border: '1px solid var(--t-border-hi)', boxShadow: navOpen ? '0 4px 24px rgba(239,53,53,0.4)' : '0 4px 24px rgba(0,0,0,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', transition: 'all 0.2s', backdropFilter: 'blur(16px)' }}>
-          {navOpen ? <X size={20} color="#fff" /> : <Menu size={20} color="rgba(255,255,255,0.85)" />}
-        </button>
-      </div>
     </div>
   )
 }

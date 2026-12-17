@@ -22,6 +22,8 @@ export function clickable(
     'aria-expanded': opts.expanded,
     onClick: onActivate,
     onKeyDown: (e: KeyboardEvent) => {
+      // tipka u ugniježđenom gumbu ili polju pripada njemu, ne roditelju
+      if (e.target !== e.currentTarget) return
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault() // razmak bi inače odskrolao stranicu
         onActivate()

@@ -2,7 +2,9 @@
 import { useState, useEffect, useRef } from 'react'
 import * as Popover from '@radix-ui/react-popover'
 import { Command } from 'cmdk'
-import { X, Calculator, BookOpen, BarChart2, ChevronDown, Check, SlidersHorizontal } from 'lucide-react'
+import * as Dialog from '@radix-ui/react-dialog'
+import { X, ChevronDown, ChevronRight, Check, Search, SlidersHorizontal } from 'lucide-react'
+import { Collapse } from '@/components/ui/collapse'
 import { createClient } from '@/lib/supabase/client'
 
 const supabase = createClient()
@@ -15,62 +17,35 @@ async function notifyTrainer(lifterId: string, message: string) {
 
 // ─── SHARED UI ───────────────────────────────────────────────────
 // ─── SHARED: Input component ────────────────────────────────────
-export function CalcInput({ label, value, onChange, color = '#6b8cff', type = 'number', step = '1', min = '0', max = '9999', placeholder = '' }: {
+export function CalcInput({ label, value, onChange, type = 'number', step = '1', min = '0', max = '9999', placeholder = '' }: {
   label: string; value: string; onChange: (v: string) => void
-  color?: string; type?: string; step?: string; min?: string; max?: string; placeholder?: string
+  type?: string; step?: string; min?: string; max?: string; placeholder?: string
 }) {
-  const [focused, setFocused] = useState(false)
   return (
-    <div style={{ display: 'flex', flexDirection: 'column' as const, gap: '6px' }}>
-      <label style={{ fontSize: '0.6rem', fontWeight: 600, color: focused ? color : 'rgba(255,255,255,0.4)', letterSpacing: '0.08em', fontFamily: 'var(--fm)', transition: 'color 0.2s' }}>
-        {label}
-      </label>
-      <div style={{ position: 'relative' }}>
-        <input
-          type={type} value={value} onChange={e => onChange(e.target.value)}
-          step={step} min={min} max={max} placeholder={placeholder}
-          onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
-          style={{
-            width: '100%', background: focused ? 'var(--t-s3)' : 'var(--t-s2)',
-            border: `1.5px solid ${focused ? color : 'var(--t-border)'}`,
-            color: '#f0f0f5', padding: '11px 14px', borderRadius: 'var(--t-r)', outline: 'none',
-            fontSize: '1rem', fontFamily: 'var(--fm)', boxSizing: 'border-box' as const,
-            transition: 'border-color 0.2s, background 0.2s',
-            boxShadow: focused ? `0 0 0 3px ${color}18` : 'none',
-          }}
-        />
-        {/* Animated focus bar */}
-        <div style={{ position: 'absolute', bottom: 0, left: '10px', right: '10px', height: '2px', borderRadius: '1px', background: color, transform: focused ? 'scaleX(1)' : 'scaleX(0)', transition: 'transform 0.25s cubic-bezier(0.16,1,0.3,1)', transformOrigin: 'left' }} />
-      </div>
-    </div>
+    <label className="tp-field">
+      <span className="tp-label">{label}</span>
+      <input type={type} value={value} onChange={e => onChange(e.target.value)} step={step} min={min} max={max} placeholder={placeholder} />
+    </label>
   )
 }
 
 // ─── SHARED: Result card ─────────────────────────────────────────
-export function ResultCard({ label, value, unit, color, sub }: { label: string; value: string | number; unit?: string; color: string; sub?: string }) {
+export function ResultCard({ label, value, unit, sub }: { label: string; value: string | number; unit?: string; sub?: string }) {
   return (
-    <div style={{ padding: '20px 24px', background: `${color}0c`, border: `1.5px solid ${color}28`, borderRadius: 'var(--t-r)', display: 'flex', flexDirection: 'column' as const, gap: '4px', animation: 'popIn 0.35s cubic-bezier(0.16,1,0.3,1)' }}>
-      <div style={{ fontSize: '0.6rem', color: `${color}cc`, letterSpacing: '0.1em', fontFamily: 'var(--fm)', fontWeight: 600 }}>{label}</div>
-      <div style={{ fontFamily: 'var(--fd)', fontSize: '2.6rem', fontWeight: 800, color, lineHeight: 1, letterSpacing: '-0.02em' }}>
-        {value}{unit && <span style={{ fontSize: '1rem', color: `${color}88`, marginLeft: '4px', fontFamily: 'var(--fm)', fontWeight: 400 }}>{unit}</span>}
-      </div>
-      {sub && <div style={{ fontSize: '0.68rem', color: 'rgba(255,255,255,0.55)', fontFamily: 'var(--fm)' }}>{sub}</div>}
+    <div className="tp-result">
+      <span className="tp-label">{label}</span>
+      <b>{value}{unit && <small>{unit}</small>}</b>
+      {sub && <span>{sub}</span>}
     </div>
   )
 }
 
 // ─── SHARED: Section title ────────────────────────────────────────
-export function SectionTitle({ children, icon, color }: { children: React.ReactNode; icon?: React.ReactNode; color?: string }) {
+export function SectionTitle({ children }: { children: React.ReactNode }) {
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '16px' }}>
-      {icon && (
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '24px', height: '24px', borderRadius: 'var(--t-r-sm)', background: color ? `${color}18` : 'var(--t-s3)', color: color ?? 'rgba(255,255,255,0.4)', flexShrink: 0 }}>
-          {icon}
-        </div>
-      )}
-      <span style={{ fontSize: '0.62rem', fontWeight: 600, color: color ?? 'rgba(255,255,255,0.35)', letterSpacing: '0.12em', fontFamily: 'var(--fm)' }}>{children}</span>
-      <div style={{ height: '1px', flex: 1, background: color ? `${color}20` : 'var(--t-border)' }} />
+    <div style={{ display: 'flex', alignItems: 'center', gap: '14px', marginBottom: '16px' }}>
+      <span style={{ fontSize: '1.05rem', fontWeight: 600, lineHeight: 1.2, color: '#fff', textTransform: 'uppercase' as const, fontFamily: 'var(--fd)' }}>{children}</span>
+      <div style={{ height: '1px', flex: 1, background: 'var(--t-border)' }} />
     </div>
   )
 }
@@ -107,16 +82,16 @@ export function RpeCalc() {
       <div>
         <SectionTitle>Tvoj set</SectionTitle>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: '12px' }}>
-          <CalcInput label="Težina (kg)" value={weight} onChange={setWeight} color="#f59e0b" step="0.5" placeholder="npr. 150" />
-          <CalcInput label="Ponavljanja" value={reps}   onChange={setReps}   color="#f59e0b" min="1" max="10" />
-          <CalcInput label="RPE"         value={rpe}    onChange={setRpe}    color="#f59e0b" step="0.5" min="6" max="10" />
+          <CalcInput label="Težina (kg)" value={weight} onChange={setWeight} step="0.5" placeholder="npr. 150" />
+          <CalcInput label="Ponavljanja" value={reps}   onChange={setReps} min="1" max="10" />
+          <CalcInput label="RPE"         value={rpe}    onChange={setRpe} step="0.5" min="6" max="10" />
         </div>
       </div>
 
       {/* 1RM result */}
       {orm > 0 && (
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
-          <ResultCard label="Procijenjeni 1RM" value={orm} unit="kg" color="#f59e0b" sub={`iz ${w}kg × ${r} @RPE${rv}`} />
+          <ResultCard label="Procijenjeni 1RM" value={orm} unit="kg" sub={`iz ${w}kg × ${r} @RPE${rv}`} />
           {/* RPE breakdown */}
           <div style={{ padding: '16px 20px', background: 'var(--t-s2)', border: '1.5px solid var(--t-border)', borderRadius: 'var(--t-r)' }}>
             <div style={{ fontSize: '0.6rem', color: 'rgba(255,255,255,0.55)', letterSpacing: '0.1em', fontFamily: 'var(--fm)', fontWeight: 600, marginBottom: '10px' }}>BREAKDOWN ZA {r} REPS</div>
@@ -125,8 +100,8 @@ export function RpeCalc() {
               const isActive = r2 === Math.round(rv)
               return (
                 <div key={r2} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '5px 0', borderBottom: r2 > 7 ? '1px solid var(--t-border)' : 'none' }}>
-                  <span style={{ fontSize: '0.65rem', color: isActive ? '#f59e0b' : 'rgba(255,255,255,0.3)', fontFamily: 'var(--fm)', fontWeight: isActive ? 700 : 400 }}>@RPE {r2}</span>
-                  <span style={{ fontSize: '0.9rem', fontWeight: 700, color: isActive ? '#f59e0b' : 'rgba(255,255,255,0.6)', fontFamily: 'var(--fd)' }}>{w2} kg</span>
+                  <span style={{ fontSize: '0.65rem', color: isActive ? '#ffffff' : 'rgba(255,255,255,0.3)', fontFamily: 'var(--fm)', fontWeight: isActive ? 700 : 400 }}>@RPE {r2}</span>
+                  <span style={{ fontSize: '0.9rem', fontWeight: 700, color: isActive ? '#ffffff' : 'rgba(255,255,255,0.6)', fontFamily: 'var(--fd)' }}>{w2} kg</span>
                 </div>
               )
             })}
@@ -139,10 +114,10 @@ export function RpeCalc() {
         <div>
           <SectionTitle>Preporučena težina</SectionTitle>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '14px' }}>
-            <CalcInput label="Ciljna ponavljanja" value={tReps} onChange={setTReps} color="#6b8cff" min="1" max="10" />
-            <CalcInput label="Ciljni RPE"         value={tRpe}  onChange={setTRpe}  color="#6b8cff" step="0.5" min="6" max="10" />
+            <CalcInput label="Ciljna ponavljanja" value={tReps} onChange={setTReps} min="1" max="10" />
+            <CalcInput label="Ciljni RPE"         value={tRpe}  onChange={setTRpe} step="0.5" min="6" max="10" />
           </div>
-          {sug > 0 && <ResultCard label="Preporučena težina" value={sug} unit="kg" color="#6b8cff" sub={`${tReps} ponavljanja @RPE${tRpe}`} />}
+          {sug > 0 && <ResultCard label="Preporučena težina" value={sug} unit="kg" sub={`${tReps} ponavljanja @RPE${tRpe}`} />}
         </div>
       )}
     </div>
@@ -187,10 +162,10 @@ export function GlCalc() {
         {(['male','female'] as const).map(sv => (
           <button key={sv} onClick={() => setSex(sv)} style={{
             padding: '11px', borderRadius: 'var(--t-r)', cursor: 'pointer', fontFamily: 'var(--fm)', fontWeight: 600, fontSize: '0.82rem', transition: 'all 0.2s',
-            background: sex === sv ? 'rgba(107,140,255,0.12)' : 'var(--t-s2)',
-            border: `1.5px solid ${sex === sv ? 'rgba(107,140,255,0.4)' : 'var(--t-border)'}`,
-            color: sex === sv ? '#8ba8ff' : 'rgba(255,255,255,0.4)',
-            boxShadow: sex === sv ? '0 0 0 3px rgba(107,140,255,0.1)' : 'none',
+            background: sex === sv ? 'rgba(255,255,255,0.12)' : 'var(--t-s2)',
+            border: `1.5px solid ${sex === sv ? 'rgba(255,255,255,0.4)' : 'var(--t-border)'}`,
+            color: sex === sv ? '#ffffff' : 'rgba(255,255,255,0.4)',
+            boxShadow: sex === sv ? '0 0 0 3px rgba(255,255,255,0.1)' : 'none',
           }}>
             {sv === 'male' ? '♂  Muški' : '♀  Ženski'}
           </button>
@@ -202,9 +177,9 @@ export function GlCalc() {
         {([['lifts','Pojedini liftovi'],['total','Total']] as const).map(([mv, label]) => (
           <button key={mv} onClick={() => setMode(mv)} style={{
             padding: '9px', borderRadius: 'var(--t-r)', cursor: 'pointer', fontFamily: 'var(--fm)', fontWeight: 600, fontSize: '0.76rem', transition: 'all 0.2s',
-            background: mode === mv ? 'rgba(107,140,255,0.12)' : 'var(--t-s2)',
-            border: `1.5px solid ${mode === mv ? 'rgba(107,140,255,0.4)' : 'var(--t-border)'}`,
-            color: mode === mv ? '#8ba8ff' : 'rgba(255,255,255,0.4)',
+            background: mode === mv ? 'rgba(255,255,255,0.12)' : 'var(--t-s2)',
+            border: `1.5px solid ${mode === mv ? 'rgba(255,255,255,0.4)' : 'var(--t-border)'}`,
+            color: mode === mv ? '#ffffff' : 'rgba(255,255,255,0.4)',
           }}>{label}</button>
         ))}
       </div>
@@ -214,13 +189,13 @@ export function GlCalc() {
         <SectionTitle>{mode === 'total' ? 'Unesi total' : 'Unesi liftove'}</SectionTitle>
         {mode === 'total' ? (
           <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '12px' }}>
-            <CalcInput label="Total (kg)" value={totalIn} onChange={setTotalIn} color="#fff" step="0.5" placeholder="npr. 590" />
+            <CalcInput label="Total (kg)" value={totalIn} onChange={setTotalIn} step="0.5" placeholder="npr. 590" />
           </div>
         ) : (
           <div className="gl-lifts-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: '12px' }}>
-            <CalcInput label="Čučanj (kg)"        value={squat} onChange={setSquat} color="#f87171" step="0.5" placeholder="npr. 200" />
-            <CalcInput label="Bench Press (kg)"   value={bench} onChange={setBench} color="#f59e0b" step="0.5" placeholder="npr. 140" />
-            <CalcInput label="Mrtvo Dizanje (kg)" value={dead}  onChange={setDead}  color="#6b8cff" step="0.5" placeholder="npr. 250" />
+            <CalcInput label="Čučanj (kg)"        value={squat} onChange={setSquat} step="0.5" placeholder="npr. 200" />
+            <CalcInput label="Bench Press (kg)"   value={bench} onChange={setBench} step="0.5" placeholder="npr. 140" />
+            <CalcInput label="Mrtvo Dizanje (kg)" value={dead}  onChange={setDead} step="0.5" placeholder="npr. 250" />
           </div>
         )}
       </div>
@@ -228,7 +203,7 @@ export function GlCalc() {
       {/* Auto total display — samo u načinu pojedinih liftova */}
       {mode === 'lifts' && total > 0 && (
         <div className="gl-total-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: '1px', background: 'var(--t-s3)', borderRadius: 'var(--t-r)', overflow: 'hidden', border: '1px solid var(--t-border)', animation: 'popIn 0.3s ease' }}>
-          {[['SQ', squat, '#f87171'], ['BP', bench, '#f59e0b'], ['DL', dead, '#6b8cff'], ['TOTAL', String(total), '#fff']].map(([l, v, c]) => (
+          {[['SQ', squat, '#ffffff'], ['BP', bench, '#ffffff'], ['DL', dead, '#ffffff'], ['TOTAL', String(total), '#fff']].map(([l, v, c]) => (
             <div key={l} style={{ padding: '14px 10px', background: 'var(--t-s1)', textAlign: 'center' as const }}>
               <div style={{ fontSize: '0.5rem', color: 'rgba(255,255,255,0.55)', letterSpacing: '0.15em', fontFamily: 'var(--fm)', marginBottom: '4px' }}>{l}</div>
               <div style={{ fontFamily: 'var(--fd)', fontSize: l === 'TOTAL' ? '1.6rem' : '1.3rem', fontWeight: 700, color: c as string, lineHeight: 1 }}>{v || '—'}</div>
@@ -239,7 +214,7 @@ export function GlCalc() {
 
       {/* BW input */}
       <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '12px' }}>
-        <CalcInput label="Tjelesna masa (kg)" value={bw} onChange={setBw} color="#6b8cff" step="0.1" placeholder="npr. 93" />
+        <CalcInput label="Tjelesna masa (kg)" value={bw} onChange={setBw} step="0.1" placeholder="npr. 93" />
       </div>
 
       {/* Result */}
@@ -263,7 +238,7 @@ export function GlCalc() {
               ))}
             </div>
             <div style={{ height: '6px', background: 'var(--t-s3)', borderRadius: '3px', overflow: 'hidden' }}>
-              <div style={{ height: '100%', width: `${pct}%`, background: `linear-gradient(90deg, #6b8cff, ${glC})`, borderRadius: '3px', transition: 'width 1s cubic-bezier(0.16,1,0.3,1)', boxShadow: `0 0 8px ${glC}66` }} />
+              <div style={{ height: '100%', width: `${pct}%`, background: `linear-gradient(90deg, #ffffff, ${glC})`, borderRadius: '3px', transition: 'width 1s cubic-bezier(0.16,1,0.3,1)', boxShadow: `0 0 8px ${glC}66` }} />
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '6px' }}>
               {[0, 70, 80, 90, 100, 115].map(v => (
@@ -310,9 +285,9 @@ export function WaterCutCalc() {
       <div>
         <SectionTitle>Unesi podatke</SectionTitle>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(130px, 1fr))', gap: '12px' }}>
-          <CalcInput label="Trenutna masa (kg)" value={curKg} onChange={setCurKg} color="#22c55e" step="0.1" placeholder="npr. 95.5" />
-          <CalcInput label="Ciljna masa (kg)"   value={tgtKg} onChange={setTgtKg} color="#22c55e" step="0.1" placeholder="npr. 93.0" />
-          <CalcInput label="Datum natjecanja"   value={date}  onChange={setDate}  color="#22c55e" type="date" />
+          <CalcInput label="Trenutna masa (kg)" value={curKg} onChange={setCurKg} step="0.1" placeholder="npr. 95.5" />
+          <CalcInput label="Ciljna masa (kg)"   value={tgtKg} onChange={setTgtKg} step="0.1" placeholder="npr. 93.0" />
+          <CalcInput label="Datum natjecanja"   value={date}  onChange={setDate} type="date" />
         </div>
       </div>
 
@@ -429,7 +404,7 @@ function BarLoader() {
   const [collarType, setCollarType]   = useState<'competition' | 'classic'>('competition')
   const [barKg, setBarKg]             = useState(BL_BAR_KG)
   const [customBar, setCustomBar]     = useState('')
-  const COLOR = '#60a5fa'
+  const COLOR = '#ffffff'
 
   const BL_BAR_PRESETS = [10, 15, 17.5, 20, 25]
   const collarKg  = collarType === 'competition' ? 2.5 : 0
@@ -640,7 +615,7 @@ const WL_QUICK = [
 ]
 
 function WaterIcon({ ml }: { ml: number }) {
-  const C = '#38bdf8'
+  const C = '#ffffff'
   const fill = `${C}20`
   if (ml <= 200) return ( // Shot glass — V shape
     <svg width="26" height="30" viewBox="0 0 26 30" fill="none">
@@ -674,7 +649,7 @@ function WaterIcon({ ml }: { ml: number }) {
 }
 
 function WaterLog({ userId }: { userId: string }) {
-  const COLOR = '#38bdf8'
+  const COLOR = '#ffffff'
   const [tab, setTab]               = useState<'log' | 'graph'>('log')
   const [settings, setSettings]     = useState<WaterSettings | null>(null)
   const [entries, setEntries]       = useState<WaterEntry[]>([])
@@ -979,7 +954,7 @@ type WellbeingLog = { id: string; user_id: string; log_date: string; sleep_hours
 type SupplementLog = { id: string; user_id: string; log_date: string; name: string; amount: number|null; unit: string; created_at: string }
 
 function WellbeingTracker({ userId }: { userId: string }) {
-  const COLOR = '#8b5cf6'
+  const COLOR = '#ffffff'
   const [tab, setTab] = useState<'log'|'supplements'|'history'>('log')
   const [wbLogs, setWbLogs] = useState<WellbeingLog[]>([])
   const [suppLogs, setSuppLogs] = useState<SupplementLog[]>([])
@@ -1062,9 +1037,9 @@ function WellbeingTracker({ userId }: { userId: string }) {
           {todayWb && (
             <div className="wb-stats-row" style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: '8px' }}>
               {[
-                { l:'SAN',    v: todayWb.sleep_hours != null ? `${todayWb.sleep_hours}h` : '—', c:'#60a5fa' },
+                { l:'SAN',    v: todayWb.sleep_hours != null ? `${todayWb.sleep_hours}h` : '—', c:'#ffffff' },
                 { l:'STRES',  v: todayWb.stress_level != null ? `${todayWb.stress_level}/10` : '—', c: todayWb.stress_level != null && todayWb.stress_level > 7 ? '#f87171' : todayWb.stress_level != null && todayWb.stress_level > 4 ? '#f59e0b' : '#4ade80' },
-                { l:'KOFEIN', v: todayWb.caffeine_mg != null ? `${todayWb.caffeine_mg}mg` : '—', c:'#fbbf24' },
+                { l:'KOFEIN', v: todayWb.caffeine_mg != null ? `${todayWb.caffeine_mg}mg` : '—', c:'#ffffff' },
               ].map(s => (
                 <div key={s.l} style={{ background: `${s.c}0c`, border: `1px solid ${s.c}22`, borderRadius: 'var(--t-r)', padding: '10px', textAlign: 'center' as const }}>
                   <div style={{ fontSize: '0.44rem', letterSpacing: '0.25em', color: `${s.c}88`, fontFamily: 'var(--fm)', marginBottom: '4px' }}>{s.l}</div>
@@ -1076,13 +1051,13 @@ function WellbeingTracker({ userId }: { userId: string }) {
 
           {/* Sleep */}
           <div>
-            <SectionTitle color="#60a5fa">San (sati)</SectionTitle>
+            <SectionTitle>San (sati)</SectionTitle>
             <div className="wb-sleep-btns" style={{ display: 'grid', gridTemplateColumns: 'repeat(9,1fr)', gap: '4px', marginBottom: '8px' }}>
               {[5,6,6.5,7,7.5,8,8.5,9,10].map(h => {
                 const active = draft.sleep_hours === String(h)
                 return (
                   <button key={h} onClick={() => setDraft(d => ({ ...d, sleep_hours: String(h) }))}
-                    style={{ padding: '8px 2px', background: active ? 'rgba(96,165,250,0.16)' : 'var(--t-s2)', border: `1.5px solid ${active ? '#60a5fa55' : 'var(--t-border)'}`, borderRadius: 'var(--t-r-sm)', cursor: 'pointer', color: active ? '#60a5fa' : 'rgba(255,255,255,0.4)', fontSize: '0.7rem', fontFamily: 'var(--fm)', fontWeight: active ? 700 : 400, transition: 'all 0.15s' }}>
+                    style={{ padding: '8px 2px', background: active ? 'rgba(255,255,255,0.16)' : 'var(--t-s2)', border: `1.5px solid ${active ? '#ffffff55' : 'var(--t-border)'}`, borderRadius: 'var(--t-r-sm)', cursor: 'pointer', color: active ? '#ffffff' : 'rgba(255,255,255,0.4)', fontSize: '0.7rem', fontFamily: 'var(--fm)', fontWeight: active ? 700 : 400, transition: 'all 0.15s' }}>
                     {h}h
                   </button>
                 )
@@ -1090,12 +1065,12 @@ function WellbeingTracker({ userId }: { userId: string }) {
             </div>
             <input type="number" placeholder="Ili upiši sate..." value={draft.sleep_hours} onChange={e => setDraft(d => ({ ...d, sleep_hours: e.target.value }))} step="0.5" min="0" max="14"
               style={{ width: '100%', background: 'var(--t-s2)', border: '1.5px solid var(--t-border)', color: '#f0f0f5', padding: '9px 14px', borderRadius: 'var(--t-r)', outline: 'none', fontSize: '0.85rem', fontFamily: 'var(--fm)', boxSizing: 'border-box' as const, transition: 'border-color 0.2s' }}
-              onFocus={e => e.target.style.borderColor = '#60a5fa'} onBlur={e => e.target.style.borderColor = 'rgba(255,255,255,0.1)'} />
+              onFocus={e => e.target.style.borderColor = '#ffffff'} onBlur={e => e.target.style.borderColor = 'rgba(255,255,255,0.1)'} />
           </div>
 
           {/* Stress */}
           <div>
-            <SectionTitle color={draft.stress_level != null && draft.stress_level > 7 ? '#f87171' : draft.stress_level != null && draft.stress_level > 4 ? '#f59e0b' : '#4ade80'}>Razina stresa (1–10)</SectionTitle>
+            <SectionTitle>Razina stresa (1–10)</SectionTitle>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(10,1fr)', gap: '4px' }}>
               {Array.from({ length: 10 }, (_, i) => i + 1).map(n => {
                 const c = n <= 3 ? '#4ade80' : n <= 6 ? '#f59e0b' : '#f87171'
@@ -1112,13 +1087,13 @@ function WellbeingTracker({ userId }: { userId: string }) {
 
           {/* Caffeine */}
           <div>
-            <SectionTitle color="#fbbf24">Kofein (mg)</SectionTitle>
+            <SectionTitle>Kofein (mg)</SectionTitle>
             <div className="wb-caff-btns" style={{ display: 'grid', gridTemplateColumns: 'repeat(7,1fr)', gap: '4px', marginBottom: '8px' }}>
               {[0,75, 150, 200, 250, 300, 350, 400, 500].map(mg => {
                 const active = draft.caffeine_mg === String(mg)
                 return (
                   <button key={mg} onClick={() => setDraft(d => ({ ...d, caffeine_mg: String(mg) }))}
-                    style={{ padding: '8px 2px', background: active ? 'rgba(251,191,36,0.14)' : 'var(--t-s2)', border: `1.5px solid ${active ? '#fbbf2455' : 'var(--t-border)'}`, borderRadius: 'var(--t-r-sm)', cursor: 'pointer', color: active ? '#fbbf24' : 'rgba(255,255,255,0.4)', fontSize: '0.65rem', fontFamily: 'var(--fm)', fontWeight: active ? 700 : 400, transition: 'all 0.15s', whiteSpace: 'nowrap' as const }}>
+                    style={{ padding: '8px 2px', background: active ? 'rgba(255,255,255,0.14)' : 'var(--t-s2)', border: `1.5px solid ${active ? '#ffffff55' : 'var(--t-border)'}`, borderRadius: 'var(--t-r-sm)', cursor: 'pointer', color: active ? '#ffffff' : 'rgba(255,255,255,0.4)', fontSize: '0.65rem', fontFamily: 'var(--fm)', fontWeight: active ? 700 : 400, transition: 'all 0.15s', whiteSpace: 'nowrap' as const }}>
                     {mg === 0 ? 'Bez' : `${mg}`}
                   </button>
                 )
@@ -1126,7 +1101,7 @@ function WellbeingTracker({ userId }: { userId: string }) {
             </div>
             <input type="number" placeholder="Ili upiši mg..." value={draft.caffeine_mg} onChange={e => setDraft(d => ({ ...d, caffeine_mg: e.target.value }))} step="10" min="0"
               style={{ width: '100%', background: 'var(--t-s2)', border: '1.5px solid var(--t-border)', color: '#f0f0f5', padding: '9px 14px', borderRadius: 'var(--t-r)', outline: 'none', fontSize: '0.85rem', fontFamily: 'var(--fm)', boxSizing: 'border-box' as const, transition: 'border-color 0.2s' }}
-              onFocus={e => e.target.style.borderColor = '#fbbf24'} onBlur={e => e.target.style.borderColor = 'rgba(255,255,255,0.1)'} />
+              onFocus={e => e.target.style.borderColor = '#ffffff'} onBlur={e => e.target.style.borderColor = 'rgba(255,255,255,0.1)'} />
           </div>
 
           {/* Notes */}
@@ -1147,25 +1122,25 @@ function WellbeingTracker({ userId }: { userId: string }) {
       {tab === 'supplements' && (
         <>
           <div>
-            <SectionTitle color="#10b981">Dodaj suplement</SectionTitle>
+            <SectionTitle>Dodaj suplement</SectionTitle>
             <div style={{ display: 'flex', flexDirection: 'column' as const, gap: '8px' }}>
               <input type="text" placeholder="Naziv (npr. Kreatin, Vitamin D3, Omega-3...)" value={suppDraft.name} onChange={e => setSuppDraft(d => ({ ...d, name: e.target.value }))}
                 onKeyDown={e => { if (e.key === 'Enter') addSupp() }}
                 style={{ width: '100%', background: 'var(--t-s2)', border: '1.5px solid var(--t-border)', color: '#f0f0f5', padding: '10px 14px', borderRadius: 'var(--t-r)', outline: 'none', fontFamily: 'var(--fm)', fontSize: '0.85rem', boxSizing: 'border-box' as const, transition: 'border-color 0.2s' }}
-                onFocus={e => e.target.style.borderColor = '#10b981'} onBlur={e => e.target.style.borderColor = 'rgba(255,255,255,0.1)'} />
+                onFocus={e => e.target.style.borderColor = '#ffffff'} onBlur={e => e.target.style.borderColor = 'rgba(255,255,255,0.1)'} />
               <div className="supp-amount-row" style={{ display: 'grid', gridTemplateColumns: '1fr auto auto', gap: '8px', alignItems: 'center' }}>
                 <input type="number" placeholder="Količina" value={suppDraft.amount} onChange={e => setSuppDraft(d => ({ ...d, amount: e.target.value }))} step="0.1" min="0"
                   style={{ background: 'var(--t-s2)', border: '1.5px solid var(--t-border)', color: '#f0f0f5', padding: '10px 14px', borderRadius: 'var(--t-r)', outline: 'none', fontFamily: 'var(--fm)', fontSize: '0.85rem', boxSizing: 'border-box' as const, transition: 'border-color 0.2s', width: '100%' }}
-                  onFocus={e => e.target.style.borderColor = '#10b981'} onBlur={e => e.target.style.borderColor = 'rgba(255,255,255,0.1)'} />
+                  onFocus={e => e.target.style.borderColor = '#ffffff'} onBlur={e => e.target.style.borderColor = 'rgba(255,255,255,0.1)'} />
                 <div style={{ display: 'flex', gap: '3px' }}>
                   {(['g','mg','ml','IU'] as const).map(u => (
                     <button key={u} onClick={() => setSuppDraft(d => ({ ...d, unit: u }))}
-                      style={{ padding: '8px 9px', background: suppDraft.unit === u ? 'rgba(16,185,129,0.14)' : 'var(--t-s2)', border: `1.5px solid ${suppDraft.unit === u ? '#10b98155' : 'var(--t-border)'}`, borderRadius: 'var(--t-r-sm)', cursor: 'pointer', color: suppDraft.unit === u ? '#10b981' : 'rgba(255,255,255,0.4)', fontSize: '0.68rem', fontFamily: 'var(--fm)', fontWeight: suppDraft.unit === u ? 700 : 400, transition: 'all 0.15s' }}>
+                      style={{ padding: '8px 9px', background: suppDraft.unit === u ? 'rgba(255,255,255,0.14)' : 'var(--t-s2)', border: `1.5px solid ${suppDraft.unit === u ? '#ffffff55' : 'var(--t-border)'}`, borderRadius: 'var(--t-r-sm)', cursor: 'pointer', color: suppDraft.unit === u ? '#ffffff' : 'rgba(255,255,255,0.4)', fontSize: '0.68rem', fontFamily: 'var(--fm)', fontWeight: suppDraft.unit === u ? 700 : 400, transition: 'all 0.15s' }}>
                       {u}
                     </button>
                   ))}
                 </div>
-                <button onClick={addSupp} style={{ padding: '10px 16px', background: 'rgba(16,185,129,0.14)', border: '1.5px solid rgba(16,185,129,0.35)', borderRadius: 'var(--t-r)', cursor: 'pointer', color: '#10b981', fontSize: '0.78rem', fontFamily: 'var(--fm)', fontWeight: 700, transition: 'all 0.2s', whiteSpace: 'nowrap' as const }}>
+                <button onClick={addSupp} style={{ padding: '10px 16px', background: 'rgba(255,255,255,0.14)', border: '1.5px solid rgba(255,255,255,0.35)', borderRadius: 'var(--t-r)', cursor: 'pointer', color: '#ffffff', fontSize: '0.78rem', fontFamily: 'var(--fm)', fontWeight: 700, transition: 'all 0.2s', whiteSpace: 'nowrap' as const }}>
                   + Dodaj
                 </button>
               </div>
@@ -1173,12 +1148,12 @@ function WellbeingTracker({ userId }: { userId: string }) {
           </div>
 
           <div>
-            <SectionTitle color="#10b981">Danas</SectionTitle>
+            <SectionTitle>Danas</SectionTitle>
             {todaySupps.length === 0
               ? <div style={{ textAlign: 'center' as const, padding: '20px', color: 'rgba(255,255,255,0.55)', fontSize: '0.75rem', fontFamily: 'var(--fm)' }}>Nema unesenih suplemenata za danas</div>
               : <div style={{ display: 'flex', flexDirection: 'column' as const, gap: '6px' }}>
                   {todaySupps.map(s => (
-                    <div key={s.id} style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '10px 14px', background: 'rgba(16,185,129,0.04)', border: '1px solid rgba(16,185,129,0.12)', borderRadius: 'var(--t-r)' }}>
+                    <div key={s.id} style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '10px 14px', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 'var(--t-r)' }}>
                       <div style={{ flex: 1 }}>
                         <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#d1fae5', fontFamily: 'var(--fm)' }}>{s.name}</div>
                         {s.amount != null && <div style={{ fontSize: '0.65rem', color: 'rgba(255,255,255,0.55)', fontFamily: 'var(--fm)', marginTop: '2px' }}>{s.amount} {s.unit}</div>}
@@ -1196,7 +1171,7 @@ function WellbeingTracker({ userId }: { userId: string }) {
 
           {suppLogs.filter(s => s.log_date !== today).length > 0 && (
             <div>
-              <SectionTitle color="rgba(255,255,255,0.25)">Ovaj tjedan</SectionTitle>
+              <SectionTitle>Ovaj tjedan</SectionTitle>
               <div style={{ display: 'flex', flexDirection: 'column' as const, gap: '6px' }}>
                 {Object.entries(
                   suppLogs.filter(s => s.log_date !== today).reduce((acc, s) => { if (!acc[s.log_date]) acc[s.log_date] = []; acc[s.log_date].push(s); return acc }, {} as Record<string, SupplementLog[]>)
@@ -1205,7 +1180,7 @@ function WellbeingTracker({ userId }: { userId: string }) {
                     <div style={{ fontSize: '0.58rem', color: 'rgba(255,255,255,0.55)', fontFamily: 'var(--fm)', marginBottom: '6px', letterSpacing: '0.1em' }}>{date}</div>
                     <div style={{ display: 'flex', flexWrap: 'wrap' as const, gap: '6px' }}>
                       {supps.map(s => (
-                        <span key={s.id} style={{ fontSize: '0.7rem', color: '#a7f3d0', background: 'rgba(16,185,129,0.08)', border: '1px solid rgba(16,185,129,0.18)', borderRadius: 'var(--t-r-sm)', padding: '3px 8px', fontFamily: 'var(--fm)' }}>
+                        <span key={s.id} style={{ fontSize: '0.7rem', color: '#ffffff', background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.18)', borderRadius: 'var(--t-r-sm)', padding: '3px 8px', fontFamily: 'var(--fm)' }}>
                           {s.name}{s.amount != null ? ` · ${s.amount}${s.unit}` : ''}
                         </span>
                       ))}
@@ -1229,7 +1204,7 @@ function WellbeingTracker({ userId }: { userId: string }) {
             const avgStress = stressVals.length > 0 ? Math.round(stressVals.reduce((a, b) => a + b, 0) / stressVals.length) : null
             const sleepC  = avgSleep  == null ? 'rgba(255,255,255,0.2)' : avgSleep  < 6 ? '#f87171' : avgSleep  < 7 ? '#f59e0b' : '#4ade80'
             const stressC = avgStress == null ? 'rgba(255,255,255,0.2)' : avgStress <= 3 ? '#4ade80' : avgStress <= 6 ? '#f59e0b' : '#f87171'
-            const caffC   = totalCaff > 2000 ? '#f87171' : '#fbbf24'
+            const caffC   = totalCaff > 2000 ? '#f87171' : '#ffffff'
             return (
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: '8px' }}>
                 {[
@@ -1250,7 +1225,7 @@ function WellbeingTracker({ userId }: { userId: string }) {
           <div style={{ background: 'var(--t-s2)', border: '1px solid var(--t-border)', borderRadius: 'var(--t-r)', padding: '14px' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '14px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <div style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#60a5fa', boxShadow: '0 0 8px #60a5fa88' }} />
+                <div style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#ffffff', boxShadow: '0 0 8px #ffffff88' }} />
                 <span style={{ fontSize: '0.58rem', letterSpacing: '0.2em', color: 'rgba(255,255,255,0.5)', fontFamily: 'var(--fm)', fontWeight: 700 }}>SAN</span>
               </div>
               <span style={{ fontSize: '0.5rem', color: 'rgba(255,255,255,0.55)', fontFamily: 'var(--fm)' }}>ideal: 7–9h</span>
@@ -1288,7 +1263,7 @@ function WellbeingTracker({ userId }: { userId: string }) {
           <div style={{ background: 'var(--t-s2)', border: '1px solid var(--t-border)', borderRadius: 'var(--t-r)', padding: '14px' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '14px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <div style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#f59e0b', boxShadow: '0 0 8px #f59e0b88' }} />
+                <div style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#ffffff', boxShadow: '0 0 8px #ffffff88' }} />
                 <span style={{ fontSize: '0.58rem', letterSpacing: '0.2em', color: 'rgba(255,255,255,0.5)', fontFamily: 'var(--fm)', fontWeight: 700 }}>STRES</span>
               </div>
               <span style={{ fontSize: '0.5rem', color: 'rgba(255,255,255,0.55)', fontFamily: 'var(--fm)' }}>1 nisko · 10 visoko</span>
@@ -1317,7 +1292,7 @@ function WellbeingTracker({ userId }: { userId: string }) {
           <div style={{ background: 'var(--t-s2)', border: '1px solid var(--t-border)', borderRadius: 'var(--t-r)', padding: '14px' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '14px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <div style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#fbbf24', boxShadow: '0 0 8px #fbbf2488' }} />
+                <div style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#ffffff', boxShadow: '0 0 8px #ffffff88' }} />
                 <span style={{ fontSize: '0.58rem', letterSpacing: '0.2em', color: 'rgba(255,255,255,0.5)', fontFamily: 'var(--fm)', fontWeight: 700 }}>KOFEIN</span>
               </div>
               <span style={{ fontSize: '0.5rem', color: 'rgba(255,255,255,0.55)', fontFamily: 'var(--fm)' }}>max: 400mg</span>
@@ -1334,7 +1309,7 @@ function WellbeingTracker({ userId }: { userId: string }) {
                   const pct = Math.min((mg || 0) / 400, 1)
                   const isToday = d === today
                   const over = mg >= 300
-                  const bc = over ? '#f87171' : isToday ? '#fbbf24' : '#fbbf2470'
+                  const bc = over ? '#f87171' : isToday ? '#ffffff' : '#ffffff70'
                   return (
                     <div key={d} style={{ display: 'flex', flexDirection: 'column' as const, alignItems: 'center', gap: '4px', height: '100%', justifyContent: 'flex-end' }}>
                       {mg > 0 && <div style={{ fontSize: '0.48rem', color: bc, fontFamily: 'var(--fm)', fontWeight: 700, lineHeight: 1 }}>{mg}</div>}
@@ -1352,14 +1327,14 @@ function WellbeingTracker({ userId }: { userId: string }) {
 
           {/* ── Supplements ── */}
           {suppLogs.length > 0 && (
-            <div style={{ background: 'var(--t-s2)', border: '1px solid rgba(16,185,129,0.15)', borderRadius: 'var(--t-r)', padding: '14px' }}>
+            <div style={{ background: 'var(--t-s2)', border: '1px solid rgba(255,255,255,0.15)', borderRadius: 'var(--t-r)', padding: '14px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
-                <div style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#10b981', boxShadow: '0 0 8px #10b98188' }} />
+                <div style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#ffffff', boxShadow: '0 0 8px #ffffff88' }} />
                 <span style={{ fontSize: '0.58rem', letterSpacing: '0.2em', color: 'rgba(255,255,255,0.5)', fontFamily: 'var(--fm)', fontWeight: 700 }}>SUPLEMENTI OVAJ TJEDAN</span>
               </div>
               <div style={{ display: 'flex', flexWrap: 'wrap' as const, gap: '6px' }}>
                 {Object.entries(suppLogs.reduce((acc, s) => { acc[s.name] = (acc[s.name] ?? 0) + 1; return acc }, {} as Record<string, number>)).map(([name, count]) => (
-                  <span key={name} style={{ fontSize: '0.72rem', color: '#a7f3d0', background: 'rgba(16,185,129,0.08)', border: '1px solid rgba(16,185,129,0.18)', borderRadius: 'var(--t-r-sm)', padding: '4px 10px', fontFamily: 'var(--fm)' }}>
+                  <span key={name} style={{ fontSize: '0.72rem', color: '#ffffff', background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.18)', borderRadius: 'var(--t-r-sm)', padding: '4px 10px', fontFamily: 'var(--fm)' }}>
                     {name} <span style={{ color: 'rgba(255,255,255,0.55)' }}>×{count}</span>
                   </span>
                 ))}
@@ -1383,26 +1358,26 @@ function WellbeingTracker({ userId }: { userId: string }) {
 
 // ─── HUB TOOLS ──────────────────────────────────────────────────
 const HUB_TOOLS = [
-  { id:'rpe',        label:'RPE Kalkulator',     sub:'Izračun 1RM i radne serije', color:'#60a5fa', badge:'CALC',  group:'calc'  },
-  { id:'gl',         label:'GL Points',           sub:'IPF Goodlift formula',             color:'#60a5fa', badge:'CALC',  group:'calc'  },
-  { id:'watercut',   label:'Water Cut',           sub:'Plan hidratacije i rezanja',       color:'#60a5fa', badge:'CALC',  group:'calc'  },
-  { id:'barloader',  label:'Bar Loader',          sub:'Vizualni prikaz utega na šipci',   color:'#60a5fa', badge:'CALC',  group:'calc'  },
-  { id:'meet-checklist', label:'Meet Checklist',    sub:'Lista opreme i pripreme za natjecanje', color:'#34d399', badge:'GUIDE', group:'guide' },
-  { id:'guide-gut',  label:'Gut Cut Guide',       sub:'Low fibre protokol za rezanje',    color:'#34d399', badge:'GUIDE', group:'guide' },
-  { id:'guide-wc',   label:'Water Cut Guide',     sub:'Protokol dehidracije',             color:'#34d399', badge:'GUIDE', group:'guide', upcoming: true },
-  { id:'guide-rpe',  label:'RPE Guide',           sub:'Kako koristiti RPE',               color:'#34d399', badge:'GUIDE', group:'guide', upcoming: true },
-  { id:'guide-peak', label:'Peaking Guide',       sub:'Priprema za natjecanje',           color:'#34d399', badge:'GUIDE', group:'guide', upcoming: true },
-  { id:'progress',   label:'Graf napretka',       sub:'Kilaze kroz blokove po liftu',     color:'#a78bfa', badge:'GRAF',  group:'log'   },
-  { id:'weight',     label:'Tjelesna kilaža',     sub:'Unos i praćenje kilaze kroz dane', color:'#a78bfa', badge:'LOG',   group:'log'   },
-  { id:'hydration',  label:'Unos tekućine',            sub:'Dnevni unos i cilj hidratacije',   color:'#a78bfa', badge:'LOG',   group:'log'   },
-  { id:'nutrition',  label:'Prehrana i Kalorije', sub:'TDEE, makrosi i dnevni log',       color:'#a78bfa', badge:'LOG',   group:'log'   },
-  { id:'wellbeing',  label:'Wellbeing i Zdravlje', sub:'San, stres, kofein i suplementi', color:'#8b5cf6', badge:'LOG',   group:'log'   },
+  { id:'rpe',        label:'RPE Kalkulator',     sub:'Izračun 1RM i radne serije',   group:'calc'  },
+  { id:'gl',         label:'GL Points',           sub:'IPF Goodlift formula',   group:'calc'  },
+  { id:'watercut',   label:'Water Cut',           sub:'Plan hidratacije i rezanja',   group:'calc'  },
+  { id:'barloader',  label:'Bar Loader',          sub:'Vizualni prikaz utega na šipci',   group:'calc'  },
+  { id:'meet-checklist', label:'Meet Checklist',    sub:'Lista opreme i pripreme za natjecanje',  group:'guide' },
+  { id:'guide-gut',  label:'Gut Cut Guide',       sub:'Low fibre protokol za rezanje',  group:'guide' },
+  { id:'guide-wc',   label:'Water Cut Guide',     sub:'Protokol dehidracije',  group:'guide', upcoming: true },
+  { id:'guide-rpe',  label:'RPE Guide',           sub:'Kako koristiti RPE',  group:'guide', upcoming: true },
+  { id:'guide-peak', label:'Peaking Guide',       sub:'Priprema za natjecanje',  group:'guide', upcoming: true },
+  { id:'progress',   label:'Graf napretka',       sub:'Kilaze kroz blokove po liftu',   group:'log'   },
+  { id:'weight',     label:'Tjelesna kilaža',     sub:'Unos i praćenje kilaze kroz dane',    group:'log'   },
+  { id:'hydration',  label:'Unos tekućine',            sub:'Dnevni unos i cilj hidratacije',    group:'log'   },
+  { id:'nutrition',  label:'Prehrana i Kalorije', sub:'TDEE, makrosi i dnevni log',    group:'log'   },
+  { id:'wellbeing',  label:'Wellbeing i Zdravlje', sub:'San, stres, kofein i suplementi',    group:'log'   },
 ]
 
 const HUB_GROUPS = [
-  { key: 'calc',  title: 'Kalkulatori', color: '#60a5fa', icon: <Calculator size={13} strokeWidth={2.2} /> },
-  { key: 'guide', title: 'Vodiči',      color: '#34d399', icon: <BookOpen   size={13} strokeWidth={2.2} /> },
-  { key: 'log',   title: 'Logiranje',   color: '#a78bfa', icon: <BarChart2  size={13} strokeWidth={2.2} /> },
+  { key: 'calc',  title: 'Kalkulatori' },
+  { key: 'guide', title: 'Vodiči' },
+  { key: 'log',   title: 'Logiranje' },
 ]
 
 const GUIDE_CONTENT: Record<string,{title:string;body:string[]}> = {
@@ -1466,7 +1441,7 @@ function ProgressGraph({ userId }: { userId: string }) {
   const [loading, setLoading]     = useState(true)
   const [hovered, setHovered]     = useState<{lift:string;idx:number}|null>(null)
 
-  const COLOR = '#22d3ee'
+  const COLOR = '#ffffff'
 
   useEffect(() => {
     const load = async () => {
@@ -1820,7 +1795,7 @@ function WeightChart({ pts, toSvgX, toSvgY, minW, maxW, baselineKg }: {
         <div className="wstats-div" style={{ background: 'var(--t-s3)' }} />
         <div className="wstats-cell" style={{ padding: '16px 14px', display: 'flex', flexDirection: 'column' as const, alignItems: 'center', justifyContent: 'center' }}>
           <div className="wstats-label" style={{ fontSize: '0.38rem', letterSpacing: '0.14em', color: 'rgba(255,255,255,0.55)', fontFamily: 'var(--fm)', fontWeight: 700, marginBottom: '6px', textTransform: 'uppercase' as const, textAlign: 'center' as const }}>Broj unosa</div>
-          <div style={{ fontFamily: 'var(--fd)', fontSize: '1.8rem', fontWeight: 800, lineHeight: 1, color: '#f472b6', textAlign: 'center' as const }}>
+          <div style={{ fontFamily: 'var(--fd)', fontSize: '1.8rem', fontWeight: 800, lineHeight: 1, color: '#ffffff', textAlign: 'center' as const }}>
             {pts.length}
           </div>
         </div>
@@ -1842,9 +1817,9 @@ function WeightChart({ pts, toSvgX, toSvgY, minW, maxW, baselineKg }: {
           onTouchEnd={() => setTimeout(() => setHovered(null), 1500)}>
           <defs>
             <linearGradient id="wAreaGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%"  stopColor="#f472b6" stopOpacity="0.22" />
-              <stop offset="65%" stopColor="#f472b6" stopOpacity="0.05" />
-              <stop offset="100%" stopColor="#f472b6" stopOpacity="0" />
+              <stop offset="0%"  stopColor="#ffffff" stopOpacity="0.22" />
+              <stop offset="65%" stopColor="#ffffff" stopOpacity="0.05" />
+              <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
             </linearGradient>
             <filter id="wGlow" x="-20%" y="-20%" width="140%" height="140%">
               <feGaussianBlur stdDeviation="3" result="blur" />
@@ -1869,8 +1844,8 @@ function WeightChart({ pts, toSvgX, toSvgY, minW, maxW, baselineKg }: {
 
           <g clipPath="url(#wClip)">
             <path d={areaD} fill="url(#wAreaGrad)" />
-            <path d={pathD} fill="none" stroke="#f472b6" strokeWidth="3.5" strokeLinejoin="round" strokeLinecap="round" opacity="0.12" filter="url(#wGlow)" />
-            <path d={pathD} fill="none" stroke="#f472b6" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" opacity="0.95" />
+            <path d={pathD} fill="none" stroke="#ffffff" strokeWidth="3.5" strokeLinejoin="round" strokeLinecap="round" opacity="0.12" filter="url(#wGlow)" />
+            <path d={pathD} fill="none" stroke="#ffffff" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" opacity="0.95" />
           </g>
 
           {pts.map((_, i) => {
@@ -1884,18 +1859,18 @@ function WeightChart({ pts, toSvgX, toSvgY, minW, maxW, baselineKg }: {
 
           {hovered !== null && (
             <g style={{ animation: 'wDotIn 0.12s ease both' }}>
-              <line x1={hovX} y1={0} x2={hovX} y2={H} stroke="rgba(244,114,182,0.18)" strokeWidth="1" strokeDasharray="3,3" />
-              <circle cx={hovX} cy={hovY} r="8" fill="rgba(244,114,182,0.1)" />
-              <circle cx={hovX} cy={hovY} r="4.5" fill="#140a1c" stroke="#f472b6" strokeWidth="2" />
-              <circle cx={hovX} cy={hovY} r="2" fill="#f472b6" />
+              <line x1={hovX} y1={0} x2={hovX} y2={H} stroke="rgba(255,255,255,0.18)" strokeWidth="1" strokeDasharray="3,3" />
+              <circle cx={hovX} cy={hovY} r="8" fill="rgba(255,255,255,0.1)" />
+              <circle cx={hovX} cy={hovY} r="4.5" fill="#181818" stroke="#ffffff" strokeWidth="2" />
+              <circle cx={hovX} cy={hovY} r="2" fill="#ffffff" />
             </g>
           )}
 
           {pts.length >= 1 && hovered === null && (
             <g style={{ animation: mounted ? 'wDotIn 0.4s 1.2s ease both' : 'none', opacity: mounted ? 1 : 0 }}>
-              <circle cx={toSvgX(pts.length - 1)} cy={toSvgY(last)} r="6" fill="rgba(244,114,182,0.15)" />
-              <circle cx={toSvgX(pts.length - 1)} cy={toSvgY(last)} r="4" fill="#140a1c" stroke="#f472b6" strokeWidth="2" />
-              <circle cx={toSvgX(pts.length - 1)} cy={toSvgY(last)} r="1.5" fill="#f472b6" />
+              <circle cx={toSvgX(pts.length - 1)} cy={toSvgY(last)} r="6" fill="rgba(255,255,255,0.15)" />
+              <circle cx={toSvgX(pts.length - 1)} cy={toSvgY(last)} r="4" fill="#181818" stroke="#ffffff" strokeWidth="2" />
+              <circle cx={toSvgX(pts.length - 1)} cy={toSvgY(last)} r="1.5" fill="#ffffff" />
             </g>
           )}
         </svg>
@@ -1907,7 +1882,7 @@ function WeightChart({ pts, toSvgX, toSvgY, minW, maxW, baselineKg }: {
             left: `clamp(55px, calc(${(hovX / W) * 100}%), calc(100% - 65px))`,
             transform: 'translateX(-50%)',
             background: 'rgba(20,10,28,0.97)',
-            border: '1px solid rgba(244,114,182,0.3)',
+            border: '1px solid rgba(255,255,255,0.3)',
             borderRadius: 'var(--t-r)',
             padding: '8px 13px',
             pointerEvents: 'none' as const,
@@ -1915,7 +1890,7 @@ function WeightChart({ pts, toSvgX, toSvgY, minW, maxW, baselineKg }: {
             zIndex: 10,
             boxShadow: '0 4px 24px rgba(0,0,0,0.6)',
           }}>
-            <div style={{ fontSize: '0.82rem', fontWeight: 800, color: '#f472b6', fontFamily: 'var(--fd)', whiteSpace: 'nowrap' as const }}>
+            <div style={{ fontSize: '0.82rem', fontWeight: 800, color: '#ffffff', fontFamily: 'var(--fd)', whiteSpace: 'nowrap' as const }}>
               {hov.weight_kg} <span style={{ fontSize: '0.52rem', color: 'rgba(255,255,255,0.55)', fontWeight: 400 }}>kg</span>
             </div>
             <div style={{ fontSize: '0.5rem', color: 'rgba(255,255,255,0.55)', fontFamily: 'var(--fm)', marginTop: '3px', whiteSpace: 'nowrap' as const }}>
@@ -1954,7 +1929,7 @@ function WeightChart({ pts, toSvgX, toSvgY, minW, maxW, baselineKg }: {
 type WeightEntry = { id: string; date: string; weight_kg: number; is_weight_baseline?: boolean }
 
 function WeightTracker({ userId }: { userId: string }) {
-  const COLOR = '#f472b6'
+  const COLOR = '#ffffff'
   const [entries, setEntries]         = useState<WeightEntry[]>([])
   const [date, setDate]               = useState(new Date().toISOString().split('T')[0])
   const [kg, setKg]                   = useState('')
@@ -2053,8 +2028,8 @@ function WeightTracker({ userId }: { userId: string }) {
       {/* Input form */}
       <SectionTitle>Novi unos</SectionTitle>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
-        <CalcInput label="Datum" color={COLOR} type="date" value={date} onChange={setDate} max="2100-01-01" />
-        <CalcInput label="Kilaza (kg)" color={COLOR} step="0.1" value={kg} onChange={setKg} placeholder="npr. 82.5" />
+        <CalcInput label="Datum" type="date" value={date} onChange={setDate} max="2100-01-01" />
+        <CalcInput label="Kilaza (kg)" step="0.1" value={kg} onChange={setKg} placeholder="npr. 82.5" />
       </div>
       <button onClick={save} disabled={saving || !kg}
         style={{ padding: '11px 28px', background: `${COLOR}18`, border: `1.5px solid ${COLOR}44`, borderRadius: 'var(--t-r)', cursor: kg ? 'pointer' : 'not-allowed', color: kg ? COLOR : 'rgba(255,255,255,0.2)', fontSize: '0.78rem', fontFamily: 'var(--fm)', fontWeight: 700, letterSpacing: '0.05em', width: 'fit-content', transition: 'all 0.2s', opacity: kg ? 1 : 0.5 }}>
@@ -2101,7 +2076,7 @@ function WeightTracker({ userId }: { userId: string }) {
 }
 
 function NutritionTracker({ userId }: { userId: string }) {
-  const COLOR = '#f97316'
+  const COLOR = '#ffffff'
   const [tab, setTab] = useState<'settings'|'plan'|'log'>('settings')
   const [settings, setSettings] = useState<NutritionSettings>({
     weight_kg: 80, height_cm: 178, age: 25, sex: 'male', activity_level: 'moderate', refeed_kcal: null
@@ -2174,7 +2149,7 @@ function NutritionTracker({ userId }: { userId: string }) {
   const bmr  = Math.round(calcBMR(settings))
 
   const inp = (label: string, key: keyof NutritionSettings, max: string, step = '1') => (
-    <CalcInput label={label} color={COLOR} step={step} max={max}
+    <CalcInput label={label} step={step} max={max}
       value={String(settings[key] ?? '')}
       onChange={v => setSettings(s => ({ ...s, [key]: parseFloat(v) || 0 }))} />
   )
@@ -2233,7 +2208,7 @@ function NutritionTracker({ userId }: { userId: string }) {
           {/* Refeed kcal — coach sets */}
           <div>
             <div style={{ fontSize: '0.6rem', color: 'rgba(255,255,255,0.55)', letterSpacing: '0.08em', fontFamily: 'var(--fm)', marginBottom: '8px', fontWeight: 600 }}>REFEED KALORIJE (postavlja trener)</div>
-            <CalcInput label="kcal za refeed dan" color='#a78bfa' value={refeedInput} onChange={setRefeedInput} placeholder="npr. 3200" />
+            <CalcInput label="kcal za refeed dan" value={refeedInput} onChange={setRefeedInput} placeholder="npr. 3200" />
           </div>
 
           <button onClick={saveSettings} disabled={saving}
@@ -2248,8 +2223,8 @@ function NutritionTracker({ userId }: { userId: string }) {
         <div style={{ display: 'flex', flexDirection: 'column' as const, gap: '20px' }}>
           {/* TDEE summary */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(160px,1fr))', gap: '10px' }}>
-            <ResultCard label="BMR" value={bmr} unit="kcal" color="#888" sub="Bazalni metabolizam" />
-            <ResultCard label="Održavanje (TDEE)" value={tdee} unit="kcal" color={COLOR} sub={`Faktor: ×${ACTIVITY_LEVELS.find(a => a.id === settings.activity_level)?.mult}`} />
+            <ResultCard label="BMR" value={bmr} unit="kcal" sub="Bazalni metabolizam" />
+            <ResultCard label="Održavanje (TDEE)" value={tdee} unit="kcal" sub={`Faktor: ×${ACTIVITY_LEVELS.find(a => a.id === settings.activity_level)?.mult}`} />
           </div>
 
           {/* Day schemes */}
@@ -2267,7 +2242,7 @@ function NutritionTracker({ userId }: { userId: string }) {
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                       <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: dt.color, boxShadow: `0 0 6px ${dt.color}` }} />
                       <span style={{ fontSize: '0.88rem', fontWeight: 700, color: dt.color, fontFamily: 'var(--fm)' }}>{dt.label}</span>
-                      {isRefeed && !settings.refeed_kcal && <span style={{ fontSize: '0.55rem', color: '#a78bfa88', fontFamily: 'var(--fm)', background: '#a78bfa14', padding: '2px 8px', borderRadius: '4px', border: '1px solid #a78bfa25' }}>procjena — trener može upisati</span>}
+                      {isRefeed && !settings.refeed_kcal && <span style={{ fontSize: '0.55rem', color: '#ffffff88', fontFamily: 'var(--fm)', background: '#ffffff14', padding: '2px 8px', borderRadius: '4px', border: '1px solid #ffffff25' }}>procjena — trener može upisati</span>}
                     </div>
                     <div style={{ fontFamily: 'var(--fd)', fontSize: '1.6rem', fontWeight: 800, color: dt.color, lineHeight: 1 }}>{kcal} <span style={{ fontSize: '0.9rem', fontWeight: 400, color: `${dt.color}88` }}>kcal</span></div>
                   </div>
@@ -2300,7 +2275,7 @@ function NutritionTracker({ userId }: { userId: string }) {
         <div style={{ display: 'flex', flexDirection: 'column' as const, gap: '20px' }}>
           {/* Date + day type */}
           <div className="nutr-date-row" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', alignItems: 'end' }}>
-            <CalcInput label="Datum" color={COLOR} type="date" value={logDate} onChange={setLogDate} max="2100-01-01" />
+            <CalcInput label="Datum" type="date" value={logDate} onChange={setLogDate} max="2100-01-01" />
             <div>
               <div style={{ fontSize: '0.6rem', color: 'rgba(255,255,255,0.55)', letterSpacing: '0.08em', fontFamily: 'var(--fm)', marginBottom: '8px', fontWeight: 600 }}>TIP DANA</div>
               <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' as const }}>
@@ -2324,7 +2299,7 @@ function NutritionTracker({ userId }: { userId: string }) {
               { label: 'Masti (g)',        key: 'fat_g' as keyof NutritionLog, color: '#f472b6' },
               { label: 'Koraci',           key: 'steps' as keyof NutritionLog, color: '#34d399' },
             ].map(f => (
-              <CalcInput key={f.key} label={f.label} color={f.color} step={(f as any).step ?? '1'}
+              <CalcInput key={f.key} label={f.label} step={(f as any).step ?? '1'}
                 value={logDraft[f.key] != null ? String(logDraft[f.key]) : ''}
                 onChange={v => setLogDraft(d => ({ ...d, [f.key]: parseFloat(v) || null }))} />
             ))}
@@ -2378,7 +2353,6 @@ function NutritionTracker({ userId }: { userId: string }) {
 const CHECKLIST_SECTIONS = [
   {
     title: 'NATJECATELJSKA OPREMA',
-    color: '#f59e0b',
     items: [
       { label: 'Donje rublje', note: '' },
       { label: 'Sportski grudnjak', note: '' },
@@ -2396,7 +2370,6 @@ const CHECKLIST_SECTIONS = [
   },
   {
     title: 'HRANA',
-    color: '#22c55e',
     items: [
       { label: 'Obrok nakon vaganja', note: '50–100g (nekuhane) riže dobro posoljene, rižini krekeri i marmelada' },
       { label: 'High-density carbs', note: 'Sušeno voće, gumeni bomboni...' },
@@ -2407,7 +2380,6 @@ const CHECKLIST_SECTIONS = [
   },
   {
     title: 'TEKUĆINA & SUPLEMENTACIJA',
-    color: '#38bdf8',
     items: [
       { label: 'Bočica za vodu', note: 'Za miješanje elektrolita ili ulijevanje tekućine' },
       { label: 'Shaker', note: 'Za pre-workout (ako ćeš ga koristiti)' },
@@ -2422,7 +2394,6 @@ const CHECKLIST_SECTIONS = [
   },
   {
     title: 'RAZNO',
-    color: '#a78bfa',
     items: [
       { label: 'Magnezij u prahu (kreda) / liquid chalk', note: 'Ponesi onu na koju si navikao/la. Dobro je ponijeti dodatno u slučaju da ih nema ili se brzo potroši na natjecanju' },
       { label: 'Baby puder', note: 'Nemoj zaboraviti. Običan je dobar, nije bitno kakav je.' },
@@ -2477,22 +2448,22 @@ function MeetChecklist({ userId }: { userId?: string }) {
     <div style={{ display: 'flex', flexDirection: 'column' as const, gap: '16px', fontFamily: 'var(--fm)' }}>
 
       {/* Header progress */}
-      <div style={{ padding: '16px 20px', background: 'rgba(52,211,153,0.06)', border: '1.5px solid rgba(52,211,153,0.18)', borderRadius: 'var(--t-r)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '16px' }}>
+      <div style={{ padding: '16px 20px', background: 'var(--t-s2)', border: '1px solid var(--t-border)', borderRadius: 'var(--t-r)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '16px' }}>
         <div>
-          <div style={{ fontSize: '0.58rem', letterSpacing: '0.16em', color: 'rgba(52,211,153,0.8)', fontWeight: 700, marginBottom: '6px' }}>PAKIRANJE ZA NATJECANJE</div>
+          <div style={{ fontSize: '0.58rem', letterSpacing: '0.16em', color: 'rgba(255,255,255,0.55)', fontWeight: 700, marginBottom: '6px' }}>PAKIRANJE ZA NATJECANJE</div>
           <div style={{ fontSize: '0.72rem', color: 'rgba(255,255,255,0.55)', lineHeight: 1.5 }}>
             Korisno je spakirane više nego što ti treba za gotovo sve. Ako si u nedoumici, ponesi.
           </div>
         </div>
         <div style={{ textAlign: 'center' as const, flexShrink: 0 }}>
-          <div style={{ fontFamily: 'var(--fd)', fontSize: '2rem', fontWeight: 800, color: checkedCount === totalItems ? '#4ade80' : '#34d399', lineHeight: 1 }}>{checkedCount}</div>
+          <div style={{ fontFamily: 'var(--fd)', fontSize: '2rem', fontWeight: 800, color: checkedCount === totalItems ? '#4ade80' : '#fff', lineHeight: 1 }}>{checkedCount}</div>
           <div style={{ fontSize: '0.52rem', color: 'rgba(255,255,255,0.55)', letterSpacing: '0.1em' }}>/ {totalItems}</div>
         </div>
       </div>
 
       {/* Progress bar */}
       <div style={{ height: '4px', background: 'var(--t-s3)', borderRadius: '2px', overflow: 'hidden' }}>
-        <div style={{ height: '100%', width: `${totalItems > 0 ? (checkedCount / totalItems) * 100 : 0}%`, background: 'linear-gradient(90deg, #34d399, #4ade80)', borderRadius: '2px', transition: 'width 0.4s cubic-bezier(0.16,1,0.3,1)' }} />
+        <div style={{ height: '100%', width: `${totalItems > 0 ? (checkedCount / totalItems) * 100 : 0}%`, background: checkedCount === totalItems ? '#22c55e' : '#fff', borderRadius: '2px', transition: 'width 0.4s cubic-bezier(0.16,1,0.3,1)' }} />
       </div>
 
       {/* Sections */}
@@ -2500,18 +2471,18 @@ function MeetChecklist({ userId }: { userId?: string }) {
         const secChecked = sec.items.filter(item => checked[`${sec.title}::${item.label}`]).length
         const isOpen = openSections[sec.title] !== false
         return (
-          <div key={sec.title} style={{ border: `1.5px solid ${sec.color}22`, borderRadius: 'var(--t-r)', overflow: 'hidden' }}>
+          <div key={sec.title} style={{ border: '1px solid var(--t-border)', borderRadius: 'var(--t-r)', overflow: 'hidden' }}>
             {/* Section header */}
             <button onClick={() => toggleSection(sec.title)}
-              style={{ width: '100%', padding: '12px 16px', background: `${sec.color}0c`, border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '10px', textAlign: 'left' as const, transition: 'background 0.15s' }}
-              onMouseEnter={e => (e.currentTarget as HTMLButtonElement).style.background = `${sec.color}14`}
-              onMouseLeave={e => (e.currentTarget as HTMLButtonElement).style.background = `${sec.color}0c`}>
-              <span style={{ fontSize: '0.56rem', letterSpacing: '0.18em', color: sec.color, fontWeight: 700, flex: 1 }}>{sec.title}</span>
+              style={{ width: '100%', padding: '12px 16px', background: 'var(--t-s2)', border: 'none', color: '#fff', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '10px', textAlign: 'left' as const, transition: 'background 0.15s' }}
+              onMouseEnter={e => (e.currentTarget as HTMLButtonElement).style.background = 'var(--t-s3)'}
+              onMouseLeave={e => (e.currentTarget as HTMLButtonElement).style.background = 'var(--t-s2)'}>
+              <span style={{ fontSize: '0.56rem', letterSpacing: '0.18em', color: '#fff', fontWeight: 700, flex: 1 }}>{sec.title}</span>
               <span style={{ fontSize: '0.6rem', color: secChecked === sec.items.length ? '#4ade80' : 'rgba(255,255,255,0.3)', fontFamily: 'var(--fd)', fontWeight: 700 }}>
                 {secChecked}/{sec.items.length}
               </span>
               <svg width="12" height="12" viewBox="0 0 12 12" fill="none" style={{ transform: isOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s', flexShrink: 0 }}>
-                <path d="M2 4l4 4 4-4" stroke={sec.color} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                <path d="M2 4l4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
               </svg>
             </button>
 
@@ -2582,14 +2553,6 @@ export function HubTab({ athleteName, userId }: { athleteName: string; userId?: 
       })
   }, [userId])
 
-  useEffect(() => {
-    if (!active || isMobile) return
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setActive(null) }
-    document.addEventListener('keydown', onKey)
-    document.body.style.overflow = 'hidden'
-    return () => { document.removeEventListener('keydown', onKey); document.body.style.overflow = '' }
-  }, [active, isMobile])
-
   const openSettings = () => { setDraftHidden([...hiddenTools]); setShowSettings(true) }
   const toggleDraft = (id: string) => setDraftHidden(d => d.includes(id) ? d.filter(x => x !== id) : [...d, id])
   const saveSettings = async () => {
@@ -2619,8 +2582,8 @@ export function HubTab({ athleteName, userId }: { athleteName: string; userId?: 
     if (toolId === 'guide-gut') return (
       <div style={{ display: 'flex', flexDirection: 'column' as const, gap: '20px' }}>
         {/* Intro */}
-        <div style={{ padding: '16px 20px', background: 'rgba(96,165,250,0.06)', border: '1.5px solid rgba(96,165,250,0.15)', borderRadius: 'var(--t-r)', borderLeft: '3px solid rgba(96,165,250,0.5)' }}>
-          <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#93c5fd', marginBottom: '8px' }}>Što je gut cut i zašto?</div>
+        <div style={{ padding: '16px 20px', background: 'var(--t-s2)', border: '1px solid var(--t-border)', borderRadius: 'var(--t-r)' }}>
+          <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#fff', marginBottom: '8px' }}>Što je gut cut i zašto?</div>
           <div style={{ fontSize: '0.73rem', color: 'rgba(255,255,255,0.55)', lineHeight: 1.75 }}>
             Gut cut je redukcija tjelesne mase eliminacijom hrane bogate vlaknima i vode iz probavnog sustava. Za razliku od watercut-a koji uklanja vodu iz tkiva, gut cut smanjuje <em>sadržaj crijeva</em> — tipično 0.5–1.5 kg u 24–48 sati. Kombinira se s watercut-om kad je potrebno skinuti više od 3% tjelesne mase.<br /><br />
             <strong style={{ color: 'rgba(255,255,255,0.75)' }}>Ključno pravilo:</strong> jedi niskovlaknaste namirnice, izbjegavaj sve što fermentira ili zadržava vodu u crijevima.
@@ -2687,49 +2650,21 @@ export function HubTab({ athleteName, userId }: { athleteName: string; userId?: 
     return null
   }
 
-  const renderToolCard = (tool: typeof HUB_TOOLS[0], groupColor?: string) => {
+  const renderToolCard = (tool: typeof HUB_TOOLS[0]) => {
     const isActive = active === tool.id
-    const c = groupColor ?? tool.color
     const isUpcoming = (tool as any).upcoming === true
+    const no = String(visibleTools.indexOf(tool) + 1).padStart(2, '0')
     return (
-      <div key={tool.id} style={{ display: 'flex', flexDirection: 'column' as const }}>
-        <button
-          onClick={() => { if (!isUpcoming) setActive(isActive ? null : tool.id) }}
-          style={{
-            position: 'relative' as const,
-            display: 'flex', alignItems: 'center', gap: '12px', padding: '14px 16px', textAlign: 'left' as const,
-            background: isUpcoming ? 'var(--t-s2)' : isActive ? `${c}18` : 'var(--t-s3)',
-            border: `1.5px solid ${isUpcoming ? c + '18' : isActive ? c + '55' : c + '22'}`,
-            borderRadius: isActive && isMobile ? 'var(--t-r) var(--t-r) 0 0' : 'var(--t-r)',
-            cursor: isUpcoming ? 'default' : 'pointer', transition: 'all 0.2s',
-            boxShadow: isActive ? `0 4px 20px ${c}20` : '0 2px 8px rgba(0,0,0,0.3)',
-            opacity: isUpcoming ? 0.75 : 1, width: '100%',
-          }}
-          onMouseEnter={e => { if (!isActive && !isUpcoming) { e.currentTarget.style.background = `${c}10`; e.currentTarget.style.borderColor = `${c}44` } }}
-          onMouseLeave={e => { if (!isActive && !isUpcoming) { e.currentTarget.style.background = 'rgba(255,255,255,0.05)'; e.currentTarget.style.borderColor = `${c}22` } }}>
-          <div style={{ width: '34px', height: '34px', borderRadius: 'var(--t-r)', background: `${c}18`, border: `1px solid ${c}38`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-            <div style={{ width: '10px', height: '10px', borderRadius: '50%', background: c, boxShadow: isActive ? `0 0 8px ${c}` : `0 0 4px ${c}88`, transition: 'box-shadow 0.2s' }} />
-          </div>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: '0.82rem', fontWeight: 600, color: isActive ? c : '#f0f0f8', fontFamily: 'var(--fm)', transition: 'color 0.2s' }}>{tool.label}</div>
-            <div style={{ fontSize: '0.6rem', color: 'rgba(255,255,255,0.55)', marginTop: '1px', fontFamily: 'var(--fm)' }}>{tool.sub}</div>
-          </div>
-          {isUpcoming ? (
-            <span style={{ fontSize: '0.48rem', fontWeight: 700, color: c, background: `${c}14`, padding: '3px 7px', borderRadius: 'var(--t-r-sm)', border: `1px solid ${c}30`, letterSpacing: '0.08em', fontFamily: 'var(--fm)', flexShrink: 0, animation: 'uskoro-pulse 2.5s ease-in-out infinite' }}>
-              USKORO
-            </span>
-          ) : (
-            <span style={{ fontSize: '0.5rem', fontWeight: 700, color: c, background: `${c}18`, padding: '3px 8px', borderRadius: 'var(--t-r-sm)', border: `1px solid ${c}35`, letterSpacing: '0.06em', fontFamily: 'var(--fm)', flexShrink: 0 }}>
-              {tool.badge}
-            </span>
-          )}
+      <div key={tool.id} className={'tp-tool' + (isUpcoming ? ' soon' : '') + (isActive && isMobile ? ' open' : '')}>
+        <button className="tp-tool-b" disabled={isUpcoming} aria-expanded={isMobile ? isActive : undefined} onClick={() => setActive(isActive ? null : tool.id)}>
+          <span className="tp-tool-n" aria-hidden>{no}</span>
+          <span className="tp-tool-t"><b>{tool.label}</b><small>{tool.sub}</small></span>
+          {isUpcoming ? <span className="tp-label">Uskoro</span> : <ChevronRight size={18} />}
         </button>
 
-        {/* Inline expansion on mobile */}
-        {isActive && isMobile && (
-          <div style={{ border: `1.5px solid ${c}44`, borderTop: 'none', borderRadius: '0 0 var(--t-r) var(--t-r)', background: 'var(--t-s1)', padding: '20px 16px', animation: 'fadeUp 0.2s ease' }}>
-            {renderToolContent(tool.id)}
-          </div>
+        {/* na mobitelu se alat otvara na mjestu, na desktopu u prozoru */}
+        {isMobile && !isUpcoming && (
+          <Collapse open={isActive}><div className="tp-tool-in">{renderToolContent(tool.id)}</div></Collapse>
         )}
       </div>
     )
@@ -2737,126 +2672,84 @@ export function HubTab({ athleteName, userId }: { athleteName: string; userId?: 
 
   return (
     <div style={{ animation: 'fadeUp 0.3s ease' }}>
+      <div className="tp-hero">
+        <div className="tp-hero-l">
+          <div className="tp-eyebrow"><b>Hub</b><i /><span>{visibleTools.length} alata</span></div>
+          <h1 className="tp-name">Hub i <span className="tp-outline">alati</span></h1>
+        </div>
+      </div>
 
-      {/* Search + Settings row */}
-      <div style={{ display: 'flex', gap: '8px', marginBottom: '20px' }}>
-        <div style={{ position: 'relative', flex: 1 }}>
-          <svg style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }} width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.3)" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-          <input
-            value={search} onChange={e => setSearch(e.target.value)}
-            placeholder="Pretraži alate..."
-            style={{ width: '100%', background: 'var(--t-s3)', border: '1px solid var(--t-border)', borderRadius: 'var(--t-r)', color: '#f0f0f5', padding: '10px 14px 10px 36px', fontFamily: 'var(--fm)', fontSize: '0.82rem', outline: 'none', boxSizing: 'border-box' as const, transition: 'border-color 0.2s' }}
-            onFocus={e => { e.currentTarget.style.borderColor = 'rgba(255,255,255,0.25)' }}
-            onBlur={e => { e.currentTarget.style.borderColor = 'rgba(255,255,255,0.1)' }}
-          />
+      <div className="tp-search">
+        <div>
+          <Search size={15} style={{ position: 'absolute', left: '14px', top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none', color: 'var(--tp-mute)' }} />
+          <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Pretraži alate..." aria-label="Pretraži alate" />
           {search && (
-            <button onClick={() => setSearch('')} style={{ position: 'absolute', right: '10px', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: 'rgba(255,255,255,0.55)', cursor: 'pointer', padding: '2px', display: 'flex' }}>
+            <button onClick={() => setSearch('')} aria-label="Obriši pretragu" style={{ position: 'absolute', right: '6px', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: 'var(--tp-mute)', cursor: 'pointer', padding: '8px', display: 'flex' }}>
               <X size={14} />
             </button>
           )}
         </div>
         {userId && (
-          <button onClick={openSettings}
-            title="Prilagodi hub"
-            style={{ flexShrink: 0, display: 'flex', alignItems: 'center', gap: '7px', padding: '0 14px', background: 'var(--t-s3)', border: '1px solid var(--t-border)', borderRadius: 'var(--t-r)', color: 'rgba(255,255,255,0.5)', cursor: 'pointer', fontSize: '0.65rem', fontFamily: 'var(--fm)', fontWeight: 600, letterSpacing: '0.08em', transition: 'all 0.2s', whiteSpace: 'nowrap' as const }}
-            onMouseEnter={e => { e.currentTarget.style.borderColor = 'rgba(255,255,255,0.25)'; e.currentTarget.style.color = '#fff' }}
-            onMouseLeave={e => { e.currentTarget.style.borderColor = 'rgba(255,255,255,0.1)'; e.currentTarget.style.color = 'rgba(255,255,255,0.5)' }}>
-            <SlidersHorizontal size={13} strokeWidth={2.2} />
-            PRILAGODI
+          <button onClick={openSettings} className="tp-btn" title="Prilagodi hub" aria-label="Prilagodi hub">
+            <SlidersHorizontal size={14} /> Prilagodi
           </button>
         )}
       </div>
 
-      {/* Tools — filtered or grouped */}
       {filtered ? (
         filtered.length === 0
-          ? <div style={{ padding: '32px', textAlign: 'center' as const, color: 'rgba(255,255,255,0.55)', fontSize: '0.75rem', fontFamily: 'var(--fm)' }}>Nema rezultata za "{search}"</div>
-          : <div className="hub-tools-grid" style={{ display: 'grid', gap: '8px', marginBottom: '20px' }}>
-              {filtered.map(t => renderToolCard(t))}
-            </div>
+          ? <div className="tp-empty"><p>Nema rezultata za "{search}".</p></div>
+          : <div className="tp-group"><div className="tp-cells tp-tools">{filtered.map(renderToolCard)}</div></div>
       ) : (
         HUB_GROUPS.map(g => {
           const tools = visibleTools.filter(t => t.group === g.key)
           if (tools.length === 0) return null
           return (
-            <div key={g.key} style={{ marginBottom: '4px' }}>
-              <SectionTitle icon={g.icon} color={g.color}>{g.title}</SectionTitle>
-              <div className="hub-tools-grid" style={{ display: 'grid', gap: '8px', marginBottom: '20px' }}>
-                {tools.map(t => renderToolCard(t, g.color))}
-              </div>
+            <div key={g.key} className="tp-group">
+              <div className="tp-group-h"><h2 className="tp-h2">{g.title}</h2><span>{tools.length}</span></div>
+              <div className="tp-cells tp-tools">{tools.map(renderToolCard)}</div>
             </div>
           )
         })
       )}
 
-      {/* Settings modal */}
-      {showSettings && (
-        <div style={{ position: 'fixed', inset: 0, zIndex: 3000, background: 'rgba(0,0,0,0.75)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center', padding: '0', backdropFilter: 'blur(6px)', animation: 'fadeIn 0.15s' }}
-          onClick={() => setShowSettings(false)}>
-          <div style={{ background: 'var(--t-s1)', border: '1px solid var(--t-border)', borderRadius: 'var(--t-r) var(--t-r) 0 0', width: '100%', maxWidth: '520px', maxHeight: '85vh', overflow: 'hidden', display: 'flex', flexDirection: 'column' as const, boxShadow: '0 -20px 60px rgba(0,0,0,0.6)', animation: 'slideUp 0.25s cubic-bezier(0.16,1,0.3,1)' }}
-            onClick={e => e.stopPropagation()}>
-
-            {/* Header */}
-            <div style={{ padding: '18px 20px 14px', borderBottom: '1px solid var(--t-border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexShrink: 0 }}>
+      {/* Postavke: što se prikazuje u hubu */}
+      <Dialog.Root open={showSettings} onOpenChange={setShowSettings}>
+        <Dialog.Overlay className="tp-scrim">
+          <Dialog.Content className="tp-modal" style={{ maxWidth: '520px' }} aria-describedby={undefined}>
+            <div className="tp-modal-h">
               <div>
-                <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#f0f0f8', fontFamily: 'var(--fm)' }}>Prilagodi hub</div>
-                <div style={{ fontSize: '0.58rem', color: 'rgba(255,255,255,0.55)', letterSpacing: '0.08em', marginTop: '2px' }}>Odaberi što ti se prikazuje</div>
+                <div className="tp-eyebrow"><span>Odaberi što vidiš</span></div>
+                <Dialog.Title className="tp-h2">Prilagodi <em>hub</em></Dialog.Title>
               </div>
-              <button onClick={() => setShowSettings(false)} style={{ background: 'var(--t-s3)', border: '1px solid var(--t-border)', color: '#888', width: '30px', height: '30px', borderRadius: 'var(--t-r-sm)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <X size={14} />
-              </button>
+              <Dialog.Close className="tp-icon" aria-label="Zatvori"><X size={16} /></Dialog.Close>
             </div>
-
-            {/* Tool list */}
-            <div style={{ overflowY: 'auto', flex: 1, padding: '8px 0' }}>
+            <div style={{ overflowY: 'auto', flex: 1, paddingBottom: '8px' }}>
               {HUB_GROUPS.map(g => (
                 <div key={g.key}>
-                  <div style={{ padding: '10px 20px 5px', fontSize: '0.52rem', fontWeight: 700, letterSpacing: '0.25em', color: g.color, fontFamily: 'var(--fm)' }}>
-                    {g.title.toUpperCase()}
-                  </div>
+                  <div className="tp-label" style={{ padding: '18px 16px 8px' }}>{g.title}</div>
                   {HUB_TOOLS.filter(t => t.group === g.key).map(tool => {
                     const isOn = !draftHidden.includes(tool.id)
                     return (
-                      <button key={tool.id} onClick={() => toggleDraft(tool.id)}
-                        style={{ width: '100%', display: 'flex', alignItems: 'center', gap: '12px', padding: '12px 20px', background: 'transparent', border: 'none', cursor: 'pointer', textAlign: 'left' as const, transition: 'background 0.15s' }}
-                        onMouseEnter={e => e.currentTarget.style.background = 'rgba(255,255,255,0.04)'}
-                        onMouseLeave={e => e.currentTarget.style.background = 'transparent'}>
-                        {/* Toggle pill */}
-                        <div style={{ width: '38px', height: '22px', borderRadius: '11px', background: isOn ? g.color : 'var(--t-hi)', border: `1.5px solid ${isOn ? g.color : 'var(--t-border)'}`, position: 'relative', flexShrink: 0, transition: 'all 0.2s' }}>
-                          <div style={{ position: 'absolute', top: '50%', transform: 'translateY(-50%)', left: isOn ? 'calc(100% - 17px)' : '3px', width: '14px', height: '14px', borderRadius: '50%', background: isOn ? '#fff' : 'var(--t-border-hi)', transition: 'left 0.2s, background 0.2s' }} />
-                        </div>
-                        <div style={{ flex: 1, minWidth: 0 }}>
-                          <div style={{ fontSize: '0.78rem', fontWeight: 600, color: isOn ? '#f0f0f8' : 'rgba(255,255,255,0.35)', fontFamily: 'var(--fm)', transition: 'color 0.2s' }}>{tool.label}</div>
-                          <div style={{ fontSize: '0.58rem', color: 'rgba(255,255,255,0.55)', fontFamily: 'var(--fm)' }}>{tool.sub}</div>
-                        </div>
-                        <span style={{ fontSize: '0.48rem', fontWeight: 700, color: isOn ? g.color : 'rgba(255,255,255,0.2)', background: isOn ? `${g.color}18` : 'var(--t-s3)', padding: '2px 7px', borderRadius: '4px', border: `1px solid ${isOn ? g.color + '30' : 'var(--t-border)'}`, letterSpacing: '0.06em', fontFamily: 'var(--fm)', transition: 'all 0.2s', flexShrink: 0 }}>
-                          {tool.badge}
-                        </span>
+                      <button key={tool.id} role="switch" aria-checked={isOn} onClick={() => toggleDraft(tool.id)} className="tp-opt">
+                        <span><b>{tool.label}</b><small>{tool.sub}</small></span>
+                        <i className={'tp-switch' + (isOn ? ' on' : '')} />
                       </button>
                     )
                   })}
                 </div>
               ))}
             </div>
-
-            {/* Footer */}
-            <div style={{ padding: '14px 20px', borderTop: '1px solid var(--t-border)', display: 'flex', gap: '8px', flexShrink: 0 }}>
-              <button onClick={() => { setDraftHidden([]); }} style={{ flex: 1, padding: '10px', background: 'transparent', border: '1px solid var(--t-border)', color: 'rgba(255,255,255,0.55)', borderRadius: 'var(--t-r-sm)', cursor: 'pointer', fontSize: '0.65rem', fontWeight: 600, letterSpacing: '0.1em', fontFamily: 'var(--fm)' }}>
-                PRIKAŽI SVE
-              </button>
-              <button onClick={saveSettings} disabled={savingSettings}
-                style={{ flex: 2, padding: '10px', background: '#fff', border: 'none', color: '#000', borderRadius: 'var(--t-r-sm)', cursor: 'pointer', fontSize: '0.68rem', fontWeight: 700, letterSpacing: '0.12em', fontFamily: 'var(--fm)', opacity: savingSettings ? 0.7 : 1, transition: 'opacity 0.2s' }}>
-                {savingSettings ? 'SPREMA...' : 'SPREMI'}
-              </button>
+            <div className="tp-modal-f">
+              <button onClick={() => setDraftHidden([])} className="tp-btn">Prikaži sve</button>
+              <button onClick={saveSettings} disabled={savingSettings} className="tp-btn tp-btn--fill">{savingSettings ? 'Sprema…' : 'Spremi'}</button>
             </div>
-          </div>
-        </div>
-      )}
+          </Dialog.Content>
+        </Dialog.Overlay>
+      </Dialog.Root>
 
       <style>{`
-        .hub-tools-grid { grid-template-columns: repeat(auto-fill, minmax(clamp(160px,26vw,260px), 1fr)); }
         @media (max-width: 768px) {
-          .hub-tools-grid  { grid-template-columns: 1fr !important; }
           .bl-input-row    { grid-template-columns: 1fr !important; }
           .supp-amount-row { grid-template-columns: 1fr !important; }
           .nutr-date-row   { grid-template-columns: 1fr !important; }
@@ -2872,40 +2765,21 @@ export function HubTab({ athleteName, userId }: { athleteName: string; userId?: 
         }
       `}</style>
 
-      {/* Desktop modal overlay — not rendered on mobile (inline expansion used instead) */}
-      {active && activeTool && !isMobile && (
-        <div
-          onClick={e => { if (e.target === e.currentTarget) setActive(null) }}
-          style={{ position: 'fixed', inset: 0, zIndex: 1010, background: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px', animation: 'fadeIn 0.18s ease' }}>
-          <div
-            style={{ width: '100%', maxWidth: '680px', maxHeight: '82vh', display: 'flex', flexDirection: 'column' as const, border: `1.5px solid ${activeTool.color}44`, borderRadius: 'var(--t-r)', overflow: 'hidden', boxShadow: `0 32px 80px rgba(0,0,0,0.8), 0 0 0 1px ${activeTool.color}18, 0 0 60px ${activeTool.color}10`, animation: 'panelIn 0.25s cubic-bezier(0.16,1,0.3,1)', background: 'var(--t-s1)' }}>
-
-            {/* Modal header */}
-            <div style={{ padding: '16px 20px', background: `${activeTool.color}14`, borderBottom: `1px solid ${activeTool.color}2a`, display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                <div style={{ width: '36px', height: '36px', borderRadius: 'var(--t-r)', background: `${activeTool.color}22`, border: `1px solid ${activeTool.color}44`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <div style={{ width: '10px', height: '10px', borderRadius: '50%', background: activeTool.color, boxShadow: `0 0 10px ${activeTool.color}` }} />
-                </div>
-                <div>
-                  <div style={{ fontSize: '0.5rem', color: `${activeTool.color}99`, letterSpacing: '0.18em', fontFamily: 'var(--fm)', fontWeight: 700 }}>{activeTool.badge}</div>
-                  <div style={{ fontSize: '1rem', fontWeight: 700, color: '#f0f0f5', fontFamily: 'var(--fm)', lineHeight: 1.1 }}>{activeTool.label}</div>
-                </div>
+      {/* Desktop: alat u prozoru (na mobitelu se otvara na mjestu) */}
+      <Dialog.Root open={!!activeTool && !isMobile} onOpenChange={o => { if (!o) setActive(null) }}>
+        <Dialog.Overlay className="tp-scrim">
+          <Dialog.Content className="tp-modal" aria-describedby={undefined}>
+            <div className="tp-modal-h">
+              <div>
+                <div className="tp-eyebrow"><span>{HUB_GROUPS.find(g => g.key === activeTool?.group)?.title}</span></div>
+                <Dialog.Title className="tp-h2">{activeTool?.label}</Dialog.Title>
               </div>
-              <button onClick={() => setActive(null)}
-                style={{ background: 'var(--t-s3)', border: '1px solid var(--t-border)', color: 'rgba(255,255,255,0.55)', width: '32px', height: '32px', borderRadius: 'var(--t-r-sm)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'all 0.15s', flexShrink: 0 }}
-                onMouseEnter={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.1)'; e.currentTarget.style.color = '#fff' }}
-                onMouseLeave={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.05)'; e.currentTarget.style.color = 'rgba(255,255,255,0.4)' }}>
-                <X size={14} />
-              </button>
+              <Dialog.Close className="tp-icon" aria-label="Zatvori"><X size={16} /></Dialog.Close>
             </div>
-
-            {/* Modal content — scrollable */}
-            <div style={{ padding: 'clamp(20px,4vw,28px)', overflowY: 'auto' as const, flex: 1 }}>
-              {renderToolContent(active)}
-            </div>
-          </div>
-        </div>
-      )}
+            <div className="tp-modal-b">{activeTool && renderToolContent(activeTool.id)}</div>
+          </Dialog.Content>
+        </Dialog.Overlay>
+      </Dialog.Root>
     </div>
   )
 }
