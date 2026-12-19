@@ -31,7 +31,8 @@ import {
 } from './dialogs'
 import { PortalCtx } from './ui'
 import { WalterCtx, type WalterApi } from './walter-ctx'
-import { PlanSets, ExerciseMeta, ExerciseTools, WeekVolume, WeekMenu, DaySuggestions, PrintWeek } from './parts'
+import { PlanSets, ExerciseMeta, ExerciseTools, WeekContent, WeekMenu, DaySuggestions, PrintWeek, FocusAnchor } from './parts'
+import { FocusBus } from './focus'
 
 const supabase = createClient()
 const LIFTS: Lift[] = ['SQ', 'BP', 'DL']
@@ -290,9 +291,18 @@ export function useWalter({ athlete, block, setBlock, allBlocks, exercises, relo
   }
 
   // ── kontekst i utori ──
+  const focus = useMemo(() => new FocusBus(), [])
+  const removeExercise = useCallback(async (we: WorkoutExercise, workout: Workout) => {
+    const ok = await confirmDialog({ title: 'Ukloniti vježbu?', description: `${workout.day_name} · ${we.exercise?.name ?? 'Vježba'}`, confirmLabel: 'Ukloni', destructive: true })
+    if (!ok) return
+    await store.flush()
+    await deleteExercise(we.id)
+    store.forget(we.id)
+  }, [store, deleteExercise])
   const deloadSet = useMemo(() => new Set(settings.deload), [settings.deload])
   const api: WalterApi = useMemo(() => ({
     store,
+    focus,
     settings,
     weeks,
     refs,
@@ -301,18 +311,20 @@ export function useWalter({ athlete, block, setBlock, allBlocks, exercises, relo
     openFormula: (we, workout, index) => setDlg({ kind: 'formula', we, workout, index }),
     openExerciseSettings: (we, workout) => { openExerciseSettings(we, workout) },
     openAdd: (workout, item) => setDlg({ kind: 'add', workout, item }),
+    removeExercise: (we, workout) => { void removeExercise(we, workout) },
     openAcc: week => setDlg({ kind: 'acc', week }),
     copyDayToBlock: workout => { copyTo('day', workout.week_id, workout.id) },
     copyWeekToBlock: week => { copyTo('week', week.id) },
     printWeek: week => { printWeek(week) },
-  }), [store, settings, weeks, refs, deloadSet, openExerciseSettings, copyTo, printWeek])
+  }), [store, focus, settings, weeks, refs, deloadSet, openExerciseSettings, removeExercise, copyTo, printWeek])
 
   const apiRef = useRef(api)
   apiRef.current = api
   const slots: PlannerSlots = useMemo(() => ({
     weekTag: week => (apiRef.current.isDeload(week.week_number) ? 'Deload' : null),
     weekMenu: week => <WeekMenu week={week} />,
-    weekBody: week => <WeekVolume week={week} />,
+    weekContent: (week, days) => <WeekContent week={week} days={days} />,
+    anchor: (kind, id, ctl) => <FocusAnchor kind={kind} id={id} ctl={ctl} />,
     addExercise: workout => apiRef.current.openAdd(workout, null),
     dayBody: workout => <DaySuggestions workout={workout} />,
     copyDayToBlock: workout => apiRef.current.copyDayToBlock(workout),

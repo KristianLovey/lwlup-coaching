@@ -3,31 +3,33 @@
 // tjedni volumen, prijedlozi pomoćnih, izbornik tjedna i ispis.
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
-import { ArrowUpRight, ChevronRight, Copy, Layers, Loader2, MoreHorizontal, Pencil, Plus, Printer, RotateCcw, SlidersHorizontal, X } from 'lucide-react'
+import { ArrowUpRight, ChevronLeft, ChevronRight, Copy, Layers, Loader2, Lock, MoreHorizontal, Pencil, Plus, Printer, RotateCcw, SlidersHorizontal, Trash2, X } from 'lucide-react'
 import { Collapse } from '@/components/ui/collapse'
 import {
   WEEKLY_SETS, resolveSets, rowLabels, isManual, canMakeBackoff, fmtFactor,
   type Lift, type SetRow,
 } from '@/lib/block-programming'
 import type { Week, Workout, WorkoutExercise } from '../../training/types'
+import type { AnchorCtl, AnchorKind } from '../../training/planner-slots'
 import { groupLabel, volumeGroup } from './catalog'
-import { itemOfWe, metaOf, impactOfWe, suggestionsForDay, weekVolumeOf } from './classic'
-import { METHOD_LABEL, calcOf, defaultK, exerciseE1rm, type PBlock, type PExercise } from './model'
+import { itemOfWe, metaOf, impactOfWe, suggestionsForDay, weekVolumeOf, sortedDays, sortedExercises } from './classic'
+import { METHOD_LABEL, PRIORITIES, calcOf, defaultK, exerciseE1rm, type PBlock, type PExercise } from './model'
 import { addRow, type EntrySnap } from './plan-store'
 import { LevelBadge, kgText, numText, parseNum } from './ui'
 import { useWalterCtx } from './walter-ctx'
 
 const LIFTS: Lift[] = ['SQ', 'BP', 'DL']
 
-function useEntry(we: WorkoutExercise, workout: Workout): EntrySnap {
+/** lazy: ne učitava sam (tjedni pregled učitava cijeli tjedan jednim upitom) */
+function useEntry(we: WorkoutExercise, workout: Workout, lazy = false): EntrySnap {
   const { store } = useWalterCtx()
   const subscribe = useCallback((fn: () => void) => store.subscribe(we.id, fn), [store, we.id])
   const get = useCallback(() => store.snapshot(we.id), [store, we.id])
   const snap = useSyncExternalStore(subscribe, get, get)
   useEffect(() => {
     store.touch(we, workout)
-    if (!snap.ex && !snap.loading && !snap.error) store.ensure(we, workout)
-  }, [store, snap, we, workout])
+    if (!lazy && !snap.ex && !snap.loading && !snap.error) store.ensure(we, workout)
+  }, [store, snap, we, workout, lazy])
   return snap
 }
 
@@ -179,6 +181,7 @@ export function ExerciseMeta({ we, workout }: { we: WorkoutExercise; workout: Wo
   return (
     <div className="pl-meta">
       <span>{g !== 'ACC' ? g : groupLabel(item.group)}</span>
+      {meta?.priority && <span>{PRIORITIES.find(p => p.id === meta.priority)?.label}</span>}
       {method && (
         <span>{METHOD_LABEL[method]}{method === 'fatigue' ? ` · K ${fmtFactor(meta?.k ?? defaultK(item))}` : method === 'fixed' ? ` · −${numText(meta?.drop ?? 10)} %` : ''}</span>
       )}
@@ -209,7 +212,7 @@ export function WeekVolume({ week }: { week: Week }) {
   const deload = w.isDeload(week.week_number)
   return (
     <div className="pl-vol">
-      <span className="tp-label">{deload ? 'Deload · radne serije' : 'Radne serije tjedno'}</span>
+      <span className="tp-label">{deload ? 'Deload · tjedni volumen' : 'Tjedni volumen'}</span>
       {LIFTS.map(l => {
         const v = vol.lifts[l]
         const r = WEEKLY_SETS[l]
@@ -244,6 +247,171 @@ export function WeekMenu({ week }: { week: Week }) {
         </DropdownMenu.Content>
       </DropdownMenu.Root>
     </span>
+  )
+}
+
+// ── skok iz pregleda: sidra u tjednu, danu i vježbi ───────────────
+
+const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+export function FocusAnchor({ kind, id, ctl }: { kind: AnchorKind; id: string; ctl: AnchorCtl }) {
+  const { focus } = useWalterCtx()
+  const ctlRef = useRef(ctl)
+  ctlRef.current = ctl
+  const handled = useRef(0)
+  useEffect(() => {
+    const scrollTo = (onlyIfAbove: boolean) => setTimeout(() => {
+      const el = ctlRef.current.el()
+      if (!el || (onlyIfAbove && el.getBoundingClientRect().top >= 0)) return
+      el.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' })
+    }, 320) // nakon otvaranja (Collapse traje 280 ms)
+    const run = () => {
+      const ev = focus.current()
+      if (!ev || handled.current === ev.seq) return
+      const t = ev.target
+      if (kind === 'week' && ev.closeWeek === id) {
+        handled.current = ev.seq
+        ctlRef.current.close?.()
+        if (!t.week) scrollTo(true)
+        return
+      }
+      const hit = kind === 'week' ? t.week === id : kind === 'day' ? t.day === id : t.ex === id
+      if (!hit) return
+      handled.current = ev.seq
+      ctlRef.current.open()
+      const deepest = kind === 'ex' || (kind === 'day' && !t.ex) || (kind === 'week' && !t.day && !t.ex)
+      if (deepest) scrollTo(false)
+    }
+    run()
+    return focus.subscribe(run)
+  }, [focus, kind, id])
+  return null
+}
+
+// ── otvoreni tjedan: kartice tjedana, volumen, tjedni pregled ─────
+
+type WeekView = 'pregled' | 'dani'
+
+export function WeekContent({ week, days }: { week: Week; days: React.ReactNode }) {
+  const w = useWalterCtx()
+  const key = `pl-week-view-${week.id}`
+  const [view, setViewState] = useState<WeekView>(() => {
+    try { return sessionStorage.getItem(key) === 'dani' ? 'dani' : 'pregled' } catch { return 'pregled' }
+  })
+  const setView = useCallback((v: WeekView) => {
+    setViewState(v)
+    try { sessionStorage.setItem(key, v) } catch { /* privatni način */ }
+  }, [key])
+  const workouts = sortedDays(week)
+  const dayIds = workouts.map(d => d.id).join(',')
+
+  // skok na dan ovog tjedna: prikaži dane
+  useEffect(() => {
+    const ids = new Set(dayIds.split(','))
+    const run = () => { const ev = w.focus.current(); if (ev?.target.day && ids.has(ev.target.day)) setView('dani') }
+    run()
+    return w.focus.subscribe(run)
+  }, [w.focus, dayIds, setView])
+
+  // serije cijelog tjedna jednim upitom
+  useEffect(() => {
+    if (view !== 'pregled') return
+    w.store.ensureMany(sortedDays(week).flatMap(d => (d.workout_exercises ?? []).map(we => ({ we, workout: d }))))
+  }, [view, week, w.store])
+
+  const weeks = [...w.weeks].sort((a, b) => a.week_number - b.week_number)
+  return (
+    <>
+      <div className="pl-wk-bar">
+        <button type="button" className="pl-wk-back" onClick={() => w.focus.emit({}, week.id)}><ChevronLeft size={13} aria-hidden /> Svi tjedni</button>
+        <div className="pl-wk-tabs" role="tablist" aria-label="Tjedni bloka">
+          {weeks.map(x => (
+            <button key={x.id} type="button" role="tab" aria-selected={x.id === week.id} className="pl-wk-tab"
+              onClick={() => { if (x.id !== week.id) w.focus.emit({ week: x.id }, week.id) }}>
+              W{x.week_number}{w.isDeload(x.week_number) && <small> · Deload</small>}
+            </button>
+          ))}
+        </div>
+        <div className="pl-seg" role="group" aria-label="Prikaz tjedna">
+          <button type="button" aria-pressed={view === 'pregled'} onClick={() => setView('pregled')}>Tjedni pregled</button>
+          <button type="button" aria-pressed={view === 'dani'} onClick={() => setView('dani')}>Uredi dane</button>
+        </div>
+      </div>
+      <WeekVolume week={week} />
+      {view === 'pregled' ? (
+        <div className="pl-cols">
+          {workouts.map((d, i) => <DayColumn key={d.id} workout={d} index={i} onOpen={exId => w.focus.emit({ day: d.id, ex: exId })} />)}
+          {workouts.length === 0 && <p className="pl-col-empty">Tjedan nema dana. Klikni „Dodaj dan treninga”.</p>}
+        </div>
+      ) : days}
+    </>
+  )
+}
+
+function DayColumn({ workout, index, onOpen }: { workout: Workout; index: number; onOpen: (exId?: string) => void }) {
+  const w = useWalterCtx()
+  const exs = sortedExercises(workout)
+  const sets = exs.reduce((n, we) => n + (we.planned_sets ?? 0), 0)
+  return (
+    <section className={'pl-col' + (workout.completed ? ' done' : '')} aria-label={`D${index + 1} ${workout.day_name}`}>
+      <header className="pl-col-h">
+        <button type="button" className="pl-col-t" onClick={() => onOpen()} title="Uredi dan">
+          <b>D{index + 1}</b><span>{workout.day_name}</span>
+        </button>
+        <button type="button" className="pl-col-n" onClick={() => onOpen()} title="Uredi serije dana">{sets} serija <ArrowUpRight size={11} aria-hidden /></button>
+        <button type="button" className="tp-icon" onClick={() => w.copyDayToBlock(workout)} title="Kopiraj dan…" aria-label={`Kopiraj ${workout.day_name}`}><Copy size={13} /></button>
+      </header>
+      {exs.length > 0 ? (
+        <table className="pl-mini">
+          <thead><tr><th>Serija</th><th>Pon.</th><th>RPE</th><th>Kg</th><th>e1RM</th></tr></thead>
+          {exs.map(we => <MiniExercise key={we.id} we={we} workout={workout} onOpen={() => onOpen(we.id)} />)}
+        </table>
+      ) : <p className="pl-col-empty">Nema vježbi. Klikni „Dodaj vježbu”.</p>}
+      {!workout.completed && (
+        <button type="button" className="pl-col-add" onClick={() => w.openAdd(workout, null)}><Plus size={13} aria-hidden /> Dodaj vježbu</button>
+      )}
+    </section>
+  )
+}
+
+function MiniExercise({ we, workout, onOpen }: { we: WorkoutExercise; workout: Workout; onOpen: () => void }) {
+  const w = useWalterCtx()
+  const snap = useEntry(we, workout, true)
+  const ex = snap.ex
+  const item = itemOfWe(we)
+  const meta = metaOf(we)
+  const level = (meta?.level ?? item.level) as 1 | 2 | 3
+  const pri = ex?.priority ?? meta?.priority
+  const acc = pri ? pri === 'pomocna' : volumeGroup(item.group) === 'ACC'
+  const res = ex ? resolveSets(ex.rows, calcOf(ex, w.settings)) : []
+  const labels = ex ? rowLabels(ex.rows, ex.method) : []
+  const name = we.exercise?.name ?? item.name
+  return (
+    <tbody className={'pl-mini-ex' + (acc ? ' acc' : '')}>
+      <tr className="pl-mini-h">
+        <th colSpan={5}>
+          <div>
+            <button type="button" className="pl-mini-name" onClick={onOpen} title="Uredi serije">{name}</button>
+            {pri && <span className="pl-mini-pri">{PRIORITIES.find(p => p.id === pri)?.label}</span>}
+            <LevelBadge level={level} onClick={w.openFatigue} />
+            {ex?.locked || workout.completed
+              ? <Lock size={12} className="pl-mini-lock" aria-label="Započeto" />
+              : <button type="button" className="pl-mini-del" onClick={() => w.removeExercise(we, workout)} aria-label={`Ukloni ${name}`} title="Ukloni vježbu"><Trash2 size={12} /></button>}
+          </div>
+        </th>
+      </tr>
+      {!ex ? (
+        <tr><td colSpan={5} className="pl-mini-wait">{snap.error ? 'Serije se nisu učitale' : 'Učitavanje…'}</td></tr>
+      ) : ex.rows.map((r, ri) => (
+        <tr key={ri} className="pl-mini-r" onClick={onOpen}>
+          <td>{labels[ri]}</td>
+          <td>{r.reps ?? '–'}</td>
+          <td>{r.rpe != null ? numText(r.rpe) : '–'}</td>
+          <td className={res[ri]?.auto ? 'auto' : ''}>{kgText(res[ri]?.kg)}</td>
+          <td className="e1">{res[ri]?.e1rm != null ? kgText(res[ri].e1rm) : '–'}</td>
+        </tr>
+      ))}
+    </tbody>
   )
 }
 

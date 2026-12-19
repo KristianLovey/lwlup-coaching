@@ -155,17 +155,37 @@ export class PlanStore {
       const { data, error } = await this.deps.db.from('set_logs')
         .select('set_number, weight_kg, reps, rpe, completed, is_top_set')
         .eq('workout_exercise_id', we.id).order('set_number')
-      if (error) {
-        e.load = null
-        this.set(e, { loading: false, error: error.message })
-        return null
-      }
-      const ex = exerciseFromRow({ ...we, set_logs: data ?? [] }, !!workout.completed)
-      e.savedSig = sigOf(ex, this.deps.settings(), we.exercise_order)
-      this.set(e, { ex, loading: false, error: null })
-      return ex
+      return this.fill(e, error ? null : (data ?? []), error?.message ?? null)
     })()
     return e.load
+  }
+
+  /** Više vježbi jednim upitom (tjedni pregled); već učitane i one u učitavanju preskače. */
+  ensureMany(items: { we: WorkoutExercise; workout: Workout }[]): void {
+    const todo = items.map(({ we, workout }) => this.entry(we, workout)).filter(e => !e.snap.ex && !e.load)
+    if (todo.length === 0) return
+    const batch = (async () => {
+      const { data, error } = await this.deps.db.from('set_logs')
+        .select('workout_exercise_id, set_number, weight_kg, reps, rpe, completed, is_top_set')
+        .in('workout_exercise_id', todo.map(e => e.we.id)).order('set_number')
+      return { data: (data ?? []) as any[], error: error?.message ?? null }
+    })()
+    for (const e of todo) {
+      this.set(e, { loading: true, error: null })
+      e.load = batch.then(({ data, error }) => this.fill(e, error ? null : data.filter(l => l.workout_exercise_id === e.we.id), error))
+    }
+  }
+
+  private fill(e: Entry, logs: any[] | null, error: string | null): PExercise | null {
+    if (!logs) {
+      e.load = null
+      this.set(e, { loading: false, error: error ?? 'nepoznata greška' })
+      return null
+    }
+    const ex = exerciseFromRow({ ...e.we, set_logs: logs }, !!e.workout.completed)
+    e.savedSig = sigOf(ex, this.deps.settings(), e.we.exercise_order)
+    this.set(e, { ex, loading: false, error: null })
+    return ex
   }
 
   /** Nova vježba je već spremljena: zapamti je bez ponovnog učitavanja. */

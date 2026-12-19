@@ -7,13 +7,18 @@ import type { Week, Workout, WorkoutExercise } from './types'
 
 export type PlanField = 'planned_sets' | 'planned_reps' | 'planned_weight_kg' | 'target_rpe'
 
+export type AnchorKind = 'week' | 'day' | 'ex'
+export type AnchorCtl = { open: () => void; close?: () => void; el: () => HTMLElement | null }
+
 export type PlannerSlots = {
   /** oznaka tjedna umjesto "Tjedan" (npr. Deload) */
   weekTag: (week: Week) => string | null
   /** izbornik tjedna: ispis, kopija u drugi blok, pomoćne */
   weekMenu: (week: Week) => ReactNode
-  /** vrh otvorenog tjedna: tjedni volumen */
-  weekBody: (week: Week) => ReactNode
+  /** sadržaj otvorenog tjedna: kartice tjedana, tjedni volumen i tjedni pregled; days su klasični dani */
+  weekContent: (week: Week, days: ReactNode) => ReactNode
+  /** skok iz tjednog pregleda: otvori/zatvori tjedan, dan ili serije vježbe i pomakni ekran do njih */
+  anchor: (kind: AnchorKind, id: string, ctl: AnchorCtl) => ReactNode
   /** "Dodaj vježbu" otvara katalog */
   addExercise: (workout: Workout) => void
   /** ispod "Dodaj vježbu": prijedlozi pomoćnih */

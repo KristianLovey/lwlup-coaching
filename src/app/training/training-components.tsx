@@ -1392,6 +1392,7 @@ export function ExerciseRow({ we, isAdmin, userId, weekNumber, dayName, blockId,
   // trenerov editor: Walterov planer (serije s formulama, opis vježbe)
   const slots = usePlannerSlots()
   const plan = isAdmin && slots && workout ? slots : null
+  const exRef = useRef<HTMLDivElement>(null)
   const [showHistory, setShowHistory]   = useState(false)
   const [historyWeeks, setHistoryWeeks] = useState<{ week: number; logs: any[] }[]>([])
   const [historyLoading, setHistoryLoading] = useState(false)
@@ -1517,7 +1518,8 @@ export function ExerciseRow({ we, isAdmin, userId, weekNumber, dayName, blockId,
   const doneDots  = we._completedSets ?? 0
 
   return (
-    <div className={`tp-ex${setsOpen ? ' open' : ''}${we.completed ? ' done' : ''}`}>
+    <div ref={exRef} className={`tp-ex${setsOpen ? ' open' : ''}${we.completed ? ' done' : ''}`}>
+      {plan && plan.anchor('ex', we.id, { open: () => setSetsOpen(true), el: () => exRef.current })}
       {/* ── Main row ── */}
       {isAdmin ? (
         <div className="te-box"><div className="te-ex">
@@ -1807,6 +1809,7 @@ export function WorkoutCard({ workout, exercises, isAdmin, userId, weekNumber, b
   const progressPct = workout.completed ? 100 : (totalSets > 0 ? Math.min(100, (doneSets / totalSets) * 100) : 0)
 
   const toggleOpen = () => { const next = !open; setOpen(next); try { sessionStorage.setItem(ssKey, String(next)) } catch {} }
+  const woRef = useRef<HTMLDivElement>(null)
   const toggleDone = () => {
     const newDone = !workout.completed
     onUpdateWorkout(workout.id, { completed: newDone })
@@ -1814,7 +1817,8 @@ export function WorkoutCard({ workout, exercises, isAdmin, userId, weekNumber, b
   }
 
   return (
-    <div className={'tp-wo' + (open ? ' open' : '')}>
+    <div ref={woRef} className={'tp-wo' + (open ? ' open' : '')}>
+      {plan && plan.anchor('day', workout.id, { open: () => { setOpen(true); try { sessionStorage.setItem(ssKey, 'true') } catch {} }, el: () => woRef.current })}
       <div className={'tp-wo-h' + (isAdmin ? ' te' : '')} {...clickable(toggleOpen)} aria-expanded={open}>
         <span className="tp-wo-n" aria-hidden>{index + 1}</span>
         <div className="tp-wo-t">
@@ -1991,10 +1995,13 @@ export function WeekPanel({ week, exercises, isAdmin, userId, onDeleteWeek, onCo
   const allDone = done === total && total > 0
 
   const toggleOpen = () => { const next = !open; setOpen(next); try { sessionStorage.setItem(ssKey, String(next)) } catch {} }
+  const setOpenSaved = (v: boolean) => { setOpen(v); try { sessionStorage.setItem(ssKey, String(v)) } catch {} }
+  const weekRef = useRef<HTMLDivElement>(null)
   const days = [...(week.workouts ?? [])].sort((a, b) => a.workout_date.localeCompare(b.workout_date))
 
   return (
-    <div className={`tp-week${allDone ? ' done' : pct > 0 || isCurrent ? '' : ' todo'}${isCurrent ? ' now' : ''}${open ? ' open' : ''}`}>
+    <div ref={weekRef} className={`tp-week${allDone ? ' done' : pct > 0 || isCurrent ? '' : ' todo'}${isCurrent ? ' now' : ''}${open ? ' open' : ''}`}>
+      {plan && plan.anchor('week', week.id, { open: () => setOpenSaved(true), close: () => setOpenSaved(false), el: () => weekRef.current })}
       <div className={'tp-wh' + (isAdmin ? ' te' : '')} {...clickable(toggleOpen)} aria-expanded={open} aria-label={`Tjedan ${week.week_number}`}>
         <span className="tp-wn">W{week.week_number}</span>
         <div className="tp-wi">
@@ -2038,17 +2045,19 @@ export function WeekPanel({ week, exercises, isAdmin, userId, onDeleteWeek, onCo
 
       <Collapse open={open}>
         <div className="tp-week-body">
-          {plan && plan.weekBody(week)}
-          {days.map((w, i) => (
-            <WorkoutCard key={w.id} index={i} workout={w} exercises={exercises} isAdmin={isAdmin} userId={userId} weekNumber={week.week_number} blockId={week.block_id}
-              onUpdateWorkout={onUpdateWorkout} onDeleteWorkout={onDeleteWorkout}
-              onAddExercise={onAddExercise} onUpdateExercise={onUpdateExercise} onDeleteExercise={onDeleteExercise}
-              onCopyWorkout={onCopyWorkout ? () => onCopyWorkout(w.id) : undefined}
-              onMoveWorkout={onMoveWorkout ? (dir) => onMoveWorkout(w.id, dir) : undefined}
-              isFirst={i === 0} isLast={i === days.length - 1}
-              allWeeks={allWeeks?.filter(aw => aw.id !== week.id)}
-              onCopyWorkoutToWeek={onCopyWorkoutToWeek ? (targetWeekId) => onCopyWorkoutToWeek(w.id, targetWeekId) : undefined} />
-          ))}
+          {(() => {
+            const cards = days.map((w, i) => (
+              <WorkoutCard key={w.id} index={i} workout={w} exercises={exercises} isAdmin={isAdmin} userId={userId} weekNumber={week.week_number} blockId={week.block_id}
+                onUpdateWorkout={onUpdateWorkout} onDeleteWorkout={onDeleteWorkout}
+                onAddExercise={onAddExercise} onUpdateExercise={onUpdateExercise} onDeleteExercise={onDeleteExercise}
+                onCopyWorkout={onCopyWorkout ? () => onCopyWorkout(w.id) : undefined}
+                onMoveWorkout={onMoveWorkout ? (dir) => onMoveWorkout(w.id, dir) : undefined}
+                isFirst={i === 0} isLast={i === days.length - 1}
+                allWeeks={allWeeks?.filter(aw => aw.id !== week.id)}
+                onCopyWorkoutToWeek={onCopyWorkoutToWeek ? (targetWeekId) => onCopyWorkoutToWeek(w.id, targetWeekId) : undefined} />
+            ))
+            return plan ? plan.weekContent(week, cards) : cards
+          })()}
           {isAdmin && <button onClick={handleAddWorkout} className="te-new"><Plus size={14} /> Dodaj dan treninga</button>}
         </div>
       </Collapse>

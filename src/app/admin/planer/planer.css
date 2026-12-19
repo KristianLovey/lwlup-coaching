@@ -117,6 +117,106 @@
 .lwl-admin-os .pl-vol-l.total { margin-left: auto; border-color: transparent; background: none; }
 .lwl-admin-os .pl-menu-wrap { display: contents; }
 
+/* ── otvoreni tjedan: kartice tjedana i prikaz ── */
+.lwl-admin-os .tp-week, .lwl-admin-os .tp-wo, .lwl-admin-os .tp-ex { scroll-margin-top: 84px; }
+.lwl-admin-os .pl-wk-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 14px; }
+.lwl-admin-os .pl-wk-back {
+  display: inline-flex; align-items: center; gap: 4px; height: 38px; padding: 0 2px; border: 0; background: none;
+  font-size: 0.6rem; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; color: var(--tp-dim); cursor: pointer; white-space: nowrap;
+}
+@media (hover: hover) { .lwl-admin-os .pl-wk-back:hover { color: #fff; } }
+.lwl-admin-os .pl-wk-tabs {
+  display: flex; min-width: 0; max-width: 100%; overflow-x: auto; scrollbar-width: none;
+  border: 1px solid var(--tp-edge-hi); border-radius: var(--t-r-sm); background: var(--tp-well);
+}
+.lwl-admin-os .pl-wk-tabs::-webkit-scrollbar { display: none; }
+.lwl-admin-os .pl-wk-tab {
+  flex-shrink: 0; height: 38px; padding: 0 18px; border: 0; border-left: 1px solid var(--t-border-hi); border-radius: 0;
+  background: transparent; color: var(--tp-dim); font-family: var(--fd); font-size: 1.05rem; font-weight: 600; letter-spacing: 0.02em;
+  white-space: nowrap; cursor: pointer; transition: background 0.2s, color 0.2s;
+}
+.lwl-admin-os .pl-wk-tab:first-child { border-left: 0; }
+.lwl-admin-os .pl-wk-tab small { font-size: 0.86rem; font-weight: 500; }
+@media (hover: hover) { .lwl-admin-os .pl-wk-tab:hover { background: var(--t-s3); color: #fff; } }
+.lwl-admin-os .pl-wk-tab[aria-selected="true"] { background: #fff; color: #000; }
+.lwl-admin-os .pl-wk-tab:focus-visible { outline-offset: -3px !important; }
+.lwl-admin-os .pl-seg { display: flex; margin-left: auto; border: 1px solid var(--tp-edge-hi); border-radius: var(--t-r-sm); overflow: hidden; }
+.lwl-admin-os .pl-seg button {
+  height: 38px; padding: 0 16px; border: 0; border-left: 1px solid var(--t-border-hi); border-radius: 0; background: transparent;
+  color: var(--tp-dim); font-size: 0.6rem; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; white-space: nowrap; cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+.lwl-admin-os .pl-seg button:first-child { border-left: 0; }
+@media (hover: hover) { .lwl-admin-os .pl-seg button:hover { background: var(--t-s3); color: #fff; } }
+.lwl-admin-os .pl-seg button[aria-pressed="true"] { background: #fff; color: #000; }
+.lwl-admin-os .pl-seg button:focus-visible { outline-offset: -3px !important; }
+
+/* ── tjedni pregled: dani jedan do drugog ── */
+.lwl-admin-os .pl-cols {
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(300px, 1fr); gap: 10px;
+  overflow-x: auto; padding-bottom: 4px; scroll-snap-type: x proximity; scrollbar-width: thin;
+}
+.lwl-admin-os .pl-col {
+  display: flex; flex-direction: column; min-width: 0; scroll-snap-align: start;
+  border: 1px solid var(--tp-edge); border-radius: var(--t-r); background: var(--tp-raise); box-shadow: var(--tp-shadow);
+  transition: border-color 0.2s;
+}
+@media (hover: hover) { .lwl-admin-os .pl-col:hover { border-color: var(--tp-edge-now); } }
+.lwl-admin-os .pl-col.done { border-bottom: 2px solid var(--t-ok); }
+.lwl-admin-os .pl-col-h { display: flex; align-items: center; gap: 8px; padding: 10px 10px 10px 14px; border-bottom: 1px solid var(--tp-line); }
+.lwl-admin-os .pl-col-t { display: flex; align-items: baseline; gap: 7px; min-width: 0; flex: 1; padding: 0; border: 0; background: none; text-align: left; cursor: pointer; }
+.lwl-admin-os .pl-col-t b { font-family: var(--fd); font-size: 1.3rem; font-weight: 700; color: var(--accent); }
+.lwl-admin-os .pl-col-t span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--fd); font-size: 1.2rem; font-weight: 600; color: #fff; }
+@media (hover: hover) { .lwl-admin-os .pl-col-t:hover span { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; } }
+.lwl-admin-os .pl-col-n {
+  display: inline-flex; align-items: center; gap: 3px; flex-shrink: 0; padding: 0; border: 0; background: none;
+  font-size: 0.72rem; font-weight: 600; color: var(--tp-dim); cursor: pointer; white-space: nowrap;
+}
+@media (hover: hover) { .lwl-admin-os .pl-col-n:hover { color: #fff; } }
+.lwl-admin-os .pl-col-h .tp-icon { width: 30px; height: 30px; flex-shrink: 0; }
+.lwl-admin-os .pl-col-empty { margin: 0; padding: 16px 14px; font-size: 0.78rem; color: var(--tp-mute); }
+.lwl-admin-os .pl-col-add {
+  display: flex; align-items: center; justify-content: center; gap: 6px; margin: auto 10px 10px; padding: 9px 0;
+  border: 1px dashed var(--t-border-hi); border-radius: var(--t-r-sm); background: transparent;
+  font-size: 0.6rem; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; color: var(--tp-dim); cursor: pointer;
+  transition: border-color 0.2s, color 0.2s;
+}
+.lwl-admin-os .pl-mini + .pl-col-add { margin-top: 10px; }
+@media (hover: hover) { .lwl-admin-os .pl-col-add:hover { border-color: #fff; color: #fff; } }
+
+.lwl-admin-os .pl-mini { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 0.8rem; }
+.lwl-admin-os .pl-mini thead th {
+  padding: 7px 6px; text-align: right; border-bottom: 1px solid var(--tp-line);
+  font-size: 0.56rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--tp-mute);
+}
+.lwl-admin-os .pl-mini thead th:first-child { width: 26%; padding-left: 14px; text-align: left; }
+.lwl-admin-os .pl-mini thead th:last-child { padding-right: 14px; }
+.lwl-admin-os .pl-mini-h th { padding: 0; text-align: left; background: var(--tp-well); border-top: 1px solid var(--tp-line); border-bottom: 1px solid var(--tp-line); }
+.lwl-admin-os .pl-mini-ex:first-of-type .pl-mini-h th { border-top: 0; }
+.lwl-admin-os .pl-mini-ex.acc .pl-mini-h th { background: var(--tp-raise-hi); }
+.lwl-admin-os .pl-mini-h th > div { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 7px 10px 7px 14px; }
+.lwl-admin-os .pl-mini-name {
+  flex: 1; min-width: 0; padding: 0; border: 0; background: none; text-align: left; cursor: pointer;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--fd); font-size: 1rem; font-weight: 600; color: #fff;
+}
+@media (hover: hover) { .lwl-admin-os .pl-mini-name:hover { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; } }
+.lwl-admin-os .pl-mini-pri { flex-shrink: 0; font-size: 0.68rem; font-weight: 600; color: var(--tp-mute); }
+.lwl-admin-os .pl-mini-h .pl-level { flex-shrink: 0; }
+.lwl-admin-os .pl-mini-del {
+  display: grid; place-items: center; flex-shrink: 0; width: 24px; height: 24px; padding: 0; border: 1px solid transparent; border-radius: var(--t-r-sm);
+  background: transparent; color: var(--tp-mute); cursor: pointer; transition: color 0.2s, border-color 0.2s;
+}
+@media (hover: hover) { .lwl-admin-os .pl-mini-del:hover { color: var(--danger); border-color: var(--danger); } }
+.lwl-admin-os .pl-mini-lock { flex-shrink: 0; color: var(--tp-mute); }
+.lwl-admin-os .pl-mini td { padding: 5px 6px; text-align: right; color: #fff; font-weight: 600; }
+.lwl-admin-os .pl-mini td:first-child { padding-left: 14px; text-align: left; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; color: var(--tp-dim); }
+.lwl-admin-os .pl-mini td:last-child { padding-right: 14px; }
+.lwl-admin-os .pl-mini td.auto { color: var(--accent); font-weight: 700; }
+.lwl-admin-os .pl-mini td.e1 { color: var(--pl-ok); }
+.lwl-admin-os .pl-mini-r { cursor: pointer; }
+@media (hover: hover) { .lwl-admin-os .pl-mini-r:hover td { background: var(--t-s2); } }
+.lwl-admin-os .pl-mini td.pl-mini-wait { padding: 8px 14px; text-align: left; font-size: 0.74rem; font-weight: 500; color: var(--tp-mute); }
+
 /* ── dan: prijedlozi pomoćnih ── */
 .lwl-admin-os .pl-sugs { padding: 12px 18px 14px; border-top: 1px solid var(--tp-line); }
 .lwl-admin-os .pl-sugs-h { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; margin-bottom: 10px; }
@@ -238,6 +338,11 @@
   .lwl-admin-os .pl-cat-plus { grid-column: 3; grid-row: 1; }
   .lwl-admin-os .pl-vol-l.total { margin-left: 0; }
   .lwl-admin-os .pl-kpi { width: 100%; }
+  .lwl-admin-os .pl-cols { grid-auto-columns: minmax(84%, 1fr); }
+  .lwl-admin-os .pl-seg { margin-left: 0; width: 100%; }
+  .lwl-admin-os .pl-seg button { flex: 1; }
+  .lwl-admin-os .pl-wk-tabs { width: 100%; }
+  .lwl-admin-os .pl-wk-tab { flex: 1; padding: 0 12px; }
   .lwl-admin-os .pl-kpi > span { flex: 1; }
 }
 
