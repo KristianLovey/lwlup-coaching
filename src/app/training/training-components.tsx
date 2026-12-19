@@ -212,7 +212,7 @@ function _TrainingNavDeprecated({ athleteName, isAdmin, onLogout, avatarIcon }: 
         @keyframes dropDown  { from { opacity:0; transform:translateY(-6px) scale(0.98) } to { opacity:1; transform:none } }
         @keyframes pingPulse { 0%,100% { transform:scale(1); opacity:0.5 } 50% { transform:scale(2.4); opacity:0 } }
         .nav-menu-item {
-          width:100%; display:flex; align-items:center; gap:10px;
+          width:100%; box-sizing:border-box; display:flex; align-items:center; gap:10px;
           padding:8px 12px; background: transparent; border: none;
           color:rgba(255,255,255,0.7); font-size:0.82rem; font-family:var(--fm);
           font-weight:450; cursor:pointer; border-radius:var(--t-r);
@@ -428,8 +428,10 @@ export function AppNav({ athleteName, isAdmin, role, onLogout, avatarIcon, userI
         .appnav-me { padding:0 10px 0 5px; }
         .appnav-count { position:absolute; top:-6px; right:-6px; min-width:17px; height:17px; box-sizing:border-box; padding:0 4px; display:grid; place-items:center; border-radius:999px; background:#ef3535; color:#fff; font-family:var(--fm); font-size:0.58rem; font-weight:800; line-height:1; }
         .appnav-status { font-family:var(--fm); font-size:0.6rem; font-weight:700; letter-spacing:0.2em; text-transform:uppercase; color:rgba(255,255,255,0.55); margin-right:6px; }
-        .appnav-item { width:100%; display:flex; align-items:center; gap:10px; padding:8px 12px; background: transparent; border: none; color:rgba(255,255,255,0.7); font-size:0.82rem; font-family:var(--fm); font-weight:450; cursor:pointer; border-radius:var(--t-r); transition:background 0.15s, color 0.15s; text-align:left; letter-spacing:0.01em; }
+        .appnav-item { width:100%; box-sizing:border-box; display:flex; align-items:center; gap:10px; padding:8px 12px; background: transparent; border: none; color:rgba(255,255,255,0.7); font-size:0.82rem; font-family:var(--fm); font-weight:450; cursor:pointer; border-radius:var(--t-r); transition:background 0.15s, color 0.15s; text-align:left; letter-spacing:0.01em; }
         .appnav-item:hover, .appnav-item[data-highlighted] { background: var(--t-s3); color:#fff; outline: none; }
+        /* prsten s tipkovnice unutar stavke: izbornik reže sve što izađe iz okvira (overflow: hidden) */
+        .appnav-item:focus-visible { outline-offset: -2px !important; box-shadow: none !important; }
         @media (max-width:640px) { .appnav-status { display:none !important; } }
         @media (max-width:520px) { .appnav-name   { display:none !important; } }
       `}</style>
