@@ -27,6 +27,10 @@ const nextConfig = {
   experimental: {
     optimizePackageImports: ['lucide-react', '@supabase/supabase-js'],
   },
+  // trenerski priručnik (PDF) nije javan: šalje ga samo /api/admin/prirucnik
+  outputFileTracingIncludes: {
+    '/api/admin/prirucnik': ['./content/prirucnik-programiranje-blokova.pdf'],
+  },
   async headers() {
     return [
       {

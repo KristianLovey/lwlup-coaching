@@ -1,0 +1,617 @@
+'use client'
+// Prozori Walterovog planera.
+import { useMemo, useState } from 'react'
+import { Check, ChevronLeft, ChevronRight, ExternalLink, Plus, ArrowUpRight } from 'lucide-react'
+import { Collapse } from '@/components/ui/collapse'
+import {
+  resolveSets, rowLabels, isManual, fmtFactor, BACKOFF_STEP, K_RANGE, RPE_MIN, RPE_MAX,
+  type SetRow, type Formula, type ExerciseMethod, type Lift,
+} from '@/lib/block-programming'
+import {
+  CATALOG, GROUPS, ACC_GROUPS, LIFT_GROUPS, itemsOf, groupLabel, findDbExercise, volumeGroup,
+  type CatalogItem, type GroupId, type Level, type DbExercise,
+} from './catalog'
+import {
+  PRIORITIES, METHOD_LONG, LEVEL_LABEL, calcOf, resolveExercise, exerciseFromForm, defaultK, daySets, dayLocked, isDeload,
+  type PExercise, type PBlock, type Settings, type Priority, type BlockListItem, type NewExerciseForm,
+} from './model'
+import { CHAPTERS } from './prirucnik'
+import { PlDialog, LevelBadge, Field, parseNum, kgText, numText } from './ui'
+
+const isLiftGroup = (g: GroupId) => g === 'SQ' || g === 'BP' || g === 'DL'
+
+// ── Moji blokovi ──────────────────────────────────────────────────
+
+export function BlocksDialog({ blocks, currentId, athleteName, onPick, onClose }: {
+  blocks: BlockListItem[]; currentId: string | null; athleteName: string; onPick: (id: string) => void; onClose: () => void
+}) {
+  return (
+    <PlDialog open onClose={onClose} title="Moji blokovi">
+      <div className="pl-list">
+        {blocks.length === 0 && <div className="pl-muted">Lifter nema blokova. Napravi blok u klasičnom prikazu.</div>}
+        {blocks.map((b, i) => (
+          <button key={b.id} type="button" className={'pl-list-item' + (b.id === currentId ? ' on' : '')} onClick={() => onPick(b.id)}>
+            <span>{i + 1}. {b.name} · {athleteName}</span>
+            {b.id === currentId && <Check size={14} aria-label="otvoren" />}
+          </button>
+        ))}
+      </div>
+      <p className="pl-note">Blokovi se čuvaju u bazi. Promjenom bloka spremit ćeš sve izmjene.</p>
+    </PlDialog>
+  )
+}
+
+// ── Kopiraj blok ──────────────────────────────────────────────────
+
+export function CopyBlockDialog({ defaultName, weeks, busy, onConfirm, onClose }: {
+  defaultName: string; weeks: number; busy: boolean; onConfirm: (name: string) => void; onClose: () => void
+}) {
+  const [name, setName] = useState(defaultName)
+  return (
+    <PlDialog open onClose={onClose} title="Kopiraj blok">
+      <Field label="Naziv novog bloka">
+        <input className="pl-input" value={name} onChange={e => setName(e.target.value)} autoFocus maxLength={120} />
+      </Field>
+      <p className="pl-note">Kopiraju se svi tjedni ({weeks}), uključujući bilješke, postavke i e1RM. Izvornik ostaje zaseban.</p>
+      <button type="button" className="pl-btn accent wide" disabled={busy || !name.trim()} onClick={() => onConfirm(name.trim())}>
+        {busy ? 'Kopiram…' : 'Spremi i otvori kopiju'}
+      </button>
+    </PlDialog>
+  )
+}
+
+// ── Postavke bloka ────────────────────────────────────────────────
+
+export function BlockSettingsDialog({ block, athleteName, onApply, onClose }: {
+  block: PBlock; athleteName: string; onApply: (name: string, s: Settings) => void; onClose: () => void
+}) {
+  const [name, setName] = useState(block.name)
+  const [e1, setE1] = useState<Record<Lift, string>>({
+    SQ: numText(block.settings.e1rm.SQ), BP: numText(block.settings.e1rm.BP), DL: numText(block.settings.e1rm.DL),
+  })
+  const [deload, setDeload] = useState<number[]>(block.settings.deload)
+  const apply = () => {
+    const e1rm = { SQ: parseNum(e1.SQ), BP: parseNum(e1.BP), DL: parseNum(e1.DL) }
+    onApply(name.trim() || block.name, { e1rm, deload: [...deload].sort((a, b) => a - b) })
+  }
+  return (
+    <PlDialog open onClose={onClose} title="Postavke bloka">
+      <div className="pl-grid2">
+        <Field label="Natjecatelj"><input className="pl-input" value={athleteName} readOnly /></Field>
+        <Field label="Naziv bloka"><input className="pl-input" value={name} onChange={e => setName(e.target.value)} maxLength={120} /></Field>
+        {(['SQ', 'BP', 'DL'] as const).map(l => (
+          <Field key={l} label={`${l} · e1RM (kg)`}>
+            <input className="pl-input" inputMode="decimal" value={e1[l]} onChange={e => setE1(v => ({ ...v, [l]: e.target.value }))} />
+          </Field>
+        ))}
+      </div>
+      <Field label="Deload tjedni">
+        <div className="pl-chips">
+          {block.weeks.map(w => {
+            const on = deload.includes(w.number)
+            return (
+              <button key={w.weekId} type="button" className={'pl-chip' + (on ? ' on' : '')} aria-pressed={on}
+                onClick={() => setDeload(d => (on ? d.filter(n => n !== w.number) : [...d, w.number]))}>W{w.number}</button>
+            )
+          })}
+        </div>
+      </Field>
+      <p className="pl-note">Promjena e1RM-a utječe na automatske top setove u svim tjednima. Ručno zadane težine ostaju iste. Deload je samo oznaka tjedna: kilaže ne mijenja.</p>
+      {!block.plannerColumn && (
+        <p className="pl-note warn">e1RM i deload se još ne spremaju u bazu (čeka se migracija <code>blocks.planner</code>). Vrijede do osvježavanja stranice.</p>
+      )}
+      <button type="button" className="pl-btn accent wide" onClick={apply}>Primijeni</button>
+    </PlDialog>
+  )
+}
+
+// ── Postavke vježbe ───────────────────────────────────────────────
+
+export function ExerciseSettingsDialog({ ex, settings, dbExercises, onApply, onRemove, onClose }: {
+  ex: PExercise; settings: Settings; dbExercises: DbExercise[]
+  onApply: (next: PExercise) => void; onRemove: () => void; onClose: () => void
+}) {
+  const options = useMemo(() => {
+    const list = itemsOf(ex.item.group)
+    return list.some(i => i.key === ex.item.key) ? list : [ex.item, ...list]
+  }, [ex.item])
+  const [key, setKey] = useState(ex.item.key)
+  const [method, setMethod] = useState<ExerciseMethod>(ex.method)
+  const [k, setK] = useState(numText(ex.k))
+  const [drop, setDrop] = useState(numText(ex.drop))
+  const [level, setLevel] = useState<string>(ex.levelManual ? String(ex.level) : 'auto')
+  const item = options.find(i => i.key === key) ?? ex.item
+  const lift = volumeGroup(item.group)
+  const range = lift !== 'ACC' ? K_RANGE[lift] : null
+
+  const apply = () => {
+    let rows = ex.rows
+    if (method !== ex.method) {
+      const resolved = resolveExercise(ex, settings)
+      if (method === 'flat') {
+        rows = ex.rows.map((r, i) => ({ kind: 'top' as const, reps: r.reps, rpe: r.rpe, kg: resolved[i]?.kg ?? null, manual: true, f: null }))
+      } else if (ex.method === 'flat') {
+        rows = ex.rows.map((r, i) => (i === 0
+          ? { kind: 'top' as const, reps: r.reps, rpe: r.rpe ?? 8, kg: null, manual: false, f: null }
+          : { kind: 'backoff' as const, reps: r.reps, rpe: null, kg: null, manual: false, f: null }))
+      }
+    }
+    const lv = level === 'auto' ? null : (Number(level) as Level)
+    onApply({
+      ...ex,
+      item,
+      exerciseId: item.key === ex.item.key ? ex.exerciseId : findDbExercise(item, dbExercises)?.id ?? null,
+      method,
+      k: parseNum(k) ?? ex.k,
+      drop: parseNum(drop) ?? ex.drop,
+      level: lv ?? item.level,
+      levelManual: lv != null,
+      rows,
+    })
+  }
+
+  return (
+    <PlDialog open onClose={onClose} title="Postavke vježbe" eyebrow={groupLabel(ex.item.group)}>
+      <Field label="Vježba">
+        <select className="pl-input" value={key} onChange={e => setKey(e.target.value)}>
+          {options.map(i => <option key={i.key} value={i.key}>{i.name}</option>)}
+        </select>
+      </Field>
+      <div className="pl-grid2">
+        <Field label="Metoda">
+          <select className="pl-input" value={method} onChange={e => setMethod(e.target.value as ExerciseMethod)}>
+            {(['fatigue', 'fixed', 'flat'] as const).map(m => <option key={m} value={m}>{METHOD_LONG[m]}</option>)}
+          </select>
+        </Field>
+        {method === 'fatigue' && (
+          <Field label="Koeficijent K" hint={range ? `Raspon ${fmtFactor(range.min)}–${fmtFactor(range.max)}` : undefined}>
+            <input className="pl-input" inputMode="decimal" value={k} onChange={e => setK(e.target.value)} />
+          </Field>
+        )}
+        {method === 'fixed' && (
+          <Field label="Pad (%)"><input className="pl-input" inputMode="decimal" value={drop} onChange={e => setDrop(e.target.value)} /></Field>
+        )}
+        <Field label="Zamor">
+          <select className="pl-input" value={level} onChange={e => setLevel(e.target.value)}>
+            <option value="auto">Automatski · L{item.level}</option>
+            {([1, 2, 3] as const).map(l => <option key={l} value={l}>L{l} · {LEVEL_LABEL[l]}</option>)}
+          </select>
+        </Field>
+      </div>
+      <p className="pl-note">Metoda, K i zamor vrijede za cijelu vježbu. Promjena metode računa serije iznova; ručno upisane kilaže ostaju.</p>
+      <div className="pl-actions">
+        <button type="button" className="pl-btn danger" onClick={onRemove}>Ukloni vježbu</button>
+        <button type="button" className="pl-btn accent" onClick={apply}>Primijeni</button>
+      </div>
+    </PlDialog>
+  )
+}
+
+// ── Formula serije ────────────────────────────────────────────────
+
+type FMode = 'inherit' | 'fatigue' | 'fixed' | 'prev' | 'pct' | 'rpe' | 'manual'
+const F_LABEL: Record<FMode, string> = {
+  inherit: 'Preuzmi metodu vježbe',
+  fatigue: 'Prema zamoru',
+  fixed: 'Fiksni pad od top seta',
+  prev: 'Pad od prethodne serije',
+  pct: 'Postotak e1RM-a',
+  rpe: 'RPE tablica',
+  manual: 'Ručna kilaža',
+}
+
+export function FormulaDialog({ ex, index, settings, onApply, onClose }: {
+  ex: PExercise; index: number; settings: Settings; onApply: (row: SetRow) => void; onClose: () => void
+}) {
+  const row = ex.rows[index]
+  const labels = rowLabels(ex.rows, ex.method)
+  const resolvedNow = resolveExercise(ex, settings)
+  const f = row.f as (Formula & Record<string, any>) | null
+  const [mode, setMode] = useState<FMode>(isManual(row) ? 'manual' : f ? f.kind : 'inherit')
+  const [k, setK] = useState(numText(f?.k ?? ex.k))
+  const [step, setStep] = useState(numText(f?.step ?? BACKOFF_STEP))
+  const [from, setFrom] = useState<string>(f?.from != null ? String(f.from) : '')
+  const [drop, setDrop] = useState(numText(f?.drop ?? ex.drop))
+  const [pct, setPct] = useState(numText(f?.pct ?? 80))
+  const [rpe, setRpe] = useState(numText(row.rpe))
+  const [kg, setKg] = useState(numText(row.kg ?? resolvedNow[index]?.kg ?? null))
+
+  const tops = ex.rows.flatMap((r, i) => (r.kind === 'top' ? [i] : []))
+  const autoTop = (() => {
+    const before = tops.filter(t => t < index)
+    const t = before.length ? before[before.length - 1] : tops[0]
+    return t != null && t !== index ? labels[t] : null
+  })()
+
+  const build = (): SetRow => {
+    const base = { ...row, manual: false, kg: null }
+    const fromN = from === '' ? null : Number(from)
+    switch (mode) {
+      case 'inherit': return { ...base, f: null }
+      case 'fatigue': return { ...base, f: { kind: 'fatigue', k: parseNum(k), step: parseNum(step), from: fromN } }
+      case 'fixed': return { ...base, f: { kind: 'fixed', drop: parseNum(drop), from: fromN } }
+      case 'prev': return { ...base, f: { kind: 'prev', drop: parseNum(drop) } }
+      case 'pct': return { ...base, f: { kind: 'pct', pct: parseNum(pct) ?? 80 } }
+      case 'rpe': return { ...base, rpe: parseNum(rpe), f: { kind: 'rpe' } }
+      case 'manual': return { ...row, manual: true, kg: parseNum(kg), f: null }
+    }
+  }
+  const next = build()
+  const preview = resolveSets(ex.rows.map((r, i) => (i === index ? next : r)), calcOf(ex, settings))[index]
+  const rpeOk = mode !== 'rpe' || (next.rpe != null && next.rpe >= RPE_MIN && next.rpe <= RPE_MAX)
+
+  return (
+    <PlDialog open onClose={onClose} title={`Formula · ${labels[index]}`} eyebrow={ex.item.name}>
+      <Field label="Izračun">
+        <select className="pl-input" value={mode} onChange={e => setMode(e.target.value as FMode)}>
+          {(Object.keys(F_LABEL) as FMode[]).map(m => <option key={m} value={m}>{F_LABEL[m]}</option>)}
+        </select>
+      </Field>
+      {(mode === 'fatigue' || mode === 'fixed') && (
+        <Field label="Računaj od">
+          <select className="pl-input" value={from} onChange={e => setFrom(e.target.value)}>
+            <option value="">Automatski · {autoTop ? `zadnji top set (${autoTop})` : 'nema top seta'}</option>
+            {tops.filter(t => t !== index).map(t => <option key={t} value={tops.indexOf(t)}>{labels[t]}</option>)}
+          </select>
+        </Field>
+      )}
+      {mode === 'prev' && (
+        <Field label="Računaj od">
+          <input className="pl-input" readOnly value={index > 0 ? `Automatski · prethodna serija (${labels[index - 1]})` : 'Nema prethodne serije'} />
+        </Field>
+      )}
+      <div className="pl-grid2">
+        {mode === 'fatigue' && <>
+          <Field label="Koeficijent K"><input className="pl-input" inputMode="decimal" value={k} onChange={e => setK(e.target.value)} /></Field>
+          <Field label="Faktor po koraku"><input className="pl-input" inputMode="decimal" value={step} onChange={e => setStep(e.target.value)} /></Field>
+        </>}
+        {(mode === 'fixed' || mode === 'prev') && (
+          <Field label="Pad (%)"><input className="pl-input" inputMode="decimal" value={drop} onChange={e => setDrop(e.target.value)} /></Field>
+        )}
+        {mode === 'pct' && <Field label="% e1RM-a"><input className="pl-input" inputMode="decimal" value={pct} onChange={e => setPct(e.target.value)} /></Field>}
+        {mode === 'rpe' && <Field label="RPE"><input className="pl-input" inputMode="decimal" value={rpe} onChange={e => setRpe(e.target.value)} placeholder="7–10" /></Field>}
+        {mode === 'manual' && <Field label="Kg"><input className="pl-input" inputMode="decimal" value={kg} onChange={e => setKg(e.target.value)} /></Field>}
+      </div>
+      {mode === 'pct' && <p className="pl-note">Prati e1RM bloka; promjene top setova ne utječu na ovu seriju.</p>}
+      {mode === 'rpe' && <p className="pl-note">Koristi ponavljanja ({row.reps ?? '–'}) i RPE ove serije.</p>}
+      <div className="pl-preview">
+        <span className="pl-eyebrow">Pregled</span>
+        <strong>{!rpeOk ? 'Upiši kg ili RPE 7–10' : `${preview.formula}${preview.kg != null ? ` → ${kgText(preview.kg)} kg` : ''}`}</strong>
+      </div>
+      <p className="pl-note">Izmjena vrijedi za ovu seriju. Serije koje se računaju iz nje automatski će se ažurirati.</p>
+      <button type="button" className="pl-btn accent wide" onClick={() => onApply(next)}>Primijeni na seriju</button>
+    </PlDialog>
+  )
+}
+
+// ── Nova vježba ───────────────────────────────────────────────────
+
+type AddStep = 'cat' | 'list' | 'form'
+
+const formFor = (item: CatalogItem, db: DbExercise[]): NewExerciseForm => {
+  const lift = isLiftGroup(item.group)
+  return {
+    item,
+    exerciseId: findDbExercise(item, db)?.id ?? null,
+    priority: lift ? (item.pct === 100 ? 'glavni' : 'sekundarni') : 'pomocna',
+    method: lift ? 'fatigue' : 'flat',
+    sets: lift ? 5 : 3,
+    reps: lift ? 5 : 10,
+    rpe: 8,
+    kg: null,
+    boReps: lift ? 5 : null,
+    k: defaultK(item),
+    drop: 10,
+    level: null,
+  }
+}
+
+export function AddExerciseDialog({ dayLabel, initial, nextLifts, nextWhen, dbExercises, settings, onAdd, onClose }: {
+  dayLabel: string
+  initial: CatalogItem | null
+  nextLifts: Lift[]
+  nextWhen: string | null
+  dbExercises: DbExercise[]
+  settings: Settings
+  onAdd: (ex: PExercise) => void
+  onClose: () => void
+}) {
+  const [step, setStep] = useState<AddStep>(initial ? 'form' : 'cat')
+  const [cat, setCat] = useState<'SBD' | GroupId>(initial ? (isLiftGroup(initial.group) ? 'SBD' : initial.group) : 'SBD')
+  const [form, setForm] = useState<NewExerciseForm | null>(initial ? formFor(initial, dbExercises) : null)
+  const [txt, setTxt] = useState<Record<string, string>>({})
+
+  const pick = (item: CatalogItem) => { setForm(formFor(item, dbExercises)); setTxt({}); setStep('form') }
+  const overlap = (i: CatalogItem) => i.affects.filter(l => nextLifts.includes(l))
+
+  const itemRow = (i: CatalogItem) => {
+    const o = overlap(i)
+    return (
+      <button key={i.key} type="button" className="pl-cat-item" onClick={() => pick(i)}>
+        <span className="pl-cat-name">{i.name}</span>
+        <LevelBadge level={i.level} />
+        <span className="pl-cat-mus">{i.muscles}</span>
+        {o.length > 0 && nextWhen && <span className="pl-overlap"><ArrowUpRight size={12} />{o.join(' · ')} · {nextWhen.toLowerCase()}</span>}
+        <Plus size={14} className="pl-cat-plus" aria-hidden />
+      </button>
+    )
+  }
+
+  const title = step === 'cat' ? 'Odaberi kategoriju' : step === 'list' ? (cat === 'SBD' ? 'SBD vježbe' : groupLabel(cat)) : `${dayLabel} · Nova vježba`
+
+  return (
+    <PlDialog open onClose={onClose} title={title} eyebrow={step === 'form' ? undefined : dayLabel} wide={step !== 'cat'}>
+      {step === 'cat' && (
+        <>
+          <div className="pl-eyebrow">SBD vježbe</div>
+          <button type="button" className="pl-cat-card sbd" onClick={() => { setCat('SBD'); setStep('list') }}>
+            <strong>Čučanj · Bench press · Mrtvo dizanje</strong>
+            <span>Natjecateljski liftovi i varijacije</span>
+            <ChevronRight size={16} aria-hidden />
+          </button>
+          <div className="pl-eyebrow" style={{ marginTop: 16 }}>Mišićne skupine</div>
+          <div className="pl-cat-grid">
+            {ACC_GROUPS.map(g => (
+              <button key={g} type="button" className="pl-cat-card" onClick={() => { setCat(g); setStep('list') }}>
+                <strong>{groupLabel(g)}</strong>
+                <span className="pl-cat-count">{itemsOf(g).length}</span>
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+
+      {step === 'list' && (
+        <>
+          <button type="button" className="pl-back" onClick={() => setStep('cat')}><ChevronLeft size={14} /> Sve kategorije</button>
+          {cat === 'SBD'
+            ? LIFT_GROUPS.map(l => (
+                <div key={l} className="pl-cat-sec">
+                  <div className="pl-eyebrow">{groupLabel(l)}</div>
+                  {itemsOf(l).map(itemRow)}
+                </div>
+              ))
+            : <div className="pl-cat-sec">{itemsOf(cat).map(itemRow)}</div>}
+        </>
+      )}
+
+      {step === 'form' && form && (() => {
+        const groupId = form.item.group
+        const lift = isLiftGroup(groupId)
+        const groupItems = itemsOf(groupId).some(i => i.key === form.item.key) ? itemsOf(groupId) : [form.item, ...itemsOf(groupId)]
+        const set = (patch: Partial<NewExerciseForm>) => setForm(f => (f ? { ...f, ...patch } : f))
+        const numField = (name: keyof NewExerciseForm, label: string, hint?: string) => (
+          <Field label={label} hint={hint}>
+            <input className="pl-input" inputMode="decimal"
+              value={txt[name] ?? numText(form[name] as number | null)}
+              onChange={e => { const v = e.target.value; setTxt(t => ({ ...t, [name]: v })); set({ [name]: parseNum(v) } as Partial<NewExerciseForm>) }} />
+          </Field>
+        )
+        const ex = exerciseFromForm(form)
+        const res = resolveExercise(ex, settings)
+        const e1 = calcOf(ex, settings).e1rm
+        return (
+          <>
+            {!initial && <button type="button" className="pl-back" onClick={() => setStep('list')}><ChevronLeft size={14} /> {cat === 'SBD' ? 'SBD vježbe' : groupLabel(cat as GroupId)}</button>}
+            <div className="pl-grid2">
+              <Field label="Grupa">
+                <select className="pl-input" value={groupId} onChange={e => { const g = e.target.value as GroupId; const first = itemsOf(g)[0]; if (first) { setForm(formFor(first, dbExercises)); setTxt({}) } }}>
+                  {GROUPS.map(g => <option key={g.id} value={g.id}>{g.label}</option>)}
+                </select>
+              </Field>
+              <Field label="Prioritet">
+                <select className="pl-input" value={form.priority} onChange={e => set({ priority: e.target.value as Priority })}>
+                  {PRIORITIES.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}
+                </select>
+              </Field>
+              <Field label="Vježba">
+                <select className="pl-input" value={form.item.key} onChange={e => { const it = CATALOG.find(i => i.key === e.target.value) ?? form.item; set({ item: it, exerciseId: findDbExercise(it, dbExercises)?.id ?? null, k: defaultK(it) }) }}>
+                  {groupItems.map(i => <option key={i.key} value={i.key}>{i.name}</option>)}
+                </select>
+              </Field>
+              <Field label="Metoda">
+                <select className="pl-input" value={form.method} onChange={e => set({ method: e.target.value as ExerciseMethod })}>
+                  {(['fatigue', 'fixed', 'flat'] as const).map(m => <option key={m} value={m}>{METHOD_LONG[m]}</option>)}
+                </select>
+              </Field>
+              {numField('sets', 'Ukupno serija')}
+              {numField('reps', 'Ponavljanja')}
+              {numField('rpe', 'Ciljani RPE')}
+              {numField('kg', form.method === 'flat' ? 'Kg' : 'Kg · 0 za auto top set')}
+              {form.method !== 'flat' && numField('boReps', 'Back-off ponavljanja')}
+              {form.method === 'fatigue' && numField('k', 'Koeficijent zamora', lift ? `Raspon ${fmtFactor(K_RANGE[groupId as Lift].min)}–${fmtFactor(K_RANGE[groupId as Lift].max)}` : undefined)}
+              {form.method === 'fixed' && numField('drop', 'Pad (%)')}
+              <Field label="Zamor">
+                <select className="pl-input" value={form.level ?? 'auto'} onChange={e => set({ level: e.target.value === 'auto' ? null : (Number(e.target.value) as Level) })}>
+                  <option value="auto">Automatski · L{form.item.level}</option>
+                  {([1, 2, 3] as const).map(l => <option key={l} value={l}>L{l} · {LEVEL_LABEL[l]}</option>)}
+                </select>
+              </Field>
+            </div>
+            <div className="pl-preview">
+              <span className="pl-eyebrow">Pregled</span>
+              {form.method === 'flat'
+                ? <>
+                    <strong>{ex.rows.length} × {form.reps ?? '–'}{form.rpe != null ? ` @${numText(form.rpe)}` : ''} · {res[0]?.kg != null ? `${kgText(res[0].kg)} kg` : 'bez kilaže'}</strong>
+                    <span className="pl-muted">Ista težina u svim serijama</span>
+                  </>
+                : <>
+                    <ul className="pl-preview-list">
+                      {ex.rows.map((r, i) => (
+                        <li key={i}><span>{r.kind === 'top' ? 'Top set' : `Back-off ${i}`}</span><b>{r.reps ?? '–'} × {res[i]?.kg != null ? `${kgText(res[i].kg)} kg` : '–'}</b></li>
+                      ))}
+                    </ul>
+                    <span className="pl-muted">
+                      {form.kg ? 'Ručni top set' : e1 ? `Iz e1RM-a · ${kgText(e1)} kg` : 'Nema e1RM-a: upiši kg top seta ili e1RM u postavkama bloka'}
+                      {form.method === 'fatigue'
+                        ? ' · Prvi back-off koristi K, drugi K × 0,97, treći K × 0,97². Za svako dodatno ponavljanje još × 0,97.'
+                        : ` · Svaki back-off je top set × ${fmtFactor(1 - (form.drop ?? 10) / 100)}.`}
+                    </span>
+                  </>}
+            </div>
+            <button type="button" className="pl-btn accent wide" disabled={!form.sets || form.sets < 1}
+              onClick={() => onAdd(exerciseFromForm({ ...form, sets: Math.max(1, Math.round(form.sets)) }))}>Primijeni</button>
+          </>
+        )
+      })()}
+    </PlDialog>
+  )
+}
+
+// ── Kopiraj dan / tjedan ──────────────────────────────────────────
+
+export type CopyTarget = { block: PBlock; weekIdx: number; dayIdx: number }
+
+export function CopyTargetDialog({ mode, sourceLabel, blocks, current, athleteName, initialWeek, initialDay, loadTarget, onConfirm, onClose }: {
+  mode: 'day' | 'week'
+  sourceLabel: string
+  blocks: BlockListItem[]
+  current: PBlock
+  athleteName: string
+  initialWeek: number
+  initialDay: number
+  loadTarget: (id: string) => Promise<PBlock>
+  onConfirm: (t: CopyTarget) => Promise<void>
+  onClose: () => void
+}) {
+  const [target, setTarget] = useState<PBlock>(current)
+  const [weekIdx, setWeekIdx] = useState(initialWeek)
+  const [dayIdx, setDayIdx] = useState(initialDay)
+  const [loading, setLoading] = useState(false)
+  const [confirm, setConfirm] = useState(false)
+  const [busy, setBusy] = useState(false)
+
+  const pickBlock = async (id: string) => {
+    if (id === target.id) return
+    setLoading(true)
+    try {
+      const b = id === current.id ? current : await loadTarget(id)
+      setTarget(b); setWeekIdx(0); setDayIdx(0); setConfirm(false)
+    } finally { setLoading(false) }
+  }
+
+  const week = target.weeks[weekIdx]
+  const day = week?.days[dayIdx]
+  const sets = mode === 'day' ? (day ? daySets(day) : 0) : (week ? week.days.reduce((n, d) => n + daySets(d), 0) : 0)
+  const locked = mode === 'day' ? (day ? dayLocked(day) : false) : (week ? week.days.some(dayLocked) : false)
+  const destLabel = `${target.name} / W${week?.number ?? '–'}${mode === 'day' && day ? ` / D${dayIdx + 1} · ${day.dayName}` : ''}`
+  const valid = !!week && (mode === 'week' || !!day) && !locked && !loading
+
+  return (
+    <PlDialog open onClose={onClose} title={mode === 'day' ? 'Kopiraj dan' : 'Kopiraj tjedan'}>
+      <div className="pl-source"><span className="pl-eyebrow">Izvor</span><strong>{sourceLabel}</strong></div>
+      {!confirm ? (
+        <>
+          <Field label="Odredišni blok">
+            <select className="pl-input" value={target.id} onChange={e => pickBlock(e.target.value)} disabled={loading}>
+              {blocks.map((b, i) => <option key={b.id} value={b.id}>{i + 1}. {b.name} · {athleteName}</option>)}
+            </select>
+          </Field>
+          <div className="pl-grid2">
+            <Field label="Odredišni tjedan">
+              <select className="pl-input" value={weekIdx} onChange={e => { setWeekIdx(Number(e.target.value)); setDayIdx(0) }}>
+                {target.weeks.map((w, i) => <option key={w.weekId} value={i}>W{w.number}{isDeload(target, w.number) ? ' · Deload' : ''}</option>)}
+              </select>
+            </Field>
+            {mode === 'day' && (
+              <Field label="Odredišni dan">
+                <select className="pl-input" value={dayIdx} onChange={e => setDayIdx(Number(e.target.value))}>
+                  {(week?.days ?? []).map((d, i) => <option key={d.workoutId} value={i}>D{i + 1} · {d.dayName}</option>)}
+                </select>
+              </Field>
+            )}
+          </div>
+          {loading ? <p className="pl-note">Učitavam blok…</p>
+            : !week ? <p className="pl-note warn">Odredišni blok nema tjedana.</p>
+            : locked ? <p className="pl-note warn">Odredište ima započeti trening. Odaberi drugo odredište.</p>
+            : <p className="pl-note">Na odredištu je {sets} serija. {mode === 'day' ? 'Zamijenit ćeš samo odabrani dan.' : 'Zamijenit ćeš sve dane i bilješku tjedna.'}
+                {target.id !== current.id ? ' Kilaže se računaju iz e1RM-a odredišnog bloka.' : ''}</p>}
+          <button type="button" className="pl-btn accent wide" disabled={!valid} onClick={() => setConfirm(true)}>Provjeri odredište</button>
+        </>
+      ) : (
+        <>
+          <div className="pl-confirm">
+            <div className="pl-eyebrow">Potvrdi zamjenu</div>
+            <strong>{destLabel}</strong>
+            <p>Postojeći sadržaj odredišta bit će zamijenjen.</p>
+          </div>
+          <div className="pl-actions">
+            <button type="button" className="pl-btn" onClick={() => setConfirm(false)} disabled={busy}>Natrag</button>
+            <button type="button" className="pl-btn accent" disabled={busy}
+              onClick={async () => { setBusy(true); try { await onConfirm({ block: target, weekIdx, dayIdx }) } finally { setBusy(false) } }}>
+              {busy ? 'Spremam…' : 'Zamijeni i spremi'}
+            </button>
+          </div>
+        </>
+      )}
+    </PlDialog>
+  )
+}
+
+// ── Procjena zamora ───────────────────────────────────────────────
+
+export function FatigueInfoDialog({ onClose }: { onClose: () => void }) {
+  return (
+    <PlDialog open onClose={onClose} title="Procjena zamora" eyebrow="Kako čitati levele?">
+      <p className="pl-text">Trenerska procjena za poznatu vježbu, oko 3 serije @7–8. Studije ne daju validiranu ljestvicu za pojedine vježbe.</p>
+      <ul className="pl-levels">
+        <li><LevelBadge level={1} full /> Uglavnom lokalni rad ili stabilan oslonac.</li>
+        <li><LevelBadge level={2} full /> Više mišića ili veća potreba za stabilizacijom.</li>
+        <li><LevelBadge level={3} full /> Zahtjevan rad trupa, velikih skupina ili izražen ekscentrični rad.</li>
+      </ul>
+      <p className="pl-text"><ArrowUpRight size={13} style={{ verticalAlign: '-2px' }} /> označava moguće preklapanje s prvim SBD treningom u iduća tri dana. L1 i L2 ostaju u izboru za preporuke, L3 s preklapanjem samo u katalogu.</p>
+      <p className="pl-text">Prednost imaju skupine s manje ACC serija. Više serija, rad blizu otkaza i nova vježba mogu povećati zamor. Level prilagodi ručno pod •••.</p>
+    </PlDialog>
+  )
+}
+
+// ── Pomoćne po skupinama ──────────────────────────────────────────
+
+export function AccDialog({ weekNumber, byGroup, names, onClose }: {
+  weekNumber: number; byGroup: Partial<Record<GroupId, number>>; names: Partial<Record<GroupId, string[]>>; onClose: () => void
+}) {
+  const groups = ACC_GROUPS.map(g => ({ g, n: byGroup[g] ?? 0 })).sort((a, b) => b.n - a.n)
+  const total = groups.reduce((s, x) => s + x.n, 0)
+  return (
+    <PlDialog open onClose={onClose} title="Pomoćne" eyebrow={`W${weekNumber} · Po mišićnim skupinama`}>
+      <div className="pl-acc-list">
+        {groups.map(({ g, n }) => (
+          <div key={g} className={'pl-acc-row' + (n ? '' : ' zero')}>
+            <span>{groupLabel(g)}</span>
+            <span className="pl-muted">{(names[g] ?? []).join(', ')}</span>
+            <b>{n}</b>
+          </div>
+        ))}
+      </div>
+      <p className="pl-note">Ukupno {total} ACC serija. Pomoćne se vode zasebno od SQ, BP i DL.</p>
+    </PlDialog>
+  )
+}
+
+// ── Priručnik ─────────────────────────────────────────────────────
+
+export function HandbookDialog({ onOpenPdf, onClose }: { onOpenPdf: (page?: number) => void; onClose: () => void }) {
+  const [open, setOpen] = useState<string | null>('05')
+  return (
+    <PlDialog open onClose={onClose} title="Priručnik" eyebrow="Programiranje blokova" wide>
+      <div className="pl-hb">
+        {CHAPTERS.map(c => (
+          <div key={c.no} className={'pl-hb-ch' + (open === c.no ? ' on' : '')}>
+            <button type="button" className="pl-hb-head" aria-expanded={open === c.no} onClick={() => setOpen(o => (o === c.no ? null : c.no))}>
+              <span className="pl-hb-no">{c.no}</span>
+              <span className="pl-hb-t">{c.title}</span>
+              <ChevronRight size={14} className="pl-hb-car" aria-hidden />
+            </button>
+            <Collapse open={open === c.no}>
+              <div className="pl-hb-body">
+                <ul>{c.points.map((p, i) => <li key={i}>{p}</li>)}</ul>
+                <button type="button" className="pl-link" onClick={() => onOpenPdf(c.page)}>PDF · str. {c.page} <ExternalLink size={12} /></button>
+              </div>
+            </Collapse>
+          </div>
+        ))}
+      </div>
+      <button type="button" className="pl-btn wide" onClick={() => onOpenPdf()}>Otvori cijeli PDF <ExternalLink size={13} /></button>
+    </PlDialog>
+  )
+}

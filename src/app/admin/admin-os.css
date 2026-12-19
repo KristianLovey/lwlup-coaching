@@ -910,3 +910,6 @@
 
 /* fokus unutar popovera i izbornika ne smije biti odrezan rubom */
 .lwl-admin-os .ui-pop button:focus-visible, .lwl-admin-os .recipient:focus-visible { outline-offset: -2px !important; }
+
+/* Upisivanje treninga u klasičnom uređivaču: prekidač natrag na Walterov planer */
+.lwl-admin-os .upis-switch { display: flex; justify-content: flex-end; margin-bottom: 12px; }

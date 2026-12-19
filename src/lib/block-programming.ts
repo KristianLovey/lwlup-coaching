@@ -1,5 +1,6 @@
 /**
- * Programiranje bloka (Walterov planer) — račun kilaža po serijama i tjedni volumen.
+ * Programiranje bloka (Walterov planer): račun kilaža po serijama, zapis u bazu
+ * i tjedni volumen.
  *
  * Izvori: trenerski priručnik "Programiranje blokova" (PDF) i Walterov probni
  * planer (video vodič "Planer treninga · Vodič za trenere"). Gdje se razlikuju,
@@ -8,9 +9,10 @@
  * Pravila:
  *   • top set      = e1RM × udio iz RPE tablice (1–6 ponavljanja, RPE 7–10 s polovicama)
  *   • e1RM reda    = kg / udio iz tablice, na 0,1 kg (bez RPE-a ili izvan tablice: prazno)
- *   • back-off     = top set × K × 0,97^n × 0,97^m  (prema zamoru)
- *                    ili top set × 0,90             (fiksni pad od 10 %)
+ *   • back-off     = top set × K × 0,97^n × 0,97^m   (prema zamoru)
  *                    n = redni broj back-offa − 1, m = ponavljanja iznad top seta (najmanje 0)
+ *   • svaka serija može imati vlastitu formulu: prema zamoru, fiksni pad od top seta,
+ *     pad od prethodne serije, postotak e1RM-a, RPE tablica ili ručna kilaža
  *   • ručno upisana kilaža uvijek ima prednost pred izračunom
  *   • sve kilaže na 2,5 kg
  *
@@ -75,28 +77,27 @@ export type Group = Lift | 'ACC'
 
 /** Faktor po koraku i po dodatnom ponavljanju. */
 export const BACKOFF_STEP = 0.97
-/** Fiksni pad: top set × 0,90. */
-export const FIXED_FACTOR = 0.9
+/** Zadani fiksni pad od top seta, u postotcima. */
+export const FIXED_DROP = 10
 
-/** Raspon koeficijenta K po liftu. Veći zamor → manji K. */
+/** Raspon koeficijenta K po liftu (priručnik). Veći zamor → manji K. */
 export const K_RANGE: Record<Lift, { min: number; max: number }> = {
   SQ: { min: 0.9, max: 0.94 },
   BP: { min: 0.93, max: 0.96 },
   DL: { min: 0.85, max: 0.92 },
 }
-
-export type BackoffMethod = 'fatigue' | 'fixed'
+/** Zadani K u planeru (Walterov planer: čučanj 0,93, bench 0,96, mrtvo 0,9). */
+export const K_DEFAULT: Record<Group, number> = { SQ: 0.93, BP: 0.96, DL: 0.9, ACC: 0.93 }
 
 /**
- * Faktor jednog back-offa u odnosu na top set od kojeg računa.
+ * Faktor back-offa prema zamoru: K × korak^(n + m).
  * index: redni broj back-offa od nule (BO1 → 0); extraReps: ponavljanja iznad top seta.
  *
  * Razlika od priručnika: priručnik kaže da sve back-off serije idu istom težinom
- * s n = broj back-offa − 1 (tri serije → sve × K × 0,97²). Walterov planer svaku
- * seriju računa zasebno (BO1 × K, BO2 × K × 0,97, BO3 × K × 0,97²), pa ovako i tu.
+ * s n = broj back-offa − 1. Walterov planer svaku seriju računa zasebno
+ * (BO1 × K, BO2 × K × 0,97, BO3 × K × 0,97²), pa ovako i tu.
  */
-export function backoffFactor(method: BackoffMethod, k: number, index: number, extraReps = 0, step = BACKOFF_STEP): number {
-  if (method === 'fixed') return FIXED_FACTOR
+export function fatigueFactor(k: number, index: number, extraReps = 0, step = BACKOFF_STEP): number {
   return k * step ** (Math.max(0, index) + Math.max(0, extraReps))
 }
 
@@ -105,10 +106,18 @@ export function backoffFactor(method: BackoffMethod, k: number, index: number, e
 /**
  * Metoda vježbe:
  *   fatigue — top set + back-off prema zamoru
- *   fixed   — top set + back-off s fiksnim padom od 10 %
- *   flat    — ravne serije, ručni unos (sve serije istom težinom)
+ *   fixed   — top set + back-off s fiksnim padom od top seta
+ *   flat    — ravne serije, ručni unos
  */
-export type ExerciseMethod = BackoffMethod | 'flat'
+export type ExerciseMethod = 'fatigue' | 'fixed' | 'flat'
+
+/** Vlastita formula jedne serije (prozor "Formula"). Bez nje serija prati metodu vježbe. */
+export type Formula =
+  | { kind: 'fatigue'; from?: number | null; k?: number | null; step?: number | null }
+  | { kind: 'fixed'; from?: number | null; drop?: number | null }
+  | { kind: 'prev'; drop?: number | null }
+  | { kind: 'pct'; pct: number }
+  | { kind: 'rpe' }
 
 export type ExerciseCalc = {
   /** e1RM iz kojeg se računa automatski top set (za varijaciju već pomnožen njenim postotkom) */
@@ -118,6 +127,8 @@ export type ExerciseCalc = {
   k: number
   /** faktor po koraku, zadano 0,97 */
   step?: number
+  /** fiksni pad u postotcima, zadano 10 */
+  drop?: number
 }
 
 export type SetRow = {
@@ -125,14 +136,12 @@ export type SetRow = {
   reps: number | null
   /** ciljani RPE; back-off ga obično nema */
   rpe: number | null
-  /** ručno upisana kilaža; null = automatski */
-  kg: number | null
-  /** samo back-off: od kojeg top seta računa (0 = T1); null = zadnji top set prije reda */
-  from?: number | null
-  /** samo back-off: vlastita formula iz prozora "Formula"; null = metoda vježbe */
-  method?: BackoffMethod | null
-  k?: number | null
-  step?: number | null
+  /** ručno upisana kilaža */
+  kg?: number | null
+  /** kilaža je ručni unos; zadano: postoji kg */
+  manual?: boolean
+  /** vlastita formula; null = metoda vježbe */
+  f?: Formula | null
 }
 
 export type ResolvedSet = {
@@ -145,110 +154,175 @@ export type ResolvedSet = {
   e1rm: number | null
   /** tekst stupca FORMULA: "e1RM × 81,1 %", "T1 × 0,93 × 0,97^2", "Ručno · 160 kg" */
   formula: string
-  /** indeks reda od kojeg back-off računa; null za top set i ravne serije */
+  /** indeks reda od kojeg serija računa (back-off), inače null */
   base: number | null
+  /** faktor u odnosu na bazni red, kad serija računa od drugog reda */
+  factor: number | null
 }
 
-/** Decimalni zarez; koeficijenti (K, 0,90, 0,97) uvijek s dvije decimale. */
+export const isManual = (r: SetRow): boolean => r.manual ?? r.kg != null
+
+/** Decimalni zarez, bez nula na kraju: 0,9 · 0,93 · 81,1 · 197,3. */
 export const fmtNum = (n: number, decimals = 2): string =>
   String(Math.round(n * 10 ** decimals) / 10 ** decimals).replace('.', ',')
-export const fmtFactor = (n: number): string => n.toFixed(2).replace('.', ',')
+export const fmtFactor = (n: number): string => fmtNum(n, 2)
 
-const manualFormula = (kg: number) => `Ručno · ${fmtNum(kg)} kg`
+/** Formula koju serija koristi kad nema vlastite. */
+export function defaultFormula(r: SetRow, method: ExerciseMethod): Formula | null {
+  if (method === 'flat') return null
+  if (r.kind === 'top') return { kind: 'rpe' }
+  return method === 'fixed' ? { kind: 'fixed' } : { kind: 'fatigue' }
+}
 
-function backoffFormula(baseLabel: string, method: BackoffMethod, k: number, steps: number, step: number): string {
-  if (method === 'fixed') return `${baseLabel} × ${fmtFactor(FIXED_FACTOR)}`
-  const tail = steps <= 0 ? '' : steps === 1 ? ` × ${fmtFactor(step)}` : ` × ${fmtFactor(step)}^${steps}`
-  return `${baseLabel} × ${fmtFactor(k)}${tail}`
+/** Indeksi top setova i oznake redova (T1, BO1 ili redni broj). */
+export function rowLabels(rows: SetRow[], method: ExerciseMethod): string[] {
+  let t = 0
+  let b = 0
+  return rows.map((r, i) => (method === 'flat' ? String(i + 1) : r.kind === 'top' ? `T${++t}` : `BO${++b}`))
 }
 
 /**
  * Kilaže, e1RM i formule za sve serije jedne vježbe, redom kojim stoje u tablici.
  *
  * Top set bez ručne kilaže računa se iz e1RM-a; back-off računa od odabranog top
- * seta (zadano: zadnji top set prije njega, inače prvi). Ravne serije su ručni unos.
+ * seta (zadano: zadnji top set prije njega, inače prvi). Ravne serije su ručni
+ * unos, osim ako serija ima vlastitu formulu.
  */
 export function resolveSets(rows: SetRow[], ex: ExerciseCalc): ResolvedSet[] {
-  const step0 = ex.step ?? BACKOFF_STEP
-
-  if (ex.method === 'flat') {
-    return rows.map((r, i) => ({
-      label: String(i + 1),
-      kg: r.kg,
-      auto: false,
-      e1rm: e1rmFrom(r.kg, r.reps, r.rpe),
-      formula: r.kg != null ? manualFormula(r.kg) : '—',
-      base: null,
-    }))
-  }
-
+  const labels = rowLabels(rows, ex.method)
   const tops = rows.flatMap((r, i) => (r.kind === 'top' ? [i] : []))
-  const topNo = new Map(tops.map((rowIdx, n) => [rowIdx, n]))
-  const out: ResolvedSet[] = []
+  const boIndex = new Map<number, number>()
+  rows.forEach((r, i) => { if (r.kind === 'backoff') boIndex.set(i, boIndex.size) })
 
-  // prvo top setovi: back-off može računati i od top seta koji stoji ispod njega
-  const topKg = new Map<number, number | null>()
-  for (const i of tops) {
-    const r = rows[i]
-    topKg.set(i, r.kg ?? topSetKg(ex.e1rm, r.reps, r.rpe))
+  const memo = new Map<number, ResolvedSet>()
+  const pending = new Set<number>()
+
+  const pickTop = (from: number | null | undefined, i: number): number | null => {
+    if (from != null && tops[from] !== undefined) return tops[from]
+    const before = tops.filter(t => t < i)
+    return before.length ? before[before.length - 1] : tops.length ? tops[0] : null
   }
 
-  let boIndex = 0
-  rows.forEach((r, i) => {
-    if (r.kind === 'top') {
-      const kg = topKg.get(i) ?? null
-      const pct = rpePct(r.reps, r.rpe)
-      out.push({
-        label: `T${(topNo.get(i) ?? 0) + 1}`,
-        kg,
-        auto: r.kg == null && kg != null,
-        e1rm: e1rmFrom(kg, r.reps, r.rpe),
-        formula: r.kg != null ? manualFormula(r.kg) : pct != null && ex.e1rm ? `e1RM × ${fmtNum(pct)} %` : '—',
-        base: null,
-      })
-      return
+  const resolve = (i: number): ResolvedSet => {
+    const hit = memo.get(i)
+    if (hit) return hit
+    const r = rows[i]
+    const label = labels[i]
+    const done = (kg: number | null, formula: string, base: number | null = null, factor: number | null = null, auto = kg != null): ResolvedSet => {
+      const baseReps = base != null ? rows[base].reps : null
+      const out: ResolvedSet = { label, kg, auto, e1rm: e1rmFrom(kg, r.reps ?? baseReps, r.rpe), formula, base, factor }
+      memo.set(i, out)
+      return out
+    }
+    if (pending.has(i)) return done(null, 'Kružna formula', null, null, false)
+    pending.add(i)
+
+    const f = r.f ?? defaultFormula(r, ex.method)
+    if (isManual(r) || !f) {
+      const kg = r.kg ?? null
+      return done(kg, kg != null ? `Ručno · ${fmtNum(kg)} kg` : '—', null, null, false)
     }
 
-    const index = boIndex++
-    const label = `BO${index + 1}`
-    const pick = r.from != null ? tops[r.from] : undefined
-    const before = tops.filter(t => t < i)
-    const base = pick ?? (before.length ? before[before.length - 1] : tops[0])
-
-    if (r.kg != null) {
-      out.push({ label, kg: r.kg, auto: false, e1rm: e1rmFrom(r.kg, r.reps, r.rpe), formula: manualFormula(r.kg), base: base ?? null })
-      return
+    switch (f.kind) {
+      case 'rpe': {
+        const pct = rpePct(r.reps, r.rpe)
+        if (pct == null) return done(null, 'Upiši kg ili RPE 7–10')
+        if (!ex.e1rm) return done(null, 'Nema e1RM-a')
+        return done(plate(ex.e1rm * pct / 100), `e1RM × ${fmtNum(pct)} %`)
+      }
+      case 'pct': {
+        if (!ex.e1rm) return done(null, 'Nema e1RM-a')
+        return done(plate(ex.e1rm * f.pct / 100), `e1RM × ${fmtFactor(f.pct / 100)}`)
+      }
+      case 'fatigue':
+      case 'fixed': {
+        const base = pickTop(f.from, i)
+        if (base == null || base === i) return done(null, 'Nema top seta')
+        const baseKg = resolve(base).kg
+        const baseReps = rows[base].reps ?? 0
+        let factor: number
+        let formula: string
+        if (f.kind === 'fixed') {
+          factor = 1 - (f.drop ?? ex.drop ?? FIXED_DROP) / 100
+          formula = `${labels[base]} × ${fmtFactor(factor)}`
+        } else {
+          const k = f.k ?? ex.k
+          const step = f.step ?? ex.step ?? BACKOFF_STEP
+          const steps = (boIndex.get(i) ?? 0) + Math.max(0, (r.reps ?? baseReps) - baseReps)
+          factor = fatigueFactor(k, steps, 0, step)
+          const tail = steps <= 0 ? '' : steps === 1 ? ` × ${fmtFactor(step)}` : ` × ${fmtFactor(step)}^${steps}`
+          formula = `${labels[base]} × ${fmtFactor(k)}${tail}`
+        }
+        return done(baseKg != null ? plate(baseKg * factor) : null, formula, base, factor)
+      }
+      case 'prev': {
+        if (i === 0) return done(null, 'Nema prethodne serije')
+        const factor = 1 - (f.drop ?? FIXED_DROP) / 100
+        const prevKg = resolve(i - 1).kg
+        return done(prevKg != null ? plate(prevKg * factor) : null, `${labels[i - 1]} × ${fmtFactor(factor)}`, i - 1, factor)
+      }
     }
-    if (base == null) {
-      out.push({ label, kg: null, auto: false, e1rm: null, formula: 'Nema top seta', base: null })
-      return
-    }
+  }
 
-    const baseRow = rows[base]
-    const baseKg = topKg.get(base) ?? null
-    const method: BackoffMethod = r.method ?? (ex.method === 'fixed' ? 'fixed' : 'fatigue')
-    const k = r.k ?? ex.k
-    const step = r.step ?? step0
-    const extraReps = Math.max(0, (r.reps ?? baseRow.reps ?? 0) - (baseRow.reps ?? 0))
-    const steps = index + extraReps
-    const kg = baseKg != null ? plate(baseKg * backoffFactor(method, k, index, extraReps, step)) : null
-
-    out.push({
-      label,
-      kg,
-      auto: kg != null,
-      e1rm: e1rmFrom(kg, r.reps ?? baseRow.reps, r.rpe),
-      formula: backoffFormula(`T${(topNo.get(base) ?? 0) + 1}`, method, k, steps, step),
-      base,
-    })
-  })
-  return out
+  return rows.map((_, i) => resolve(i))
 }
 
 /** Smije li red postati back-off: vježba mora zadržati barem jedan top set. */
 export function canMakeBackoff(rows: SetRow[], i: number): boolean {
   if (rows[i]?.kind !== 'top') return true
   return rows.filter(r => r.kind === 'top').length > 1
+}
+
+// ── zapis u bazu (workout_exercises.set_plan) ─────────────────────
+
+/**
+ * Red set_plan-a. `mode/pct/ref` čita i lifterov ekran (training-setplan.ts
+ * computeWeights): back-off je postotak ranijeg reda, pa lifterov back-off prati
+ * stvarnu kilažu top seta. `w` je planerov zapis serije.
+ */
+export type StoredRow = {
+  mode: 'manual' | 'backoff'
+  pct: number
+  ref: number
+  w?: { kind: 'top' | 'backoff'; manual: boolean; f: Formula | null }
+}
+
+export function encodeRows(rows: SetRow[], resolved: ResolvedSet[]): StoredRow[] {
+  return rows.map((r, i) => {
+    const s = resolved[i]
+    const linked = !isManual(r) && s?.factor != null && s.base != null && s.kg != null
+    return {
+      mode: linked ? 'backoff' : 'manual',
+      pct: linked ? Math.round(s.factor! * 1e6) / 1e4 : 92.5,
+      ref: linked ? s.base! : (i > 0 ? i - 1 : 1),
+      w: { kind: r.kind, manual: isManual(r), f: r.f ?? null },
+    }
+  })
+}
+
+export type StoredLog = { weight_kg: number | null; reps: string | null; rpe: number | null; is_top_set: boolean | null }
+
+const numOrNull = (v: unknown): number | null => {
+  if (v == null || v === '') return null
+  const n = typeof v === 'number' ? v : parseFloat(String(v).replace(',', '.'))
+  return Number.isFinite(n) ? n : null
+}
+
+/**
+ * Serija iz baze. Planerov zapis (`w`) vraća vrstu, ručni unos i formulu; stari
+ * zapisi (prije planera) postaju ručni unos s kilažom iz baze, pa otvaranje
+ * starog bloka u planeru ne mijenja nijednu kilažu.
+ */
+export function decodeRow(stored: unknown, log: StoredLog | undefined, legacyHasTop: boolean): SetRow {
+  const s = (stored ?? {}) as Partial<StoredRow>
+  const kg = numOrNull(log?.weight_kg)
+  const reps = numOrNull(log?.reps)
+  const rpe = numOrNull(log?.rpe)
+  if (s.w && (s.w.kind === 'top' || s.w.kind === 'backoff')) {
+    return { kind: s.w.kind, reps, rpe, kg: s.w.manual ? kg : null, manual: !!s.w.manual, f: s.w.f ?? null }
+  }
+  const kind: SetRow['kind'] = log?.is_top_set || !legacyHasTop ? 'top' : 'backoff'
+  return { kind, reps, rpe, kg, manual: true, f: null }
 }
 
 // ── tjedni volumen ────────────────────────────────────────────────

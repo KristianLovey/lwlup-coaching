@@ -3,8 +3,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  rpePct, plate, e1rmFrom, topSetKg, backoffFactor, resolveSets, canMakeBackoff,
-  weeklyVolume, rangeStatus, intensityZone, WEEKLY_SETS, fmtFactor,
+  rpePct, plate, e1rmFrom, topSetKg, fatigueFactor, resolveSets, canMakeBackoff,
+  weeklyVolume, rangeStatus, intensityZone, WEEKLY_SETS, fmtFactor, encodeRows, decodeRow,
 } from '../src/lib/block-programming.ts'
 
 const top = (reps, rpe, kg = null) => ({ kind: 'top', reps, rpe, kg })
@@ -52,12 +52,11 @@ test('e1RM reda na 0,1 kg', () => {
   assert.equal(e1rmFrom(150, 5, null), null) // back-off bez RPE-a
 })
 
-test('faktor back-offa: K, pa × 0,97 po koraku i po dodatnom ponavljanju', () => {
-  assert.equal(backoffFactor('fatigue', 0.93, 0), 0.93)
-  assert.ok(Math.abs(backoffFactor('fatigue', 0.93, 2) - 0.93 * 0.97 ** 2) < 1e-12)
-  assert.ok(Math.abs(backoffFactor('fatigue', 0.93, 0, 2) - 0.93 * 0.97 ** 2) < 1e-12)
-  assert.ok(Math.abs(backoffFactor('fatigue', 0.93, 1, -3) - 0.93 * 0.97) < 1e-12) // manje ponavljanja ne podiže
-  assert.equal(backoffFactor('fixed', 0.93, 3, 2), 0.9)
+test('faktor prema zamoru: K, pa × 0,97 po koraku i po dodatnom ponavljanju', () => {
+  assert.equal(fatigueFactor(0.93, 0), 0.93)
+  assert.ok(Math.abs(fatigueFactor(0.93, 2) - 0.93 * 0.97 ** 2) < 1e-12)
+  assert.ok(Math.abs(fatigueFactor(0.93, 0, 2) - 0.93 * 0.97 ** 2) < 1e-12)
+  assert.ok(Math.abs(fatigueFactor(0.93, 1, -3) - 0.93 * 0.97) < 1e-12) // manje ponavljanja ne podiže
 })
 
 test('dodavanje vježbe: SQ 200, 5 @7, K 0,93 → 157,5 / 147,5 / 142,5 / 137,5', () => {
@@ -87,7 +86,7 @@ test('T1 ručno 160 kg, T2 automatski: back-off računa od T2 (zadnji top set pr
 })
 
 test('formula BO1 prebačena na T1: 160 × 0,93 → 150; BO2 zadržava T2', () => {
-  const rows = [top(5, 8, 160), top(5, 8), bo(5, { from: 0 }), bo(5), bo(5)]
+  const rows = [top(5, 8, 160), top(5, 8), bo(5, { f: { kind: 'fatigue', from: 0 } }), bo(5), bo(5)]
   const s = resolveSets(rows, squat)
   assert.equal(s[2].formula, 'T1 × 0,93')
   assert.equal(s[2].kg, 150)
@@ -96,8 +95,9 @@ test('formula BO1 prebačena na T1: 160 × 0,93 → 150; BO2 zadržava T2', () =
 })
 
 test('vlastiti K i faktor u formuli serije', () => {
-  const s = resolveSets([top(5, 8), bo(5, { k: 0.9, step: 0.95 }), bo(5, { k: 0.9, step: 0.95 })], squat)
-  assert.deepEqual(pick(s, 'formula').slice(1), ['T1 × 0,90', 'T1 × 0,90 × 0,95'])
+  const f = { kind: 'fatigue', k: 0.9, step: 0.95 }
+  const s = resolveSets([top(5, 8), bo(5, { f }), bo(5, { f })], squat)
+  assert.deepEqual(pick(s, 'formula').slice(1), ['T1 × 0,9', 'T1 × 0,9 × 0,95'])
   assert.deepEqual(pick(s, 'kg').slice(1), [plate(162.5 * 0.9), plate(162.5 * 0.9 * 0.95)])
 })
 
@@ -108,12 +108,12 @@ test('back-off s više ponavljanja od top seta: još × 0,97 po ponavljanju', ()
   assert.equal(s[1].kg, plate(172.5 * 0.93 * 0.97 ** 2))
 })
 
-test('fiksni pad 10 %: sve back-off serije top set × 0,90', () => {
+test('fiksni pad 10 %: sve back-off serije top set × 0,9', () => {
   const s = resolveSets([top(5, 7), bo(5), bo(5)], { ...squat, method: 'fixed' })
   assert.deepEqual(pick(s, 'kg'), [157.5, 142.5, 142.5])
-  assert.equal(s[1].formula, 'T1 × 0,90')
-  // metoda pojedine serije pregazi metodu vježbe
-  const t = resolveSets([top(5, 7), bo(5, { method: 'fatigue' })], { ...squat, method: 'fixed' })
+  assert.equal(s[1].formula, 'T1 × 0,9')
+  // formula pojedine serije pregazi metodu vježbe
+  const t = resolveSets([top(5, 7), bo(5, { f: { kind: 'fatigue' } })], { ...squat, method: 'fixed' })
   assert.equal(t[1].formula, 'T1 × 0,93')
 })
 
@@ -138,7 +138,7 @@ test('ravne serije: ručni unos, redni brojevi, e1RM samo unutar tablice', () =>
 test('bez e1RM-a nema automatskih kilaža', () => {
   const s = resolveSets([top(5, 8), bo(5)], { ...squat, e1rm: null })
   assert.deepEqual(pick(s, 'kg'), [null, null])
-  assert.equal(s[0].formula, '—')
+  assert.equal(s[0].formula, 'Nema e1RM-a')
 })
 
 test('back-off ispred svih top setova računa od prvog top seta', () => {
@@ -182,7 +182,67 @@ test('zone intenziteta', () => {
   assert.equal(intensityZone(60), null)
 })
 
-test('format koeficijenta', () => {
-  assert.equal(fmtFactor(0.9), '0,90')
+test('format koeficijenta: bez nula na kraju, kao u planeru', () => {
+  assert.equal(fmtFactor(0.9), '0,9')
   assert.equal(fmtFactor(0.97), '0,97')
+})
+
+test('mrtvo dizanje: 3 @8 iz 230, K 0,9 → 197,5 / 177,5 / 172,5 / 167,5', () => {
+  const s = resolveSets([top(3, 8), bo(3), bo(3), bo(3)], { e1rm: 230, method: 'fatigue', k: 0.9 })
+  assert.deepEqual(pick(s, 'kg'), [197.5, 177.5, 172.5, 167.5])
+  assert.equal(s[0].e1rm, 228.9)
+  assert.deepEqual(pick(s, 'formula').slice(1), ['T1 × 0,9', 'T1 × 0,9 × 0,97', 'T1 × 0,9 × 0,97^2'])
+})
+
+test('bench: 5 @8 iz 120, K 0,96 → 97,5 / 92,5 / 90 / 87,5 / 85', () => {
+  const s = resolveSets([top(5, 8), bo(5), bo(5), bo(5), bo(5)], { e1rm: 120, method: 'fatigue', k: 0.96 })
+  assert.deepEqual(pick(s, 'kg'), [97.5, 92.5, 90, 87.5, 85])
+  assert.equal(s[0].e1rm, 120.2)
+})
+
+test('formule serije: fiksni pad od T1, pad od prethodne, postotak e1RM-a, RPE tablica', () => {
+  const base = [top(5, 8, 160), top(5, 8)]
+  const fixed = resolveSets([...base, bo(5, { f: { kind: 'fixed', from: 0, drop: 10 } })], squat)[2]
+  assert.equal(fixed.formula, 'T1 × 0,9'); assert.equal(fixed.kg, 145)
+  const prev = resolveSets([...base, bo(5, { f: { kind: 'prev', drop: 10 } })], squat)[2]
+  assert.equal(prev.formula, 'T2 × 0,9'); assert.equal(prev.kg, 147.5)
+  const pct = resolveSets([...base, bo(5, { f: { kind: 'pct', pct: 80 } })], squat)[2]
+  assert.equal(pct.formula, 'e1RM × 0,8'); assert.equal(pct.kg, 160)
+  const rpeEmpty = resolveSets([...base, bo(5, { f: { kind: 'rpe' } })], squat)[2]
+  assert.equal(rpeEmpty.formula, 'Upiši kg ili RPE 7–10'); assert.equal(rpeEmpty.kg, null)
+  const rpe = resolveSets([...base, { kind: 'backoff', reps: 5, rpe: 7, kg: null, f: { kind: 'rpe' } }], squat)[2]
+  assert.equal(rpe.kg, 157.5)
+})
+
+test('pad od prethodne serije ide kaskadno od zaokružene kilaže', () => {
+  const f = { kind: 'prev', drop: 10 }
+  const s = resolveSets([top(5, 8), bo(5, { f }), bo(5, { f })], squat)
+  assert.deepEqual(pick(s, 'kg'), [162.5, 147.5, 132.5])
+  assert.equal(s[2].formula, 'BO1 × 0,9')
+})
+
+test('set_plan: back-off se zapisuje kao postotak baznog reda (lifterov ekran ga računa isto)', () => {
+  const rows = [top(5, 8, 160), top(5, 8), bo(5), bo(5), bo(5, { kg: 140 })]
+  const s = resolveSets(rows, squat)
+  const enc = encodeRows(rows, s)
+  assert.deepEqual(enc.map(r => r.mode), ['manual', 'manual', 'backoff', 'backoff', 'manual'])
+  assert.equal(enc[2].ref, 1)
+  assert.equal(enc[2].pct, 93)
+  assert.equal(enc[3].pct, 90.21)
+  // lifterov račun: plate(bazni kg × pct / 100) daje istu kilažu
+  for (const i of [2, 3]) assert.equal(plate(s[enc[i].ref].kg * enc[i].pct / 100), s[i].kg)
+  assert.deepEqual(enc[0].w, { kind: 'top', manual: true, f: null })
+})
+
+test('set_plan: povratak iz baze', () => {
+  const row = decodeRow({ mode: 'backoff', pct: 93, ref: 0, w: { kind: 'backoff', manual: false, f: { kind: 'fixed', drop: 12 } } },
+    { weight_kg: 150, reps: '5', rpe: null, is_top_set: false }, true)
+  assert.deepEqual(row, { kind: 'backoff', reps: 5, rpe: null, kg: null, manual: false, f: { kind: 'fixed', drop: 12 } })
+  // stari zapis: ručni unos s kilažom iz baze, top set po zvjezdici
+  const legacyTop = decodeRow({ mode: 'manual', pct: 92.5, ref: 1 }, { weight_kg: 180, reps: '3', rpe: 8, is_top_set: true }, true)
+  assert.deepEqual(legacyTop, { kind: 'top', reps: 3, rpe: 8, kg: 180, manual: true, f: null })
+  const legacyBo = decodeRow(null, { weight_kg: 165, reps: '3', rpe: null, is_top_set: false }, true)
+  assert.equal(legacyBo.kind, 'backoff')
+  const legacyFlat = decodeRow(null, { weight_kg: 60, reps: '8', rpe: null, is_top_set: false }, false)
+  assert.equal(legacyFlat.kind, 'top')
 })

@@ -40,6 +40,7 @@ const SectionLoader = () => (
 const AthleteDashboard = dynamic(() => import('./admin-os-dashboard').then(module => module.AthleteDashboard), { ssr: false, loading: SectionLoader })
 const AthleteOverview = dynamic(() => import('./athlete-panels').then(m => ({ default: m.AthleteOverview })), { ssr: false, loading: SectionLoader })
 const AthletePanel = dynamic(() => import('./athlete-panels').then(m => ({ default: m.AthletePanel })), { ssr: false, loading: SectionLoader })
+const BlockPlanner = dynamic(() => import('./planer/block-planner').then(m => ({ default: m.BlockPlanner })), { ssr: false, loading: SectionLoader })
 const CompetitionsManager = dynamic(() => import('./competitions-manager').then(m => ({ default: m.CompetitionsManager })), { ssr: false, loading: SectionLoader })
 const NotesSection = dynamic(() => import('./athlete-sections').then(m => ({ default: m.NotesSection })), { ssr: false, loading: SectionLoader })
 const BwSection = dynamic(() => import('./athlete-sections').then(m => ({ default: m.BwSection })), { ssr: false, loading: SectionLoader })
@@ -118,6 +119,8 @@ export default function AdminOS({ role = 'admin' }: { role?: 'admin' | 'trener' 
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [lifteriManaging, setLifteriManaging] = useState(false)
   const [view, setView] = useState<'overview' | 'training'>('overview')
+  // Upisivanje treninga: Walterov planer ili klasični uređivač (pamti se u pregledniku)
+  const [upisEditor, setUpisEditor] = useState<'planer' | 'klasicni'>('planer')
   const [navCollapsed, setNavCollapsed] = useState(true)
   const [navMobileOpen, setNavMobileOpen] = useState(false)
   const [railOpen, setRailOpen] = useState(false)
@@ -135,7 +138,9 @@ export default function AdminOS({ role = 'admin' }: { role?: 'admin' | 'trener' 
     if (saved) { try { setCards(prev => ({ ...prev, ...JSON.parse(saved) })) } catch { /* ignore */ } }
     const nc = localStorage.getItem('adminos:navCollapsed'); if (nc != null) setNavCollapsed(nc === '1')
     const rh = localStorage.getItem('adminos:railHidden'); if (rh != null) setRailHidden(rh === '1')
+    if (localStorage.getItem('adminos:upisEditor') === 'klasicni') setUpisEditor('klasicni')
   }, [])
+  const pickUpisEditor = useCallback((v: 'planer' | 'klasicni') => { setUpisEditor(v); localStorage.setItem('adminos:upisEditor', v) }, [])
   useEffect(() => { localStorage.setItem('adminos:cards', JSON.stringify(cards)) }, [cards])
   useEffect(() => { localStorage.setItem('adminos:navCollapsed', navCollapsed ? '1' : '0') }, [navCollapsed])
   useEffect(() => { localStorage.setItem('adminos:railHidden', railHidden ? '1' : '0') }, [railHidden])
@@ -435,7 +440,12 @@ export default function AdminOS({ role = 'admin' }: { role?: 'admin' | 'trener' 
             )}
             {section === 'planiranje' && selected && <AthleteOverview athlete={selected} onGoTraining={() => setSection('upis')} fixedTab="planiranje" />}
             {section === 'biljeske' && selected && <NotesSection athleteId={selected.id} adminId={adminId} />}
-            {section === 'upis' && selected && <AthletePanel athlete={selected} exercises={exercises} allAthletes={athletes} onBack={() => setSection('dashboard')} onRefresh={loadAthletes} />}
+            {section === 'upis' && selected && (upisEditor === 'planer'
+              ? <BlockPlanner athlete={selected} exercises={exercises} onClassic={() => pickUpisEditor('klasicni')} />
+              : <>
+                  <div className="upis-switch"><button className="btn-a" onClick={() => pickUpisEditor('planer')}>Planer treninga</button></div>
+                  <AthletePanel athlete={selected} exercises={exercises} allAthletes={athletes} onBack={() => setSection('dashboard')} onRefresh={loadAthletes} />
+                </>)}
             {section === 'pregled' && selected && <AthleteOverview athlete={selected} onGoTraining={() => setSection('upis')} fixedTab="detaljno" />}
             {section === 'prioriteti' && selected && <AthleteOverview athlete={selected} onGoTraining={() => setSection('upis')} fixedTab="prioriteti" />}
             {section === 'meet' && selected && <AthleteOverview athlete={selected} onGoTraining={() => setSection('upis')} fixedTab="meetday" />}
