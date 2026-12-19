@@ -5,6 +5,7 @@ import { Command } from 'cmdk'
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
 import * as Dialog from '@radix-ui/react-dialog'
 import { Collapse } from '@/components/ui/collapse'
+import { DateField } from '@/components/ui/date-field'
 import { useState, useEffect, useRef, useMemo } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import Link from 'next/link'
@@ -1889,9 +1890,9 @@ export function WorkoutCard({ workout, exercises, isAdmin, userId, weekNumber, b
           {/* Ručni datum — on se prikazuje u tablici aktivnosti */}
           <div>
             <label className="tp-label" htmlFor={`wo-date-${workout.id}`}>Datum odrađeno</label>
-            <input id={`wo-date-${workout.id}`} type="date" className="tp-date"
+            <DateField id={`wo-date-${workout.id}`}
               value={workout.completion_date ? String(workout.completion_date).slice(0, 10) : ''}
-              onChange={e => onUpdateWorkout(workout.id, { completion_date: e.target.value ? `${e.target.value}T12:00:00` : null })} />
+              onChange={v => onUpdateWorkout(workout.id, { completion_date: v ? `${v}T12:00:00` : null })} />
           </div>
           <div>
             <span className="tp-label">Bilješka dana</span>

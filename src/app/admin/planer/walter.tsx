@@ -293,13 +293,24 @@ export function useWalter({ athlete, block, setBlock, allBlocks, exercises, relo
 
   // ── kontekst i utori ──
   const focus = useMemo(() => new FocusBus(), [])
+  // "W3 · Ponedjeljak · Čučanj. Broj serija koje će se ukloniti: 6."
+  const confirmRemove = useCallback((we: WorkoutExercise, workout: Workout) => {
+    const wk = weeks.find(x => (x.workouts ?? []).some(d => d.id === workout.id))
+    const sets = store.snapshot(we.id).ex?.rows.length ?? we.planned_sets ?? 0
+    return confirmDialog({
+      title: 'Ukloniti vježbu?',
+      description: `${wk ? `W${wk.week_number} · ` : ''}${workout.day_name} · ${we.exercise?.name ?? 'Vježba'}. Broj serija koje će se ukloniti: ${sets}.`,
+      confirmLabel: 'Potvrdi uklanjanje',
+      cancelLabel: 'Odustani',
+      destructive: true,
+    })
+  }, [weeks, store])
   const removeExercise = useCallback(async (we: WorkoutExercise, workout: Workout) => {
-    const ok = await confirmDialog({ title: 'Ukloniti vježbu?', description: `${workout.day_name} · ${we.exercise?.name ?? 'Vježba'}`, confirmLabel: 'Ukloni', destructive: true })
-    if (!ok) return
+    if (!(await confirmRemove(we, workout))) return
     await store.flush()
     await deleteExercise(we.id)
     store.forget(we.id)
-  }, [store, deleteExercise])
+  }, [store, deleteExercise, confirmRemove])
   const deloadSet = useMemo(() => new Set(settings.deload), [settings.deload])
   const api: WalterApi = useMemo(() => ({
     store,
@@ -401,8 +412,7 @@ export function useWalter({ athlete, block, setBlock, allBlocks, exercises, relo
       {dlg?.kind === 'exSettings' && snapEx(dlg.we) && (
         <ExerciseSettingsDialog ex={snapEx(dlg.we)!} settings={settings} dbExercises={dbExercises} onClose={() => setDlg(null)}
           onRemove={async () => {
-            const ok = await confirmDialog({ title: 'Ukloniti vježbu?', description: `${dlg.workout.day_name} · ${dlg.we.exercise?.name ?? 'Vježba'}`, confirmLabel: 'Ukloni', destructive: true })
-            if (!ok) return
+            if (!(await confirmRemove(dlg.we, dlg.workout))) return
             await store.flush()
             await deleteExercise(dlg.we.id)
             store.forget(dlg.we.id)

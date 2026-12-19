@@ -279,7 +279,6 @@ button.tp-card { cursor: pointer; text-align: left; transition: border-color 0.2
 .tp-wo-f > div { padding: 12px 18px; }
 .tp-wo-f > div + div { border-left: 1px solid var(--t-border); }
 .tp-wo-f .tp-label, .tp-panel > .tp-label { display: block; margin-bottom: 7px; }
-.tp-date { height: 32px; box-sizing: border-box; padding: 0 8px; border: 1px solid var(--t-border-hi); border-radius: var(--t-r-sm); background: var(--t-s2); color: #fff; font-family: var(--fm); font-size: 0.78rem; outline: none; color-scheme: dark; }
 
 /* ── Serije (SetLogSection dijeli s adminom: ovdje je izgled) ──
    Svaka serija je zaseban red s okvirom i razmakom. !important jer dijeljeni markup

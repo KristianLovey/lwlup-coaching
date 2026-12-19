@@ -56,6 +56,31 @@
 .ui-cmd-item.is-current { background: var(--cur-bg, var(--t-s2)); }
 .ui-cmd-item[data-selected="true"] { background: var(--t-s3); color: var(--text, #fff); }
 .ui-cmd-empty { padding: 12px 14px; color: rgba(255, 255, 255, 0.55); font-size: 0.75rem; font-family: var(--fm); }
+/* ── polje za datum i kalendar (date-field.tsx) ──
+   Scopano pod panel ili .ui-cal: admin resetira gumbe s `.lwl-admin-os button` (0,1,1). */
+.lwl-panel .ui-date, .lwl-admin-os .ui-date { display: inline-flex; align-items: center; gap: 8px; height: 32px; box-sizing: border-box; padding: 0 12px 0 10px; border: 1px solid var(--t-border-hi); border-radius: var(--t-r-sm); background: var(--t-s2); color: var(--text, #f5f4f1); font-family: var(--fb); font-size: 0.8rem; font-variant-numeric: tabular-nums; white-space: nowrap; cursor: pointer; transition: border-color 0.15s, background 0.15s; }
+.lwl-panel .ui-date:hover, .lwl-admin-os .ui-date:hover { background: var(--t-s3); }
+.lwl-panel .ui-date[data-state="open"], .lwl-admin-os .ui-date[data-state="open"] { border-color: var(--text, #f5f4f1); }
+.ui-date svg { flex: none; color: var(--text-dim, rgba(255, 255, 255, 0.65)); }
+.ui-date .ph { color: var(--text-muted, rgba(255, 255, 255, 0.5)); }
+
+.ui-cal { width: 276px; box-sizing: border-box; padding: 12px; background: var(--t-s1); border: 1px solid var(--t-border-hi); border-radius: var(--t-r); box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8); color: var(--text, #f5f4f1); font-family: var(--fb); }
+.ui-cal-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.ui-cal-t { font-family: var(--fd); font-size: 1.05rem; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase; }
+.ui-cal .ui-cal-nav { display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 1px solid var(--t-border); border-radius: var(--t-r-sm); background: var(--t-s2); color: var(--text-dim, rgba(255, 255, 255, 0.65)); cursor: pointer; transition: color 0.15s, border-color 0.15s; }
+.ui-cal .ui-cal-nav:hover { color: var(--text, #f5f4f1); border-color: var(--t-border-hi); }
+.ui-cal-g { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+.ui-cal-wd { padding: 2px 0 6px; text-align: center; font-size: 0.58rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-muted, rgba(255, 255, 255, 0.5)); }
+.ui-cal .ui-cal-d { position: relative; height: 34px; padding: 0; border: 1px solid transparent; border-radius: var(--t-r-sm); background: none; color: var(--text, #f5f4f1); font-family: var(--fb); font-size: 0.84rem; font-variant-numeric: tabular-nums; cursor: pointer; transition: background 0.12s; }
+.ui-cal .ui-cal-d:hover { background: var(--t-s3); }
+.ui-cal .ui-cal-d.out { color: var(--text-faint, rgba(255, 255, 255, 0.3)); }
+.ui-cal .ui-cal-d.now { border-color: var(--t-border-hi); font-weight: 700; }
+.ui-cal .ui-cal-d.now::after { content: ''; position: absolute; left: 50%; bottom: 4px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--accent, #ef3535); }
+.ui-cal .ui-cal-d.sel { border-color: transparent; background: var(--text, #f5f4f1); color: var(--t-bg, #0a0a0a); font-weight: 700; }
+.ui-cal-f { display: flex; justify-content: space-between; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--t-border); }
+.ui-cal .ui-cal-btn { height: 28px; padding: 0 12px; border: 1px solid var(--t-border-hi); border-radius: var(--t-r-sm); background: var(--t-s2); color: var(--text-dim, rgba(255, 255, 255, 0.65)); font-family: var(--fb); font-size: 0.62rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; cursor: pointer; transition: color 0.15s, background 0.15s; }
+.ui-cal .ui-cal-btn:hover { background: var(--t-s3); color: var(--text, #f5f4f1); }
+
 @keyframes ui-drop { from { opacity: 0; transform: translateY(-6px); } }
 @keyframes ui-rise { from { opacity: 0; transform: translateY(6px); } }
 

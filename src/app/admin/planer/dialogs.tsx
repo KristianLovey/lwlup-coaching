@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react'
 import { Check, ChevronLeft, ChevronRight, ExternalLink, Plus, ArrowUpRight } from 'lucide-react'
 import { Collapse } from '@/components/ui/collapse'
 import {
-  resolveSets, rowLabels, isManual, fmtFactor, BACKOFF_STEP, K_RANGE, RPE_MIN, RPE_MAX,
+  resolveSets, rowLabels, isManual, fmtFactor, fmtNum, BACKOFF_STEP, K_RANGE, RPE_MIN, RPE_MAX, RPE_TABLE, TABLE_MAX_REPS,
   type SetRow, type Formula, type ExerciseMethod, type Lift,
 } from '@/lib/block-programming'
 import {
@@ -590,7 +590,7 @@ export function ExerciseInfoDialog({ name, item, level, method, k, impact, onFat
         </div>
         <div>
           <dt className="tp-label">Mogući utjecaj{impact.when ? ` · ${impact.when}` : ''}</dt>
-          <dd className={impact.hit ? 'hit' : ''}>{impact.hit ? impact.text : impact.when ? 'Bez očekivanog preklapanja' : 'Nema idućeg treninga'}</dd>
+          <dd className={impact.hit ? 'hit' : ''}>{impact.hit ? impact.text : impact.when ? 'Bez očekivanog preklapanja' : 'Nema SBD treninga u iduća 3 dana'}</dd>
         </div>
       </dl>
       <p className="pl-note">{kOn
@@ -606,6 +606,14 @@ export function ExerciseInfoDialog({ name, item, level, method, k, impact, onFat
 
 // ── Procjena zamora ───────────────────────────────────────────────
 
+/** Izvori iz Walterovog planera; link vodi na PubMed pretragu po naslovu rada. */
+const RESEARCH: { label: string; title: string }[] = [
+  { label: 'Blizina otkaza i zamor', title: 'Effects of Resistance Training to Muscle Failure on Acute Fatigue: A Systematic Review and Meta-Analysis' },
+  { label: 'Oporavak nakon rada do otkaza', title: 'Time course of recovery following resistance training leading or not to failure' },
+  { label: 'Opterećenje kralježnice pri veslanju', title: 'Comparison of different rowing exercises: trunk muscle activation and lumbar spine motion, load, and stiffness' },
+]
+const pubmed = (title: string) => `https://pubmed.ncbi.nlm.nih.gov/?term=${encodeURIComponent(title)}`
+
 export function FatigueInfoDialog({ onClose }: { onClose: () => void }) {
   return (
     <PlDialog open onClose={onClose} title="Procjena zamora" eyebrow="Kako čitati levele?">
@@ -617,6 +625,14 @@ export function FatigueInfoDialog({ onClose }: { onClose: () => void }) {
       </ul>
       <p className="pl-text"><ArrowUpRight size={13} style={{ verticalAlign: '-2px' }} /> označava moguće preklapanje s prvim SBD treningom u iduća tri dana. L1 i L2 ostaju u izboru za preporuke, L3 s preklapanjem samo u katalogu.</p>
       <p className="pl-text">Prednost imaju skupine s manje ACC serija. Više serija, rad blizu otkaza i nova vježba mogu povećati zamor. Level prilagodi ručno pod •••.</p>
+      <div className="pl-research">
+        <span className="tp-label">Istraživanja</span>
+        {RESEARCH.map(r => (
+          <a key={r.label} className="pl-link" href={pubmed(r.title)} target="_blank" rel="noopener noreferrer" title={r.title}>
+            {r.label} <ExternalLink size={12} aria-hidden />
+          </a>
+        ))}
+      </div>
     </PlDialog>
   )
 }
@@ -667,6 +683,25 @@ export function AccDialog({ weekNumber, days, rows, onClose }: {
 
 // ── Priručnik ─────────────────────────────────────────────────────
 
+const RPES = ['7', '8', '9', '10'] as const
+
+/** Postotak e1RM-a za top set (pon. 1–6, RPE 7–10), ista tablica kojom planer računa. */
+function RpeTable() {
+  return (
+    <div className="pl-hb-rpe">
+      <span className="tp-label">Postotak e1RM-a za top set</span>
+      <table>
+        <thead><tr><th scope="col">Pon.</th>{RPES.map(r => <th key={r} scope="col">@{r}</th>)}</tr></thead>
+        <tbody>
+          {Array.from({ length: TABLE_MAX_REPS }, (_, i) => (
+            <tr key={i}><th scope="row">{i + 1}</th>{RPES.map(r => <td key={r}>{fmtNum(RPE_TABLE[r][i], 1)}</td>)}</tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
 export function HandbookDialog({ onOpenPdf, onClose }: { onOpenPdf: (page?: number) => void; onClose: () => void }) {
   const [open, setOpen] = useState<string | null>('05')
   return (
@@ -682,6 +717,7 @@ export function HandbookDialog({ onOpenPdf, onClose }: { onOpenPdf: (page?: numb
             <Collapse open={open === c.no}>
               <div className="pl-hb-body">
                 <ul>{c.points.map((p, i) => <li key={i}>{p}</li>)}</ul>
+                {c.table === 'rpe' && <RpeTable />}
                 <button type="button" className="pl-link" onClick={() => onOpenPdf(c.page)}>PDF · str. {c.page} <ExternalLink size={12} /></button>
               </div>
             </Collapse>

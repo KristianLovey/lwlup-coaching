@@ -123,6 +123,16 @@
 .lwl-admin-os .pl-vol-l.acc { cursor: pointer; }
 @media (hover: hover) { .lwl-admin-os .pl-vol-l.acc:hover { border-color: #fff; color: #fff; } }
 .lwl-admin-os .pl-vol-l.total { margin-left: auto; border-color: transparent; background: none; }
+/* lift s rasponom: broj, cilj i stanje, ispod traka */
+.lwl-admin-os .pl-vol-l.lift { flex-direction: column; align-items: stretch; justify-content: center; gap: 7px; height: auto; min-height: 32px; min-width: 176px; padding: 7px 12px 9px; }
+.lwl-admin-os .pl-vol-top { display: flex; align-items: baseline; gap: 6px; }
+.lwl-admin-os .pl-vol-st { margin-left: auto; padding-left: 8px; font-size: 0.64rem; font-weight: 700; white-space: nowrap; color: var(--pl-ok); }
+.lwl-admin-os .pl-vol-l.ispod .pl-vol-st, .lwl-admin-os .pl-vol-l.iznad .pl-vol-st { color: var(--pl-warn); }
+.lwl-admin-os .pl-vbar { position: relative; display: block; height: 4px; border-radius: 999px; background: var(--tp-edge); }
+.lwl-admin-os .pl-vbar-r { position: absolute; top: 0; bottom: 0; border-radius: 999px; background: var(--tp-edge-hi); }
+.lwl-admin-os .pl-vbar-f { position: absolute; top: 0; bottom: 0; left: 0; border-radius: 999px; background: var(--pl-ok); opacity: 0.7; }
+.lwl-admin-os .pl-vol-l.ispod .pl-vbar-f, .lwl-admin-os .pl-vol-l.iznad .pl-vbar-f { background: var(--pl-warn); }
+.lwl-admin-os .pl-vbar-d { position: absolute; top: 50%; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: var(--text, #f5f4f1); box-shadow: 0 0 0 2px var(--tp-well); }
 .lwl-admin-os .pl-menu-wrap { display: contents; }
 
 /* ── otvoreni tjedan: kartice tjedana i prikaz ── */
@@ -236,7 +246,7 @@
 .lwl-admin-os .pl-sugs { padding: 12px 18px 14px; border-top: 1px solid var(--tp-line); }
 .lwl-admin-os .pl-sugs-h { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; margin-bottom: 10px; }
 .lwl-admin-os .pl-sugs-next { font-size: 0.72rem; font-weight: 600; color: var(--tp-dim); }
-.lwl-admin-os .pl-sugs-h .pl-link { margin-left: auto; }
+.lwl-admin-os .pl-sugs-h .pl-sugs-next { margin-left: auto; }
 .lwl-admin-os .pl-sugs-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
 .lwl-admin-os .pl-sug {
   display: flex; flex-direction: column; align-items: flex-start; gap: 5px; padding: 10px 12px; text-align: left;
@@ -319,6 +329,15 @@
 .lwl-admin-os .pl-cat-item .pl-overlap { grid-column: 4; }
 .lwl-admin-os .pl-cat-plus { grid-column: 5; color: var(--tp-dim); }
 
+.lwl-admin-os .pl-research { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding-top: 14px; border-top: 1px solid var(--tp-line); }
+.lwl-admin-os .pl-research .pl-link { font-size: 0.8rem; }
+.lwl-admin-os .pl-hb-rpe { margin-top: 12px; }
+.lwl-admin-os .pl-hb-rpe table { width: 100%; max-width: 360px; margin-top: 8px; border-collapse: collapse; font-size: 0.8rem; }
+.lwl-admin-os .pl-hb-rpe th, .lwl-admin-os .pl-hb-rpe td { padding: 6px 10px; border-bottom: 1px solid var(--tp-line); text-align: right; }
+.lwl-admin-os .pl-hb-rpe thead th { font-family: var(--font-mono); font-size: 0.6rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--tp-mute); }
+.lwl-admin-os .pl-hb-rpe thead th:first-child { text-align: left; }
+.lwl-admin-os .pl-hb-rpe tbody th { text-align: left; font-weight: 700; color: #fff; }
+.lwl-admin-os .pl-hb-rpe td { color: var(--tp-dim); }
 .lwl-admin-os .pl-levels { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .lwl-admin-os .pl-levels li { display: flex; align-items: baseline; gap: 10px; font-size: 0.84rem; color: var(--tp-dim); }
 .lwl-admin-os .pl-acc-wrap { overflow-x: auto; border: 1px solid var(--tp-edge); border-radius: var(--t-r-sm); background: var(--tp-well); }

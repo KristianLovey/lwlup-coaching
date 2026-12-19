@@ -6,7 +6,7 @@
 import { weeklyVolume, type ExerciseMethod, type Lift, type WeekVolume } from '@/lib/block-programming'
 import type { Week, Workout, WorkoutExercise } from '../../training/types'
 import {
-  ACC_GROUPS, catalogItem, describeExercise, volumeGroup, nextTraining, possibleImpact, nextSbdWithin3, accSuggestions, whenLabel,
+  ACC_GROUPS, catalogItem, describeExercise, volumeGroup, possibleImpact, nextSbdWithin3, accSuggestions, whenLabel,
   type CatalogItem, type GroupId, type PlanDayRef, type AccSuggestion,
 } from './catalog'
 import type { StoredMeta } from './model'
@@ -79,12 +79,15 @@ export function accByDay(week: Week): { days: { label: string; name: string }[];
   return { days: days.map((d, i) => ({ label: `D${i + 1}`, name: d.day_name ?? '' })), rows: rows.filter(r => r.group !== 'ostalo' || r.total > 0) }
 }
 
-/** Mogući utjecaj vježbe na idući trening (refs = dayRefs bloka). */
+/**
+ * Mogući utjecaj vježbe na prvi SBD trening u iduća tri dana (refs = dayRefs bloka).
+ * when: "sutra" ili naziv tog dana; text: prva vježba tog dana na koju vježba utječe.
+ */
 export function impactOfWe(refs: PlanDayRef[], workout: Workout, we: WorkoutExercise): { when: string; text: string; hit: boolean } {
-  const next = nextTraining(refs, String(workout.workout_date ?? '').slice(0, 10))
-  if (!next) return { when: '', text: 'nema idućeg treninga', hit: false }
+  const next = nextSbdWithin3(refs, String(workout.workout_date ?? '').slice(0, 10))
+  if (!next) return { when: '', text: 'nema SBD treninga u iduća 3 dana', hit: false }
   const hit = possibleImpact(itemOfWe(we).affects, next)
-  return { when: whenLabel(next), text: hit ?? 'bez preklapanja', hit: !!hit }
+  return { when: whenLabel(next), text: hit ?? 'bez očekivanog preklapanja', hit: !!hit }
 }
 
 export type DaySuggestions = {

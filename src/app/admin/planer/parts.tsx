@@ -7,7 +7,7 @@ import { ArrowUpRight, ChevronLeft, ChevronRight, Copy, Layers, Loader2, Lock, M
 import { Collapse } from '@/components/ui/collapse'
 import {
   WEEKLY_SETS, resolveSets, rowLabels, isManual, canMakeBackoff, fmtFactor,
-  type Lift, type SetRow,
+  type Lift, type Range, type SetRow, type VolumeStatus,
 } from '@/lib/block-programming'
 import type { Week, Workout, WorkoutExercise } from '../../training/types'
 import type { AnchorCtl, AnchorKind } from '../../training/planner-slots'
@@ -214,6 +214,22 @@ export function ExerciseTools({ we, workout }: { we: WorkoutExercise; workout: W
 
 // ── tjedan ────────────────────────────────────────────────────────
 
+/** Traka raspona: označeni cilj (min–max), ispuna do broja serija i bijela točka na njemu. */
+function VolumeBar({ sets, range }: { sets: number; range: Range }) {
+  const scale = Math.max(range.max * 1.25, sets, 1)
+  const at = (n: number) => Math.min(100, (n / scale) * 100)
+  return (
+    <span className="pl-vbar" aria-hidden>
+      <span className="pl-vbar-r" style={{ left: `${at(range.min)}%`, width: `${at(range.max) - at(range.min)}%` }} />
+      <span className="pl-vbar-f" style={{ width: `${at(sets)}%` }} />
+      <span className="pl-vbar-d" style={{ left: `${at(sets)}%` }} />
+    </span>
+  )
+}
+
+const statusText = (st: VolumeStatus, sets: number, r: Range): string =>
+  st === 'u-rasponu' ? '✓ U rasponu' : st === 'ispod' ? `Nedostaje ${r.min - sets}` : `${sets - r.max} previše`
+
 export function WeekVolume({ week }: { week: Week }) {
   const w = useWalterCtx()
   const vol = weekVolumeOf(week)
@@ -224,10 +240,22 @@ export function WeekVolume({ week }: { week: Week }) {
       {LIFTS.map(l => {
         const v = vol.lifts[l]
         const r = WEEKLY_SETS[l]
-        const st = deload ? '' : v.status
+        // deload: bez raspona, traka i upozorenja
+        if (deload) {
+          return (
+            <span key={l} className="pl-vol-l" title="Deload: bez raspona">
+              <small>{l}</small><b>{v.sets}</b>{v.days > 0 && <i>{v.days}× tj.</i>}
+            </span>
+          )
+        }
+        const st = statusText(v.status, v.sets, r)
         return (
-          <span key={l} className={'pl-vol-l ' + st} title={deload ? 'Deload: bez raspona' : `Cilj ${r.min}–${r.max} serija, ${v.days}× tjedno`}>
-            <small>{l}</small><b>{v.sets}</b>{!deload && <em>/ {r.min}–{r.max}</em>}{v.days > 0 && <i>{v.days}× tj.</i>}
+          <span key={l} className={'pl-vol-l lift ' + v.status} title={`Cilj ${r.min}–${r.max} serija · ${st}`}>
+            <span className="pl-vol-top">
+              <small>{l}</small><b>{v.sets}</b><em>/ {r.min}–{r.max}</em>{v.days > 0 && <i>{v.days}× tj.</i>}
+              <span className="pl-vol-st">{st}</span>
+            </span>
+            <VolumeBar sets={v.sets} range={r} />
           </span>
         )
       })}
@@ -445,9 +473,9 @@ export function DaySuggestions({ workout }: { workout: Workout }) {
   return (
     <div className="pl-sugs">
       <div className="pl-sugs-h">
-        <span className="tp-label">Prijedlog pomoćnih</span>
-        <span className="pl-sugs-next">{sg.next ? `${sg.next.when}: ${sg.next.lifts.join(' · ')}` : 'Bez SBD treninga u iduća 3 dana'}</span>
+        <span className="tp-label">ACC prijedlozi</span>
         <button type="button" className="pl-link" onClick={w.openFatigue}>Kako čitati levele?</button>
+        <span className="pl-sugs-next" title="Prvi SBD trening u iduća 3 dana">{sg.next ? `${sg.next.when} — ${sg.next.lifts.join(' · ')}` : 'Bez SBD treninga u iduća 3 dana'}</span>
       </div>
       <div className="pl-sugs-row">{sg.picks.map(card)}</div>
       {sg.rest.length > 0 && (
