@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom'
 import { Loader2, X } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { estimate1RM } from './training-setplan'
+import './block-modals.css'
 
 /**
  * Kilaže glavnih liftova (squat / bench / deadlift + varijacije) iz prošlog bloka.
@@ -130,18 +131,19 @@ async function loadPrevBlock(athleteId: string, currentBlockId: string | null): 
   return null
 }
 
-const th: CSSProperties = { fontSize: '0.5rem', letterSpacing: '0.2em', color: '#777', fontWeight: 700, textAlign: 'center', padding: '6px 10px', whiteSpace: 'nowrap' }
-const thSticky: CSSProperties = { ...th, textAlign: 'left', position: 'sticky', left: 0, background: 'var(--t-s1)', zIndex: 1 }
+// izgled: tokeni prozora iz block-modals.css (.bm)
+const th: CSSProperties = { fontSize: '0.58rem', letterSpacing: '0.14em', color: 'var(--bm-mute)', fontWeight: 700, textAlign: 'center', padding: '8px 10px', whiteSpace: 'nowrap', textTransform: 'uppercase' }
+const thSticky: CSSProperties = { ...th, textAlign: 'left', position: 'sticky', left: 0, background: 'var(--bm-bg)', zIndex: 1 }
 const td: CSSProperties = { textAlign: 'center', padding: '10px', whiteSpace: 'nowrap' }
-const tdSticky: CSSProperties = { ...td, textAlign: 'left', position: 'sticky', left: 0, background: 'var(--t-s1)', zIndex: 1, minWidth: '130px', maxWidth: '180px', whiteSpace: 'normal' }
-const dash = <span style={{ color: '#3a3a45' }}>–</span>
+const tdSticky: CSSProperties = { ...td, textAlign: 'left', position: 'sticky', left: 0, background: 'var(--bm-bg)', zIndex: 1, minWidth: '130px', maxWidth: '180px', whiteSpace: 'normal' }
+const dash = <span style={{ color: 'var(--bm-faint)' }}>–</span>
 
 function SetCell({ t, strong = false }: { t: Top; strong?: boolean }) {
   return (
     <span style={{ whiteSpace: 'nowrap' }}>
-      <span style={{ fontFamily: 'var(--fd)', fontWeight: 800, fontSize: strong ? '0.92rem' : '0.84rem', color: strong ? '#fff' : '#e0e0e0' }}>{t.kg}</span>
-      {t.reps && <span style={{ fontSize: '0.64rem', color: t.fromPlan ? '#666' : '#aaa', marginLeft: '2px' }}>×{t.reps}{t.fromPlan ? '*' : ''}</span>}
-      {t.rpe != null && <span style={{ fontSize: '0.56rem', color: '#facc15', marginLeft: '4px' }}>@{t.rpe}</span>}
+      <span style={{ fontFamily: 'var(--fd)', fontWeight: 800, fontSize: strong ? '0.92rem' : '0.84rem', color: strong ? 'var(--bm-text)' : 'var(--bm-text)' }}>{t.kg}</span>
+      {t.reps && <span style={{ fontSize: '0.64rem', color: t.fromPlan ? 'var(--bm-faint)' : 'var(--bm-dim)', marginLeft: '2px' }}>×{t.reps}{t.fromPlan ? '*' : ''}</span>}
+      {t.rpe != null && <span style={{ fontSize: '0.62rem', color: 'var(--bm-dim)', marginLeft: '4px' }}>@{t.rpe}</span>}
     </span>
   )
 }
@@ -183,43 +185,33 @@ export function PrevBlockLiftsModal({ athleteId, currentBlockId, onClose }: {
   // Portal na <body>: modal izgleda isto na stranici treninga i u admin panelu
   // (admin remapira --t-* tokene) i ne može ga zarobiti roditelj s transformom.
   return createPortal(
-    <div onClick={onClose}
-      style={{ position: 'fixed', inset: 0, zIndex: 3000, background: 'rgba(0,0,0,0.75)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px', animation: 'fadeIn 0.15s ease' }}>
-      <div onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Kilaže iz prošlog bloka"
-        style={{ width: '100%', maxWidth: '780px', maxHeight: '86vh', display: 'flex', flexDirection: 'column', background: 'var(--t-s1)', border: '1px solid var(--t-border)', borderRadius: 'var(--t-r)', overflow: 'hidden', boxShadow: '0 32px 100px rgba(0,0,0,0.85), inset 0 1px 0 rgba(255,255,255,0.07)', animation: 'slideUp 0.25s cubic-bezier(0.16,1,0.3,1)', fontFamily: 'var(--fm)', color: '#e0e0e0' }}>
+    <div className="bm-scrim" onClick={onClose}>
+      <div className="bm" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Kilaže iz prošlog bloka" style={{ maxWidth: '800px' }}>
 
-        {/* Header */}
-        <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--t-border)', background: 'var(--t-s2)', display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '12px', flexShrink: 0 }}>
+        <div className="bm-h">
           <div style={{ minWidth: 0 }}>
-            <div style={{ fontSize: '0.58rem', letterSpacing: '0.3em', color: '#888' }}>KILAŽE · PROŠLI BLOK</div>
-            <div style={{ fontFamily: 'var(--fd)', fontSize: '1.05rem', fontWeight: 800, color: '#f0f0f0', marginTop: '4px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-              {state.status === 'done' ? (data?.blockName ?? '—') : '…'}
-            </div>
-            {data && data.skipped > 0 && (
-              <div style={{ fontSize: '0.6rem', color: '#777', marginTop: '4px' }}>{skippedLabel(data.skipped)} bez odrađenih setova</div>
-            )}
+            <div className="bm-eyebrow">Kilaže · prošli blok</div>
+            <div className="bm-title">{state.status === 'done' ? (data?.blockName ?? 'Nema prošlog bloka') : 'Učitavanje…'}</div>
+            {data && data.skipped > 0 && <div className="bm-sub">{skippedLabel(data.skipped)} bez odrađenih setova</div>}
           </div>
-          <button onClick={onClose} aria-label="Zatvori"
-            style={{ background: 'none', border: 'none', color: '#888', cursor: 'pointer', padding: '4px', display: 'flex', flexShrink: 0 }}>
-            <X size={18} />
-          </button>
+          <button type="button" className="bm-close" onClick={onClose} aria-label="Zatvori"><X size={16} /></button>
         </div>
 
         {/* Body */}
-        <div style={{ overflowY: 'auto', padding: '6px 0 16px' }}>
+        <div className="bm-b" style={{ paddingTop: '6px' }}>
           {state.status === 'loading' && (
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px', padding: '48px 0', color: '#666' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px', padding: '48px 0', color: 'var(--bm-faint)' }}>
               <Loader2 size={16} style={{ animation: 'spin 1s linear infinite' }} />
               <span style={{ fontSize: '0.7rem', letterSpacing: '0.2em' }}>UČITAVANJE…</span>
             </div>
           )}
 
           {state.status === 'error' && (
-            <div style={{ padding: '32px 20px', color: '#f87171', fontSize: '0.75rem' }}>Greška pri učitavanju: {state.msg}</div>
+            <div style={{ padding: '32px 20px', color: 'var(--bm-err)', fontSize: '0.75rem' }}>Greška pri učitavanju: {state.msg}</div>
           )}
 
           {state.status === 'done' && !data && (
-            <div style={{ padding: '40px 20px', textAlign: 'center', color: '#777', fontSize: '0.75rem', lineHeight: 1.7 }}>
+            <div style={{ padding: '40px 20px', textAlign: 'center', color: 'var(--bm-mute)', fontSize: '0.75rem', lineHeight: 1.7 }}>
               Nema prošlog bloka s odrađenim setovima za squat, bench ili deadlift.<br />
               Kilaže se pojave čim lifter u nekom starijem bloku označi setove kao odrađene.
             </div>
@@ -233,11 +225,11 @@ export function PrevBlockLiftsModal({ athleteId, currentBlockId, onClose }: {
             return (
               <section key={lift.label} style={{ padding: '14px 20px 4px' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '8px' }}>
-                  <span style={{ fontSize: '0.62rem', letterSpacing: '0.3em', fontWeight: 800, color: '#f0f0f0' }}>{lift.label}</span>
-                  <div style={{ flex: 1, height: '1px', background: 'var(--t-border)' }} />
+                  <span style={{ fontFamily: 'var(--fd)', fontSize: '1.05rem', letterSpacing: '0.04em', fontWeight: 700, color: 'var(--bm-text)' }}>{lift.label}</span>
+                  <div style={{ flex: 1, height: '1px', background: 'var(--bm-line)' }} />
                 </div>
                 {rows.length === 0 ? (
-                  <div style={{ fontSize: '0.68rem', color: '#666', padding: '4px 0 10px' }}>Nema odrađenih setova u ovom bloku.</div>
+                  <div style={{ fontSize: '0.68rem', color: 'var(--bm-faint)', padding: '4px 0 10px' }}>Nema odrađenih setova u ovom bloku.</div>
                 ) : (
                   // Tablica se na mobitelu scrolla vodoravno, stupac s vježbom ostaje zalijepljen
                   <div style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
@@ -247,15 +239,15 @@ export function PrevBlockLiftsModal({ athleteId, currentBlockId, onClose }: {
                           <th style={thSticky}>VJEŽBA</th>
                           {data.weeks.map(w => <th key={w} style={th}>TJ {w}</th>)}
                           <th style={th}>NAJBOLJE U BLOKU</th>
-                          <th style={{ ...th, color: '#4ade80' }}>e1RM</th>
+                          <th style={{ ...th, color: 'var(--bm-ok)' }}>e1RM</th>
                         </tr>
                       </thead>
                       <tbody>
                         {rows.map(r => (
-                          <tr key={r.name} style={{ borderTop: '1px solid var(--t-border)' }}>
+                          <tr key={r.name} style={{ borderTop: '1px solid var(--bm-line)' }}>
                             <td style={tdSticky}>
-                              <div style={{ fontSize: '0.74rem', color: '#e8e8e8', fontWeight: 600 }}>{r.name}</div>
-                              <div style={{ fontSize: '0.5rem', letterSpacing: '0.18em', color: r.category === lift.comp ? '#facc15' : '#666', marginTop: '2px' }}>
+                              <div style={{ fontSize: '0.74rem', color: 'var(--bm-text)', fontWeight: 600 }}>{r.name}</div>
+                              <div style={{ fontSize: '0.6rem', letterSpacing: '0.18em', color: r.category === lift.comp ? 'var(--bm-main)' : 'var(--bm-faint)', marginTop: '2px' }}>
                                 {r.category === lift.comp ? 'COMP' : 'VARIJACIJA'}
                               </div>
                             </td>
@@ -263,8 +255,8 @@ export function PrevBlockLiftsModal({ athleteId, currentBlockId, onClose }: {
                             <td style={td}><SetList sets={r.best} strong /></td>
                             <td style={td}>
                               {r.bestE1rm != null ? (
-                                <span style={{ fontFamily: 'var(--fd)', fontWeight: 800, color: '#4ade80', fontSize: '0.9rem' }}>
-                                  {r.bestE1rm}<span style={{ fontSize: '0.55rem', color: 'rgba(74,222,128,0.55)', marginLeft: '2px' }}>kg</span>
+                                <span style={{ fontFamily: 'var(--fd)', fontWeight: 800, color: 'var(--bm-ok)', fontSize: '0.9rem' }}>
+                                  {r.bestE1rm}<span style={{ fontSize: '0.55rem', color: 'var(--bm-ok-dim)', marginLeft: '2px' }}>kg</span>
                                 </span>
                               ) : dash}
                             </td>
@@ -279,7 +271,7 @@ export function PrevBlockLiftsModal({ athleteId, currentBlockId, onClose }: {
           })}
 
           {data && (
-            <div style={{ padding: '12px 20px 0', fontSize: '0.6rem', color: '#666', lineHeight: 1.6 }}>
+            <div style={{ padding: '12px 20px 0', fontSize: '0.6rem', color: 'var(--bm-faint)', lineHeight: 1.6 }}>
               Prikazani su top setovi (kg × ponavljanja @RPE): najteži set za svaki broj ponavljanja, npr. jedinica i petica.
               Set koji je lakši i s manje ponavljanja od nekog drugog se ne prikazuje.
               {hasPlanReps && <><br />* ponavljanja nisu upisana — prikazana su planirana</>}

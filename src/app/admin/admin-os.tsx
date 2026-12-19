@@ -435,7 +435,7 @@ export default function AdminOS({ role = 'admin' }: { role?: 'admin' | 'trener' 
             )}
             {section === 'planiranje' && selected && <AthleteOverview athlete={selected} onGoTraining={() => setSection('upis')} fixedTab="planiranje" />}
             {section === 'biljeske' && selected && <NotesSection athleteId={selected.id} adminId={adminId} />}
-            {section === 'upis' && selected && <AthletePanel athlete={selected} exercises={exercises} allAthletes={athletes} onBack={() => setSection('dashboard')} onRefresh={loadAthletes} />}
+            {section === 'upis' && selected && <AthletePanel athlete={selected} exercises={exercises} allAthletes={athletes} showIdentity={false} onBack={() => setSection('dashboard')} onRefresh={loadAthletes} />}
             {section === 'pregled' && selected && <AthleteOverview athlete={selected} onGoTraining={() => setSection('upis')} fixedTab="detaljno" />}
             {section === 'prioriteti' && selected && <AthleteOverview athlete={selected} onGoTraining={() => setSection('upis')} fixedTab="prioriteti" />}
             {section === 'meet' && selected && <AthleteOverview athlete={selected} onGoTraining={() => setSection('upis')} fixedTab="meetday" />}

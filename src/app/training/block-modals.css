@@ -1,0 +1,92 @@
+/* ───────────────────────────────────────────────────────────
+   Projekcije i Prošli blok: isti prozor kao ostali prozori panela (.tp-modal).
+   Idu kroz portal na <body> (isti izgled na treningu i u adminu), pa svoje
+   tokene nose sa sobom. Ljubičasta = glavni top set, plava = dodatni top set
+   (podatkovne boje), zelena = cilj i odrađeno, jantarna = upozorenje.
+   ─────────────────────────────────────────────────────────── */
+
+.bm-scrim {
+  position: fixed; inset: 0; z-index: 3000; display: flex; align-items: center; justify-content: center;
+  padding: 16px; background: rgba(0, 0, 0, 0.8); animation: bm-fade 0.18s ease;
+}
+.bm {
+  --fm: var(--fb);
+  --bm-bg: #131217;
+  --bm-text: #f5f4f1;
+  --bm-dim: rgba(255, 255, 255, 0.72);
+  --bm-mute: rgba(255, 255, 255, 0.55);
+  --bm-faint: rgba(255, 255, 255, 0.3);
+  --bm-line: rgba(255, 255, 255, 0.11);
+  --bm-line-hi: rgba(255, 255, 255, 0.22);
+  --bm-well: #0b0a0e;
+  --bm-raise: #18161e;
+  --bm-raise-hi: #221f2a;
+  --bm-main: #9b5cff;
+  --bm-main-soft: rgba(155, 92, 255, 0.1);
+  --bm-extra: #6b8cff;
+  --bm-extra-soft: rgba(107, 140, 255, 0.16);
+  --bm-ok: #22c55e;
+  --bm-ok-soft: rgba(34, 197, 94, 0.1);
+  --bm-ok-line: rgba(34, 197, 94, 0.35);
+  --bm-ok-dim: rgba(34, 197, 94, 0.65);
+  --bm-warn: #f59e0b;
+  --bm-err: #ef4444;
+  display: flex; flex-direction: column; width: 100%; max-height: 88vh; box-sizing: border-box; overflow: hidden;
+  border: 1px solid var(--bm-line-hi); border-radius: var(--t-r);
+  background: linear-gradient(180deg, rgba(155, 92, 255, 0.12), transparent 220px), var(--bm-bg);
+  box-shadow: 0 40px 90px #000;
+  color: var(--bm-text); font-family: var(--fb); font-variant-numeric: tabular-nums;
+  animation: bm-in 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.bm-h { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-shrink: 0; padding: 18px 22px; border-bottom: 1px solid var(--bm-line); }
+.bm-eyebrow { display: flex; align-items: center; gap: 10px; font-size: 0.62rem; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase; color: var(--bm-mute); }
+.bm-eyebrow::before { content: ''; flex-shrink: 0; width: 20px; height: 2px; background: var(--bm-main); }
+.bm-title { margin-top: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--fd); font-size: 1.5rem; font-weight: 700; line-height: 1.1; text-transform: uppercase; color: var(--bm-text); }
+.bm-sub { margin-top: 6px; font-size: 0.74rem; color: var(--bm-mute); }
+.bm-close {
+  display: grid; place-items: center; flex-shrink: 0; width: 34px; height: 34px; padding: 0;
+  border: 1px solid var(--bm-line-hi); border-radius: var(--t-r-sm); background: transparent; color: var(--bm-dim); cursor: pointer;
+  transition: border-color 0.2s, color 0.2s;
+}
+@media (hover: hover) { .bm-close:hover { border-color: var(--bm-text); color: var(--bm-text); } }
+.bm-tabs { display: flex; flex-shrink: 0; margin: 16px 22px 0; overflow: hidden; border: 1px solid var(--bm-line-hi); border-radius: var(--t-r-sm); background: var(--bm-well); }
+.bm-tabs button {
+  flex: 1; min-height: 38px; padding: 0 16px; border: 0; border-left: 1px solid var(--bm-line-hi); background: transparent;
+  color: var(--bm-dim); font-family: var(--fb); font-size: 0.64rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+.bm-tabs button:first-child { border-left: 0; }
+@media (hover: hover) { .bm-tabs button:hover { background: var(--bm-raise-hi); color: var(--bm-text); } }
+.bm-tabs button[aria-pressed="true"] { background: #fff; color: #000; }
+.bm-tabs button:focus-visible, .bm-btn:focus-visible { outline-offset: -3px !important; }
+.bm-b { flex: 1; overflow-y: auto; padding-bottom: 16px; }
+
+/* gumbi: sporedni obrubljeni, glavni (upis u blok) zelen kad je spreman */
+.bm-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 16px;
+  border: 1px solid var(--bm-line-hi); border-radius: var(--t-r-sm); background: transparent; color: var(--bm-text);
+  font-family: var(--fb); font-size: 0.64rem; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; cursor: pointer;
+  transition: background 0.2s, color 0.2s, border-color 0.2s;
+}
+@media (hover: hover) { .bm-btn:not(:disabled):hover { border-color: var(--bm-text); background: var(--bm-raise-hi); } }
+.bm-btn.ok { border-color: var(--bm-ok); background: var(--bm-ok-soft); color: var(--bm-ok); }
+@media (hover: hover) { .bm-btn.ok:not(:disabled):hover { background: var(--bm-ok); color: #000; } }
+.bm-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.bm-btn.sm { height: 28px; padding: 0 10px; font-size: 0.56rem; }
+
+/* sadržaj prozora: isti lijevi rub kao zaglavlje */
+.bm-pad { padding: 18px 22px 20px; }
+/* red top seta u Projekcijama: serija · pon. · početak · kraj · radnje */
+.bm-tops-row { display: grid; grid-template-columns: 50px 54px minmax(0, 1fr) minmax(0, 1fr) 72px; gap: 6px; align-items: center; padding: 7px 9px; }
+
+@keyframes bm-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes bm-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .bm-scrim, .bm { animation: none; } }
+@media (max-width: 640px) {
+  .bm-scrim { padding: 8px; }
+  .bm-h { padding: 16px 14px; }
+  .bm-tabs { margin: 14px 14px 0; }
+  .bm-title { font-size: 1.25rem; }
+  .bm-pad { padding: 14px; }
+  .bm-tops-row { grid-template-columns: 46px 44px minmax(0, 1fr) minmax(0, 1fr) 72px; gap: 5px; padding: 7px 8px; }
+}

@@ -14,7 +14,8 @@ export type PlannerSlots = {
   /** oznaka tjedna umjesto "Tjedan" (npr. Deload) */
   weekTag: (week: Week) => string | null
   /** izbornik tjedna: ispis, kopija u drugi blok, pomoćne */
-  weekMenu: (week: Week) => ReactNode
+  /** izbornik tjedna; kopiranje i brisanje unutar bloka dolaze iz klasičnog editora */
+  weekMenu: (week: Week, acts: { copy: () => void; remove: () => void }) => ReactNode
   /** sadržaj otvorenog tjedna: kartice tjedana, tjedni volumen i tjedni pregled; days su klasični dani */
   weekContent: (week: Week, days: ReactNode) => ReactNode
   /** skok iz tjednog pregleda: otvori/zatvori tjedan, dan ili serije vježbe i pomakni ekran do njih */
@@ -27,8 +28,10 @@ export type PlannerSlots = {
   copyDayToBlock: (workout: Workout) => void
   /** ispod naziva vježbe: metoda, K, zamor, mogući utjecaj */
   exerciseMeta: (we: WorkoutExercise, workout: Workout) => ReactNode
-  /** postavke vježbe (metoda, K, zamor) */
-  exerciseTools: (we: WorkoutExercise, workout: Workout) => ReactNode
+  /** formula vježbe: metoda, K i zamor (prozor) */
+  exerciseSettings: (we: WorkoutExercise, workout: Workout) => void
+  /** uklanjanje vježbe s potvrdom (broj serija koje nestaju) */
+  removeExercise: (we: WorkoutExercise, workout: Workout) => void
   /** polja SERIJE / PON. / KG / RPE: true = planer je spremio, false = klasično spremanje */
   planCell: (we: WorkoutExercise, workout: Workout, field: PlanField, raw: string) => Promise<boolean>
   /** serije vježbe; fallback su klasične serije (započeta vježba) */

@@ -34,6 +34,8 @@ import {
  * čita block-suggestions.tsx, pa prijedlozi kilaža rade nepromijenjeno.
  */
 
+import './block-modals.css'
+
 const supabase = createClient()
 
 type LiftKey = LiftK
@@ -192,15 +194,18 @@ async function loadBlockShape(athleteId: string, blockId: string): Promise<Block
 }
 
 // ── stilovi ───────────────────────────────────────────────────────
-const eyebrow: CSSProperties = { fontSize: '0.5rem', letterSpacing: '0.22em', color: '#777', fontWeight: 700, textTransform: 'uppercase', whiteSpace: 'nowrap' }
-const inputBase: CSSProperties = { background: 'var(--t-s2)', border: '1px solid var(--t-border)', borderRadius: 'var(--t-r-sm)', padding: '7px 9px', color: '#f0f0f0', fontFamily: 'var(--fd)', fontWeight: 700, fontSize: '0.9rem', outline: 'none', minWidth: 0, width: '100%', boxSizing: 'border-box' }
-const th: CSSProperties = { fontSize: '0.5rem', letterSpacing: '0.16em', color: '#777', fontWeight: 700, padding: '6px 8px', whiteSpace: 'nowrap', textAlign: 'center' }
-const td: CSSProperties = { padding: '7px 8px', textAlign: 'center', whiteSpace: 'nowrap', fontFamily: 'var(--fd)', fontWeight: 700, fontSize: '0.8rem', color: '#e8e8e8', fontVariantNumeric: 'tabular-nums' }
-const tdLabel: CSSProperties = { ...td, textAlign: 'left', position: 'sticky', left: 0, background: 'var(--t-s1)', zIndex: 1, fontSize: '0.5rem', letterSpacing: '0.12em', maxWidth: '150px', overflow: 'hidden', textOverflow: 'ellipsis' }
+// izgled: tokeni prozora iz block-modals.css (.bm), podaci u sredini stupca
+const eyebrow: CSSProperties = { fontSize: '0.6rem', letterSpacing: '0.18em', color: 'var(--bm-mute)', fontWeight: 700, textTransform: 'uppercase', whiteSpace: 'nowrap' }
+const inputBase: CSSProperties = { background: 'var(--bm-well)', border: '1px solid var(--bm-line-hi)', borderRadius: 'var(--t-r-sm)', padding: '7px 9px', color: 'var(--bm-text)', fontFamily: 'var(--fd)', fontWeight: 600, fontSize: '0.95rem', textAlign: 'center', outline: 'none', minWidth: 0, width: '100%', boxSizing: 'border-box' }
+const th: CSSProperties = { fontSize: '0.58rem', letterSpacing: '0.14em', color: 'var(--bm-mute)', fontWeight: 700, padding: '8px', whiteSpace: 'nowrap', textAlign: 'center', textTransform: 'uppercase' }
+const td: CSSProperties = { padding: '8px', textAlign: 'center', whiteSpace: 'nowrap', fontFamily: 'var(--fd)', fontWeight: 600, fontSize: '0.88rem', color: 'var(--bm-text)', fontVariantNumeric: 'tabular-nums' }
+const tdLabel: CSSProperties = { ...td, textAlign: 'left', position: 'sticky', left: 0, background: 'var(--bm-bg)', zIndex: 1, fontFamily: 'var(--fb)', fontSize: '0.62rem', fontWeight: 700, letterSpacing: '0.1em', maxWidth: '160px', overflow: 'hidden', textOverflow: 'ellipsis' }
 const REPS_COLS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
-const GOLD = '#facc15'
-const CYAN = '#22d3ee'
-const GREEN = '#4ade80'
+/** glavni top set (ljubičasto, kao u planeru), dodatni top set (plavo), cilj i odrađeno (zeleno), upozorenje (jantarno) */
+const GOLD = 'var(--bm-main)'
+const CYAN = 'var(--bm-extra)'
+const GREEN = 'var(--bm-ok)'
+const WARN = 'var(--bm-warn)'
 /** Walter ih zove po redu: primarni, sekundarni, tercijarni, kvartarni… */
 const ORDINAL = ['SEKUNDARNI', 'TERCIJARNI', 'KVARTARNI', 'KVINTARNI']
 const extraLabel = (i: number) => ORDINAL[i] ?? `${i + 2}. LIFT`
@@ -208,8 +213,8 @@ const extraLabel = (i: number) => ORDINAL[i] ?? `${i + 2}. LIFT`
 function RowStat({ label, value, tone }: { label: string; value: ReactNode; tone?: string }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '3px', minWidth: 0 }}>
-      <span style={{ ...eyebrow, fontSize: '0.45rem', letterSpacing: '0.12em', color: '#666', whiteSpace: 'normal', lineHeight: 1.3 }}>{label}</span>
-      <span style={{ fontFamily: 'var(--fd)', fontWeight: 700, fontSize: '0.85rem', lineHeight: 1.1, color: tone ?? '#e8e8e8', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{value}</span>
+      <span style={{ ...eyebrow, fontSize: '0.56rem', letterSpacing: '0.12em', color: 'var(--bm-faint)', whiteSpace: 'normal', lineHeight: 1.3 }}>{label}</span>
+      <span style={{ fontFamily: 'var(--fd)', fontWeight: 700, fontSize: '0.85rem', lineHeight: 1.1, color: tone ?? 'var(--bm-text)', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{value}</span>
     </div>
   )
 }
@@ -228,7 +233,7 @@ function NumInput({ value, onCommit, placeholder, unit, ariaLabel, tone }: {
         onBlur={() => onCommit(numOrNull(text))}
         onKeyDown={e => { if (e.key === 'Enter') (e.currentTarget as HTMLInputElement).blur() }}
         style={{ ...inputBase, padding: '6px 7px', fontSize: '0.84rem', color: tone ?? inputBase.color }} />
-      {unit && <span style={{ fontSize: '0.5rem', color: '#666', flexShrink: 0, letterSpacing: '0.06em' }}>{unit}</span>}
+      {unit && <span style={{ fontSize: '0.6rem', color: 'var(--bm-faint)', flexShrink: 0, letterSpacing: '0.06em' }}>{unit}</span>}
     </div>
   )
 }
@@ -240,7 +245,7 @@ function NumField({ label, value, onCommit, placeholder, suffix }: {
 }) {
   return (
     <label style={{ display: 'flex', flexDirection: 'column', gap: '4px', minWidth: 0 }}>
-      <span style={{ ...eyebrow, fontSize: '0.45rem', letterSpacing: '0.12em', whiteSpace: 'normal', lineHeight: 1.3 }}>{label}</span>
+      <span style={{ ...eyebrow, fontSize: '0.56rem', letterSpacing: '0.12em', whiteSpace: 'normal', lineHeight: 1.3 }}>{label}</span>
       <NumInput value={value} onCommit={onCommit} placeholder={placeholder} unit={suffix} ariaLabel={label} />
     </label>
   )
@@ -257,14 +262,14 @@ function DirToggle({ pct, onChange }: { pct: number; onChange: (v: number) => vo
   const btn = (on: boolean): CSSProperties => ({
     display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '3px',
     padding: '6px 9px', borderRadius: 'var(--t-r-sm)', cursor: 'pointer', flex: 1, minWidth: 0,
-    background: on ? 'var(--t-s3)' : 'transparent',
-    border: `1px solid ${on ? GOLD : 'var(--t-border)'}`,
-    color: on ? GOLD : '#888',
-    fontFamily: 'var(--fm)', fontSize: '0.52rem', letterSpacing: '0.12em', fontWeight: 700,
+    background: on ? 'var(--bm-raise-hi)' : 'transparent',
+    border: `1px solid ${on ? GOLD : 'var(--bm-line)'}`,
+    color: on ? GOLD : 'var(--bm-mute)',
+    fontFamily: 'var(--fm)', fontSize: '0.6rem', letterSpacing: '0.12em', fontWeight: 700,
   })
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', minWidth: 0 }}>
-      <span style={{ ...eyebrow, fontSize: '0.45rem', letterSpacing: '0.12em', whiteSpace: 'normal', lineHeight: 1.3 }}>Smjer</span>
+      <span style={{ ...eyebrow, fontSize: '0.56rem', letterSpacing: '0.12em', whiteSpace: 'normal', lineHeight: 1.3 }}>Smjer</span>
       <div style={{ display: 'flex', gap: '5px' }}>
         <button type="button" style={btn(!up)} onClick={() => onChange(100 - delta)} aria-pressed={!up}>
           <ArrowDown size={11} /> PAD
@@ -281,13 +286,13 @@ function DirToggle({ pct, onChange }: { pct: number; onChange: (v: number) => vo
 function Stepper({ label, value, onChange, min = 0, max = 10 }: {
   label: string; value: number; onChange: (v: number) => void; min?: number; max?: number
 }) {
-  const btn: CSSProperties = { width: '26px', height: '30px', display: 'grid', placeItems: 'center', background: 'var(--t-s3)', border: '1px solid var(--t-border)', borderRadius: 'var(--t-r-sm)', color: '#ccc', cursor: 'pointer', flexShrink: 0 }
+  const btn: CSSProperties = { width: '26px', height: '30px', display: 'grid', placeItems: 'center', background: 'var(--bm-raise-hi)', border: '1px solid var(--bm-line)', borderRadius: 'var(--t-r-sm)', color: 'var(--bm-dim)', cursor: 'pointer', flexShrink: 0 }
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', minWidth: 0 }}>
-      <span style={{ ...eyebrow, fontSize: '0.45rem', letterSpacing: '0.12em', whiteSpace: 'normal', lineHeight: 1.3 }}>{label}</span>
+      <span style={{ ...eyebrow, fontSize: '0.56rem', letterSpacing: '0.12em', whiteSpace: 'normal', lineHeight: 1.3 }}>{label}</span>
       <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
         <button type="button" aria-label="Manje" onClick={() => onChange(Math.max(min, value - 1))} style={btn}><Minus size={12} /></button>
-        <span style={{ fontFamily: 'var(--fd)', fontWeight: 700, fontSize: '1rem', color: '#f0f0f0', minWidth: '20px', textAlign: 'center', fontVariantNumeric: 'tabular-nums' }}>{value}</span>
+        <span style={{ fontFamily: 'var(--fd)', fontWeight: 700, fontSize: '1rem', color: 'var(--bm-text)', minWidth: '20px', textAlign: 'center', fontVariantNumeric: 'tabular-nums' }}>{value}</span>
         <button type="button" aria-label="Više" onClick={() => onChange(Math.min(max, value + 1))} style={btn}><Plus size={12} /></button>
       </div>
     </div>
@@ -308,20 +313,19 @@ type MainTop = {
 
 function TopSetsEditor({ main, tops, onTops }: { main: MainTop; tops: ExtraTop[]; onTops: (t: ExtraTop[]) => void }) {
   const order = topOrder(tops)
-  const cols = '50px 54px minmax(0,1fr) minmax(0,1fr) 72px'
   const iconBtn = (disabled = false): CSSProperties => ({
     width: '22px', height: '26px', display: 'grid', placeItems: 'center', background: 'transparent',
-    border: '1px solid var(--t-border)', borderRadius: 'var(--t-r-sm)', color: disabled ? '#3a3a3a' : '#999',
+    border: '1px solid var(--bm-line)', borderRadius: 'var(--t-r-sm)', color: disabled ? 'var(--bm-faint)' : 'var(--bm-dim)',
     cursor: disabled ? 'default' : 'pointer', padding: 0, flexShrink: 0,
   })
   const patchTop = (i: number, patch: Partial<ExtraTop>) => onTops(tops.map((t, j) => (j === i ? { ...t, ...patch } : t)))
   const full = tops.length + 1 >= MAX_TOPS
 
   return (
-    <div style={{ border: '1px solid var(--t-border)', borderRadius: 'var(--t-r)', overflow: 'hidden' }}>
-      <div style={{ display: 'grid', gridTemplateColumns: cols, gap: '6px', padding: '7px 9px', background: 'var(--t-s2)', alignItems: 'center' }}>
+    <div style={{ border: '1px solid var(--bm-line)', borderRadius: 'var(--t-r)', overflow: 'hidden' }}>
+      <div className="bm-tops-row" style={{ background: 'var(--bm-raise)' }}>
         {['SERIJA', 'PON.', 'POČETAK', 'KRAJ', ''].map((h, i) => (
-          <span key={i} style={{ ...eyebrow, fontSize: '0.44rem', letterSpacing: '0.14em' }}>{h}</span>
+          <span key={i} style={{ ...eyebrow, fontSize: '0.56rem', letterSpacing: '0.14em' }}>{h}</span>
         ))}
       </div>
 
@@ -330,7 +334,7 @@ function TopSetsEditor({ main, tops, onTops }: { main: MainTop; tops: ExtraTop[]
         const t = isMain ? null : tops[idx]
         return (
           <div key={isMain ? 'main' : t!.id}
-            style={{ display: 'grid', gridTemplateColumns: cols, gap: '6px', padding: '7px 9px', alignItems: 'center', borderTop: '1px solid var(--t-border)', background: isMain ? 'rgba(250,204,21,0.04)' : 'transparent' }}>
+            className="bm-tops-row" style={{ borderTop: '1px solid var(--bm-line)', background: isMain ? 'var(--bm-main-soft)' : 'transparent' }}>
             <span style={{ display: 'flex', alignItems: 'center', gap: '4px', fontFamily: 'var(--fd)', fontWeight: 700, fontSize: '0.8rem', color: isMain ? GOLD : CYAN }}>
               S{pos + 1}{isMain && <span title="Glavni top set — od njega kreće backoff" style={{ fontSize: '0.7rem' }}>★</span>}
             </span>
@@ -339,7 +343,7 @@ function TopSetsEditor({ main, tops, onTops }: { main: MainTop; tops: ExtraTop[]
                 <NumInput ariaLabel="Ponavljanja glavnog top seta" value={main.reps} onCommit={v => main.onChange({ reps: Math.max(1, Math.round(v ?? 1)) })} />
                 <NumInput ariaLabel={`Početak bloka (${main.unit})`} value={main.start} unit={main.unit} placeholder={main.unit === 'kg' ? '160' : '7'} onCommit={v => main.onChange({ start: v })} />
                 <NumInput ariaLabel={`Kraj bloka (${main.unit})`} value={main.end} unit={main.unit} placeholder={main.unit === 'kg' ? '185' : '9'} onCommit={v => main.onChange({ end: v })} />
-                <span style={{ fontSize: '0.44rem', letterSpacing: '0.14em', color: '#777', fontWeight: 700, textAlign: 'right' }}>GLAVNI</span>
+                <span style={{ fontSize: '0.56rem', letterSpacing: '0.14em', color: 'var(--bm-mute)', fontWeight: 700, textAlign: 'right' }}>GLAVNI</span>
               </>
             ) : (
               <>
@@ -358,9 +362,9 @@ function TopSetsEditor({ main, tops, onTops }: { main: MainTop; tops: ExtraTop[]
       })}
 
       <button type="button" disabled={full} onClick={() => onTops([...tops, newTop()])}
-        style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', width: '100%', padding: '8px', borderTop: '1px solid var(--t-border)', borderLeft: 'none', borderRight: 'none', borderBottom: 'none', background: 'transparent', color: full ? '#555' : '#aaa', cursor: full ? 'default' : 'pointer', fontFamily: 'var(--fm)', fontSize: '0.52rem', letterSpacing: '0.16em', fontWeight: 700 }}>
+        style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', width: '100%', padding: '8px', borderTop: '1px solid var(--bm-line)', borderLeft: 'none', borderRight: 'none', borderBottom: 'none', background: 'transparent', color: full ? 'var(--bm-faint)' : 'var(--bm-dim)', cursor: full ? 'default' : 'pointer', fontFamily: 'var(--fm)', fontSize: '0.6rem', letterSpacing: '0.16em', fontWeight: 700 }}>
         <Plus size={12} /> {full ? `NAJVIŠE ${MAX_TOPS} TOP SETA` : 'DODAJ TOP SET'}
-        <span style={{ color: '#666', marginLeft: '4px' }}>{tops.length + 1}/{MAX_TOPS}</span>
+        <span style={{ color: 'var(--bm-faint)', marginLeft: '4px' }}>{tops.length + 1}/{MAX_TOPS}</span>
       </button>
     </div>
   )
@@ -378,8 +382,8 @@ function BackoffRow({ sets, pct, onSets, onPct, tops, from, onFrom }: {
   const active = backoffBaseIndex(tops, from)
   const chip = (on: boolean): CSSProperties => ({
     minWidth: '30px', height: '30px', padding: '0 6px', borderRadius: 'var(--t-r-sm)', cursor: 'pointer',
-    background: on ? 'rgba(107,140,255,0.16)' : 'transparent',
-    border: `1px solid ${on ? '#6b8cff' : 'var(--t-border)'}`, color: on ? '#9db0ff' : '#888',
+    background: on ? 'var(--bm-extra-soft)' : 'transparent',
+    border: `1px solid ${on ? 'var(--bm-extra)' : 'var(--bm-line)'}`, color: on ? 'var(--bm-extra)' : 'var(--bm-mute)',
     fontFamily: 'var(--fd)', fontWeight: 700, fontSize: '0.72rem',
   })
   return (
@@ -389,7 +393,7 @@ function BackoffRow({ sets, pct, onSets, onPct, tops, from, onFrom }: {
       <DirToggle pct={pct} onChange={onPct} />
       {order.length > 1 && sets > 0 && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', minWidth: 0 }}>
-          <span style={{ ...eyebrow, fontSize: '0.45rem', letterSpacing: '0.12em', whiteSpace: 'normal', lineHeight: 1.3 }}>Backoff od</span>
+          <span style={{ ...eyebrow, fontSize: '0.56rem', letterSpacing: '0.12em', whiteSpace: 'normal', lineHeight: 1.3 }}>Backoff od</span>
           <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap' }}>
             {order.map((idx, pos) => (
               <button key={idx === -1 ? 'main' : tops[idx].id} type="button" aria-pressed={pos === active}
@@ -499,8 +503,8 @@ function LiftPlanner({ lift, label, data, compEx, variations, blockId, onPlan, o
       ...sk.map(s => `${s.label}: ${s.reason}`),
     ].join('\n')
     if (ts.some(t => t.kind === 'insert')) return { sym: '+', color: CYAN, title: notes }
-    if (ts.some(t => t.kind === 'update' && t.change)) return { sym: 'Δ', color: GOLD, title: notes }
-    if (sk.length > 0) return { sym: '–', color: '#777', title: notes }
+    if (ts.some(t => t.kind === 'update' && t.change)) return { sym: 'Δ', color: WARN, title: notes }
+    if (sk.length > 0) return { sym: '–', color: 'var(--bm-mute)', title: notes }
     return { sym: '✓', color: GREEN, title: 'Struktura odgovara — upis mijenja samo kilaže' }
   }
 
@@ -546,10 +550,10 @@ function LiftPlanner({ lift, label, data, compEx, variations, blockId, onPlan, o
   const primaryOrder = topOrder(plan.primaryTops)
 
   return (
-    <div style={{ padding: '14px 16px 18px' }}>
+    <div className="bm-pad">
       {/* PRIMARNI */}
       <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: '12px', marginBottom: '10px', flexWrap: 'wrap' }}>
-        <div style={{ ...eyebrow, color: '#f0f0f0', fontSize: '0.56rem', paddingBottom: '8px' }}>PRIMARNI · {compEx?.name ?? label}</div>
+        <div style={{ ...eyebrow, color: 'var(--bm-text)', fontSize: '0.56rem', paddingBottom: '8px' }}>PRIMARNI · {compEx?.name ?? label}</div>
         <div style={{ width: '130px' }}>
           <NumField label="1RM" value={plan.primary1rm} suffix="kg" placeholder="200" onCommit={v => set({ primary1rm: v })} />
         </div>
@@ -574,17 +578,17 @@ function LiftPlanner({ lift, label, data, compEx, variations, blockId, onPlan, o
         const oneRm = e.oneRm ?? auto
         const varPct = pctForExercise(e.exerciseName)
         return (
-          <div key={e.id} style={{ border: '1px solid var(--t-border)', borderRadius: 'var(--t-r)', padding: '12px', marginTop: '16px', background: 'rgba(0,0,0,0.18)' }}>
+          <div key={e.id} style={{ border: '1px solid var(--bm-line)', borderRadius: 'var(--t-r)', padding: '12px', marginTop: '16px', background: 'var(--bm-well)' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', marginBottom: '10px' }}>
-              <span style={{ ...eyebrow, color: '#f0f0f0', fontSize: '0.56rem' }}>{extraLabel(i)} · {label}</span>
+              <span style={{ ...eyebrow, color: 'var(--bm-text)', fontSize: '0.56rem' }}>{extraLabel(i)} · {label}</span>
               <button type="button" onClick={() => removeExtra(e.id)} aria-label="Ukloni lift"
-                style={{ display: 'flex', alignItems: 'center', gap: '5px', padding: '5px 9px', borderRadius: 'var(--t-r-sm)', background: 'transparent', border: '1px solid var(--t-border)', color: '#888', cursor: 'pointer', fontFamily: 'var(--fm)', fontSize: '0.5rem', letterSpacing: '0.14em', fontWeight: 700 }}>
+                style={{ display: 'flex', alignItems: 'center', gap: '5px', padding: '5px 9px', borderRadius: 'var(--t-r-sm)', background: 'transparent', border: '1px solid var(--bm-line)', color: 'var(--bm-mute)', cursor: 'pointer', fontFamily: 'var(--fm)', fontSize: '0.6rem', letterSpacing: '0.14em', fontWeight: 700 }}>
                 <Trash2 size={11} /> UKLONI
               </button>
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 2fr) minmax(110px, 1fr)', gap: '9px', marginBottom: '10px' }}>
               <label style={{ display: 'flex', flexDirection: 'column', gap: '4px', minWidth: 0 }}>
-                <span style={{ ...eyebrow, fontSize: '0.45rem', letterSpacing: '0.12em' }}>Varijacija</span>
+                <span style={{ ...eyebrow, fontSize: '0.56rem', letterSpacing: '0.12em' }}>Varijacija</span>
                 <select value={e.exerciseId ?? ''}
                   onChange={ev => {
                     const id = ev.target.value || null
@@ -618,20 +622,20 @@ function LiftPlanner({ lift, label, data, compEx, variations, blockId, onPlan, o
         )
       })}
       <button type="button" onClick={addExtra}
-        style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '7px', width: '100%', marginTop: '14px', padding: '11px', borderRadius: 'var(--t-r)', background: 'transparent', border: '1px dashed var(--t-border-hi)', color: '#aaa', cursor: 'pointer', fontFamily: 'var(--fm)', fontSize: '0.58rem', letterSpacing: '0.18em', fontWeight: 700 }}>
+        style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '7px', width: '100%', marginTop: '14px', padding: '11px', borderRadius: 'var(--t-r)', background: 'transparent', border: '1px dashed var(--bm-line-hi)', color: 'var(--bm-dim)', cursor: 'pointer', fontFamily: 'var(--fm)', fontSize: '0.58rem', letterSpacing: '0.18em', fontWeight: 700 }}>
         <Plus size={13} /> DODAJ {extraLabel(plan.extras.length)} LIFT
       </button>
 
       {/* RASPORED PO TJEDNIMA */}
-      <div style={{ ...eyebrow, color: '#f0f0f0', fontSize: '0.56rem', margin: '20px 0 9px' }}>RASPORED PO TJEDNIMA</div>
+      <div style={{ ...eyebrow, color: 'var(--bm-text)', fontSize: '0.56rem', margin: '20px 0 9px' }}>RASPORED PO TJEDNIMA</div>
       {plan.weeks === 0 ? (
-        <div style={{ fontSize: '0.66rem', color: '#666' }}>Blok još nema tjedana.</div>
+        <div style={{ fontSize: '0.66rem', color: 'var(--bm-faint)' }}>Blok još nema tjedana.</div>
       ) : (
-        <div style={{ overflowX: 'auto', border: '1px solid var(--t-border)', borderRadius: 'var(--t-r)' }}>
+        <div style={{ overflowX: 'auto', border: '1px solid var(--bm-line)', borderRadius: 'var(--t-r)' }}>
           <table style={{ borderCollapse: 'collapse', width: '100%' }}>
             <thead>
-              <tr style={{ background: 'var(--t-s2)' }}>
-                <th style={{ ...th, textAlign: 'left', position: 'sticky', left: 0, background: 'var(--t-s2)', zIndex: 1 }}>TJEDAN</th>
+              <tr style={{ background: 'var(--bm-raise)' }}>
+                <th style={{ ...th, textAlign: 'left', position: 'sticky', left: 0, background: 'var(--bm-raise)', zIndex: 1 }}>TJEDAN</th>
                 {rows.map(r => <th key={r.week} style={th}>{r.week}.</th>)}
               </tr>
             </thead>
@@ -641,18 +645,18 @@ function LiftPlanner({ lift, label, data, compEx, variations, blockId, onPlan, o
                 const isMain = idx === -1
                 const reps = isMain ? plan.primaryReps : plan.primaryTops[idx].reps
                 return (
-                  <tr key={isMain ? 'p-main' : plan.primaryTops[idx].id} style={{ borderTop: '1px solid var(--t-border)' }}>
+                  <tr key={isMain ? 'p-main' : plan.primaryTops[idx].id} style={{ borderTop: '1px solid var(--bm-line)' }}>
                     <td style={{ ...tdLabel, color: isMain ? GOLD : CYAN }}>S{pos + 1}{isMain ? ' ★' : ''} · {reps}×</td>
                     {rows.map(r => {
                       const kg = isMain ? r.primaryKg : r.primaryTopKgs[idx]
-                      const color = kg == null ? '#555' : isMain ? (r.primaryManual ? GOLD : '#e8e8e8') : CYAN
+                      const color = kg == null ? 'var(--bm-faint)' : isMain ? (r.primaryManual ? GOLD : 'var(--bm-text)') : CYAN
                       return <td key={r.week} style={{ ...td, color }}>{kg != null ? fmtKg(kg) : '—'}</td>
                     })}
                   </tr>
                 )
               })}
-              <tr style={{ borderTop: '1px solid var(--t-border)' }}>
-                <td style={{ ...tdLabel, color: '#666' }}>RUČNO ★</td>
+              <tr style={{ borderTop: '1px solid var(--bm-line)' }}>
+                <td style={{ ...tdLabel, color: 'var(--bm-faint)' }}>RUČNO ★</td>
                 {rows.map(r => (
                   <td key={r.week} style={{ padding: '4px 5px' }}>
                     <input value={plan.weekOverrides[String(r.week)] ?? ''} inputMode="decimal" placeholder="—" aria-label={`Ručna kilaža glavnog top seta, ${r.week}. tjedan`}
@@ -671,20 +675,20 @@ function LiftPlanner({ lift, label, data, compEx, variations, blockId, onPlan, o
                 <ExtraRows key={e.id} name={e.exerciseName ?? extraLabel(i)} extra={e} weeks={rows.map(r => ({ week: r.week, ...r.extras[i] }))} span={rows.length} />
               ))}
 
-              <tr style={{ borderTop: '1px solid var(--t-border-hi)' }}>
-                <td style={{ ...tdLabel, color: '#666' }}>ODRAĐENO</td>
+              <tr style={{ borderTop: '1px solid var(--bm-line-hi)' }}>
+                <td style={{ ...tdLabel, color: 'var(--bm-faint)' }}>ODRAĐENO</td>
                 {rows.map(r => {
                   const d = done.get(r.week)
-                  return <td key={r.week} style={{ ...td, fontSize: '0.7rem', color: d ? '#f0f0f0' : '#444' }}>{d ? fmtKg(d.kg) : '—'}</td>
+                  return <td key={r.week} style={{ ...td, fontSize: '0.7rem', color: d ? 'var(--bm-text)' : 'var(--bm-faint)' }}>{d ? fmtKg(d.kg) : '—'}</td>
                 })}
               </tr>
               {preview && (
-                <tr style={{ borderTop: '1px solid var(--t-border)' }}>
-                  <td style={{ ...tdLabel, color: '#666' }}>SAD U BLOKU ★</td>
+                <tr style={{ borderTop: '1px solid var(--bm-line)' }}>
+                  <td style={{ ...tdLabel, color: 'var(--bm-faint)' }}>SAD U BLOKU ★</td>
                   {rows.map(r => {
                     const kgs = inBlock.get(r.week)
                     return (
-                      <td key={r.week} style={{ ...td, fontSize: '0.7rem', color: kgs?.length ? '#d4d4d4' : '#444' }}>
+                      <td key={r.week} style={{ ...td, fontSize: '0.7rem', color: kgs?.length ? 'var(--bm-text)' : 'var(--bm-faint)' }}>
                         {kgs?.length ? kgs.map(k => (k != null ? fmtKg(k) : '—')).join(' · ') : '—'}
                       </td>
                     )
@@ -692,8 +696,8 @@ function LiftPlanner({ lift, label, data, compEx, variations, blockId, onPlan, o
                 </tr>
               )}
               {preview && (
-                <tr style={{ borderTop: '1px solid var(--t-border)' }}>
-                  <td style={{ ...tdLabel, color: '#666' }}>UPIS</td>
+                <tr style={{ borderTop: '1px solid var(--bm-line)' }}>
+                  <td style={{ ...tdLabel, color: 'var(--bm-faint)' }}>UPIS</td>
                   {rows.map(r => {
                     const m = weekMark(r.week)
                     return <td key={r.week} title={m.title} style={{ ...td, fontSize: '0.82rem', color: m.color }}>{m.sym}</td>
@@ -706,9 +710,9 @@ function LiftPlanner({ lift, label, data, compEx, variations, blockId, onPlan, o
       )}
 
       {/* PREGLED UPISA — uživo; projekcija ima prednost pred onim što je u bloku */}
-      <div style={{ marginTop: '14px', padding: '11px 12px', borderRadius: 'var(--t-r)', border: `1px solid ${canApply ? '#4ade8044' : 'var(--t-border)'}`, background: canApply ? 'rgba(74,222,128,0.04)' : 'transparent' }}>
+      <div style={{ marginTop: '14px', padding: '11px 12px', borderRadius: 'var(--t-r)', border: `1px solid ${canApply ? 'var(--bm-ok-line)' : 'var(--bm-line)'}`, background: canApply ? 'var(--bm-ok-soft)' : 'transparent' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', justifyContent: 'space-between' }}>
-          <span style={{ ...eyebrow, fontSize: '0.5rem', color: shapeError ? '#f87171' : !ready.ok ? GOLD : canApply ? GREEN : '#888', whiteSpace: 'normal' }}>
+          <span style={{ ...eyebrow, fontSize: '0.6rem', color: shapeError ? 'var(--bm-err)' : !ready.ok ? WARN : canApply ? GREEN : 'var(--bm-mute)', whiteSpace: 'normal' }}>
             {shapeError ? 'BLOK SE NE MOŽE UČITATI'
               : !preview ? 'UČITAVAM BLOK…'
               : !ready.ok ? 'PLAN NIJE POTPUN'
@@ -716,32 +720,29 @@ function LiftPlanner({ lift, label, data, compEx, variations, blockId, onPlan, o
               : preview.targets.length > 0 ? 'STRUKTURA ODGOVARA · UPIS MIJENJA SAMO KILAŽE'
               : 'NEMA ŠTO UPISATI'}
           </span>
-          <button type="button" onClick={() => reloadShape()}
-            style={{ background: 'transparent', border: '1px solid var(--t-border)', borderRadius: 'var(--t-r-sm)', color: '#aaa', cursor: 'pointer', padding: '4px 9px', fontFamily: 'var(--fm)', fontSize: '0.48rem', letterSpacing: '0.14em', fontWeight: 700, flexShrink: 0 }}>
-            OSVJEŽI
-          </button>
+          <button type="button" className="bm-btn sm" onClick={() => reloadShape()} style={{ flexShrink: 0 }}>Osvježi</button>
         </div>
-        {shapeError && <div style={{ fontSize: '0.62rem', color: '#f87171', marginTop: '6px' }}>{shapeError}</div>}
-        {preview && !ready.ok && <div style={{ fontSize: '0.62rem', color: GOLD, marginTop: '6px' }}>{ready.reason}</div>}
+        {shapeError && <div style={{ fontSize: '0.62rem', color: 'var(--bm-err)', marginTop: '6px' }}>{shapeError}</div>}
+        {preview && !ready.ok && <div style={{ fontSize: '0.72rem', color: WARN, marginTop: '6px' }}>{ready.reason}</div>}
         {preview && changes.length > 0 && (
-          <ul style={{ margin: '8px 0 0', paddingLeft: '16px', fontSize: '0.62rem', color: '#d4d4d4', lineHeight: 1.7 }}>
+          <ul style={{ margin: '8px 0 0', paddingLeft: '16px', fontSize: '0.62rem', color: 'var(--bm-text)', lineHeight: 1.7 }}>
             {changes.slice(0, 10).map((t, i) => (
               <li key={i}>
-                <b style={{ color: '#f0f0f0' }}>{t.week}. tj.</b> · {t.entry.label}
+                <b style={{ color: 'var(--bm-text)' }}>{t.week}. tj.</b> · {t.entry.label}
                 {t.kind === 'update' ? ` · ${[t.row.dayName?.trim(), fmtDay(t.row.workoutDate)].filter(Boolean).join(' ')}` : ''}:{' '}
-                <span style={{ color: t.kind === 'insert' ? CYAN : GOLD }}>{targetSummary(t)}</span>
+                <span style={{ color: t.kind === 'insert' ? CYAN : WARN }}>{targetSummary(t)}</span>
               </li>
             ))}
             {changes.length > 10 && <li>… i još {changes.length - 10}</li>}
           </ul>
         )}
         {preview && preview.skips.length > 0 && (
-          <ul style={{ margin: '6px 0 0', paddingLeft: '16px', fontSize: '0.6rem', color: '#888', lineHeight: 1.7 }}>
+          <ul style={{ margin: '6px 0 0', paddingLeft: '16px', fontSize: '0.6rem', color: 'var(--bm-mute)', lineHeight: 1.7 }}>
             {preview.skips.slice(0, 6).map((s, i) => <li key={i}>{s.week}. tj. · {s.label}: {s.reason} — ne dira se</li>)}
             {preview.skips.length > 6 && <li>… i još {preview.skips.length - 6}</li>}
           </ul>
         )}
-        <div style={{ fontSize: '0.6rem', color: '#8a8a8a', marginTop: '8px', lineHeight: 1.6 }}>
+        <div style={{ fontSize: '0.6rem', color: 'var(--bm-mute)', marginTop: '8px', lineHeight: 1.6 }}>
           Projekcija ima prednost: upis postavlja broj serija, ★ top setove, ponavljanja, kilaže i backoff točno prema planu,
           a vježbu koja u tjednu fali dodaje u isti dan kao u ostalim tjednima. Započeti treninzi se ne diraju.
         </div>
@@ -749,34 +750,32 @@ function LiftPlanner({ lift, label, data, compEx, variations, blockId, onPlan, o
 
       {/* akcije */}
       <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center', marginTop: '12px' }}>
-        <button type="button" onClick={() => { save() }} disabled={status === 'saving'}
-          style={{ padding: '10px 16px', borderRadius: 'var(--t-r)', background: 'var(--t-s3)', border: '1px solid var(--t-border-hi)', color: '#e8e8e8', fontFamily: 'var(--fm)', fontSize: '0.62rem', letterSpacing: '0.16em', fontWeight: 700, cursor: 'pointer' }}>
-          {status === 'saving' ? 'SPREMAM…' : 'SPREMI PLAN'}
+        <button type="button" className="bm-btn" onClick={() => { save() }} disabled={status === 'saving'}>
+          {status === 'saving' ? 'Spremam…' : 'Spremi plan'}
         </button>
-        <button type="button" onClick={applyToBlock} disabled={!canApply || apply === 'busy'}
-          title={!canApply ? (ready.reason ?? 'Pričekaj da se blok učita') : undefined}
-          style={{ padding: '10px 16px', borderRadius: 'var(--t-r)', background: canApply ? '#1a3a26' : 'transparent', border: `1px solid ${canApply ? GREEN : 'var(--t-border)'}`, color: canApply ? GREEN : '#555', fontFamily: 'var(--fm)', fontSize: '0.62rem', letterSpacing: '0.16em', fontWeight: 700, cursor: canApply ? 'pointer' : 'not-allowed', display: 'flex', alignItems: 'center', gap: '7px' }}>
+        <button type="button" className={'bm-btn' + (canApply ? ' ok' : '')} onClick={applyToBlock} disabled={!canApply || apply === 'busy'}
+          title={!canApply ? (ready.reason ?? 'Pričekaj da se blok učita') : undefined}>
           {apply === 'busy' && <Loader2 size={12} style={{ animation: 'spin 1s linear infinite' }} />}
-          UPIŠI U BLOK
+          Upiši u blok
         </button>
         {status === 'saved' && <span style={{ fontSize: '0.62rem', color: GREEN, display: 'flex', alignItems: 'center', gap: '4px' }}><Check size={13} /> spremljeno</span>}
       </div>
-      {status === 'error' && <div style={{ fontSize: '0.64rem', color: '#f87171', marginTop: '8px' }}>{err}</div>}
-      {applyMsg && <div style={{ fontSize: '0.64rem', color: apply === 'done' ? GREEN : '#f87171', marginTop: '8px', lineHeight: 1.6 }}>{applyMsg}</div>}
+      {status === 'error' && <div style={{ fontSize: '0.64rem', color: 'var(--bm-err)', marginTop: '8px' }}>{err}</div>}
+      {applyMsg && <div style={{ fontSize: '0.64rem', color: apply === 'done' ? GREEN : 'var(--bm-err)', marginTop: '8px', lineHeight: 1.6 }}>{applyMsg}</div>}
       {applySkipped.length > 0 && (
-        <ul style={{ margin: '6px 0 0', paddingLeft: '16px', fontSize: '0.6rem', color: '#888', lineHeight: 1.7 }}>
+        <ul style={{ margin: '6px 0 0', paddingLeft: '16px', fontSize: '0.6rem', color: 'var(--bm-mute)', lineHeight: 1.7 }}>
           {applySkipped.map((s, i) => <li key={i}>preskočeno · {s}</li>)}
         </ul>
       )}
-      <div style={{ fontSize: '0.58rem', color: '#666', marginTop: '10px', lineHeight: 1.6 }}>
-        Kilaže idu linearno od početka do kraja bloka, zaokruženo na 2.5 kg. Ručni upis nadjačava glavni top set (žuto),
+      <div style={{ fontSize: '0.58rem', color: 'var(--bm-faint)', marginTop: '10px', lineHeight: 1.6 }}>
+        Kilaže idu linearno od početka do kraja bloka, zaokruženo na 2.5 kg. Ručni upis nadjačava glavni top set (ljubičasto),
         dodatni top setovi su plavi. Prva backoff serija je postotak top seta odabranog pod „Backoff od" (zadano glavni ★),
         s njegovim ponavljanjima; svaka sljedeća je postotak prethodne.
       </div>
 
       {/* DETALJNE TABLICE ZA SEKUNDARNE LIFTOVE */}
       <button type="button" onClick={() => setShowTable(v => !v)}
-        style={{ display: 'flex', alignItems: 'center', gap: '7px', marginTop: '16px', background: 'transparent', border: 'none', cursor: 'pointer', color: '#888', fontFamily: 'var(--fm)', fontSize: '0.56rem', letterSpacing: '0.18em', fontWeight: 700, padding: 0 }}>
+        style={{ display: 'flex', alignItems: 'center', gap: '7px', marginTop: '16px', background: 'transparent', border: 'none', cursor: 'pointer', color: 'var(--bm-mute)', fontFamily: 'var(--fm)', fontSize: '0.56rem', letterSpacing: '0.18em', fontWeight: 700, padding: 0 }}>
         <ChevronDown size={13} style={{ transform: showTable ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }} />
         DETALJNE TABLICE ZA SEKUNDARNE LIFTOVE
       </button>
@@ -791,18 +790,18 @@ function LiftPlanner({ lift, label, data, compEx, variations, blockId, onPlan, o
                   <div style={{ ...eyebrow, margin: '10px 0 7px' }}>
                     {e.exerciseName ?? 'varijacija'} · 1RM {fmtKg(oneRm)} kg
                   </div>
-                  <div style={{ overflowX: 'auto', border: '1px solid var(--t-border)', borderRadius: 'var(--t-r)' }}>
+                  <div style={{ overflowX: 'auto', border: '1px solid var(--bm-line)', borderRadius: 'var(--t-r)' }}>
                     <table style={{ borderCollapse: 'collapse', width: '100%' }}>
                       <thead>
-                        <tr style={{ background: 'var(--t-s2)' }}>
-                          <th style={{ ...th, position: 'sticky', left: 0, background: 'var(--t-s2)', zIndex: 1 }}>@</th>
+                        <tr style={{ background: 'var(--bm-raise)' }}>
+                          <th style={{ ...th, position: 'sticky', left: 0, background: 'var(--bm-raise)', zIndex: 1 }}>@</th>
                           {REPS_COLS.map(r => <th key={r} style={th}>x{r}</th>)}
                         </tr>
                       </thead>
                       <tbody>
                         {RPE_ROWS.map(rpe => (
-                          <tr key={rpe} style={{ borderTop: '1px solid var(--t-border)' }}>
-                            <td style={{ ...td, position: 'sticky', left: 0, background: 'var(--t-s1)', color: GOLD, fontSize: '0.7rem', zIndex: 1 }}>{rpe}</td>
+                          <tr key={rpe} style={{ borderTop: '1px solid var(--bm-line)' }}>
+                            <td style={{ ...td, position: 'sticky', left: 0, background: 'var(--bm-bg)', color: GOLD, fontSize: '0.7rem', zIndex: 1 }}>{rpe}</td>
                             {REPS_COLS.map(r => {
                               const kg = weightFromRpe(oneRm, r, rpe)
                               return <td key={r} style={td}>{kg != null ? fmtKg(kg) : '—'}</td>
@@ -815,13 +814,13 @@ function LiftPlanner({ lift, label, data, compEx, variations, blockId, onPlan, o
                 </div>
               )
             })}
-            <div style={{ fontSize: '0.56rem', color: '#666', lineHeight: 1.6, marginTop: '8px' }}>
+            <div style={{ fontSize: '0.56rem', color: 'var(--bm-faint)', lineHeight: 1.6, marginTop: '8px' }}>
               Kilaže su zaokružene na 2.5 kg. Postotak varijacije množi natjecateljski 1RM, a RPE tablica je ista koju
               aplikacija koristi za procjenu 1RM.
             </div>
           </>
         ) : (
-          <div style={{ fontSize: '0.62rem', color: '#666', marginTop: '10px' }}>Odaberi varijaciju i upiši 1RM za tablicu.</div>
+          <div style={{ fontSize: '0.62rem', color: 'var(--bm-faint)', marginTop: '10px' }}>Odaberi varijaciju i upiši 1RM za tablicu.</div>
         )
       )}
     </div>
@@ -831,9 +830,9 @@ function LiftPlanner({ lift, label, data, compEx, variations, blockId, onPlan, o
 /** Naslov skupine u tablici rasporeda (jedan lift). */
 function GroupRow({ label, span }: { label: string; span: number }) {
   return (
-    <tr style={{ borderTop: '1px solid var(--t-border-hi)', background: 'rgba(255,255,255,0.02)' }}>
-      <td style={{ ...tdLabel, background: 'var(--t-s2)', color: '#bbb', fontSize: '0.48rem', letterSpacing: '0.16em', padding: '5px 8px' }}>{label}</td>
-      <td colSpan={span} style={{ background: 'var(--t-s2)' }} />
+    <tr style={{ borderTop: '1px solid var(--bm-line-hi)', background: 'var(--bm-raise)' }}>
+      <td style={{ ...tdLabel, background: 'var(--bm-raise)', color: 'var(--bm-dim)', fontSize: '0.58rem', letterSpacing: '0.16em', padding: '5px 8px' }}>{label}</td>
+      <td colSpan={span} style={{ background: 'var(--bm-raise)' }} />
     </tr>
   )
 }
@@ -851,15 +850,15 @@ function ExtraRows({ name, extra, weeks, span }: {
         const isMain = idx === -1
         const reps = isMain ? extra.reps : extra.tops[idx].reps
         return (
-          <tr key={isMain ? 'main' : extra.tops[idx].id} style={{ borderTop: '1px solid var(--t-border)' }}>
+          <tr key={isMain ? 'main' : extra.tops[idx].id} style={{ borderTop: '1px solid var(--bm-line)' }}>
             <td style={{ ...tdLabel, color: isMain ? GREEN : CYAN }}>S{pos + 1}{isMain ? ' ★' : ''} · {reps}×</td>
             {weeks.map(w => {
               const kg = isMain ? w.kg : w.topKgs?.[idx] ?? null
               return (
-                <td key={w.week} style={{ ...td, color: kg == null ? '#555' : isMain ? GREEN : CYAN }}>
+                <td key={w.week} style={{ ...td, color: kg == null ? 'var(--bm-faint)' : isMain ? GREEN : CYAN }}>
                   {kg != null ? fmtKg(kg) : '—'}
                   {isMain && kg != null && w.rpe != null && (
-                    <div style={{ fontSize: '0.48rem', color: GOLD, fontWeight: 600, marginTop: '2px' }}>@{w.rpe}</div>
+                    <div style={{ fontSize: '0.6rem', color: 'var(--bm-dim)', fontFamily: 'var(--fb)', fontWeight: 600, marginTop: '2px' }}>@{w.rpe}</div>
                   )}
                 </td>
               )
@@ -900,24 +899,24 @@ function LiftCard({ label, data, totalWeeks }: { label: string; data: LiftData; 
   const isRange = p?.max != null
 
   return (
-    <section style={{ padding: '14px 18px 16px', borderTop: '1px solid var(--t-border)' }}>
+    <section className="bm-pad" style={{ borderTop: '1px solid var(--bm-line)' }}>
       <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap' }}>
-        <span style={{ fontSize: '0.66rem', letterSpacing: '0.3em', fontWeight: 800, color: '#f0f0f0' }}>{label}</span>
-        <span style={{ fontSize: '0.64rem', color: p ? '#4ade80' : '#666', letterSpacing: '0.06em' }}>
-          {p ? <>CILJ <strong style={{ fontFamily: 'var(--fd)', fontSize: '1rem', color: '#4ade80' }}>{fmtProj(p)}</strong> kg</> : 'cilj nije upisan'}
+        <span style={{ fontSize: '0.66rem', letterSpacing: '0.3em', fontWeight: 800, color: 'var(--bm-text)' }}>{label}</span>
+        <span style={{ fontSize: '0.64rem', color: p ? 'var(--bm-ok)' : 'var(--bm-faint)', letterSpacing: '0.06em' }}>
+          {p ? <>CILJ <strong style={{ fontFamily: 'var(--fd)', fontSize: '1rem', color: 'var(--bm-ok)' }}>{fmtProj(p)}</strong> kg</> : 'cilj nije upisan'}
         </span>
       </div>
 
       {p && first != null && (
-        <div style={{ height: '4px', background: 'var(--t-s3)', borderRadius: '99px', overflow: 'hidden', marginTop: '10px' }}>
-          <div style={{ height: '100%', width: `${Math.round(pct * 100)}%`, background: reached ? '#4ade80' : 'linear-gradient(90deg, #22c55e, #4ade80)', borderRadius: '99px', transition: 'width 0.4s' }} />
+        <div style={{ height: '4px', background: 'var(--bm-raise-hi)', borderRadius: '99px', overflow: 'hidden', marginTop: '10px' }}>
+          <div style={{ height: '100%', width: `${Math.round(pct * 100)}%`, background: reached ? 'var(--bm-ok)' : 'var(--bm-ok)', borderRadius: '99px', transition: 'width 0.4s' }} />
         </div>
       )}
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', alignItems: 'end', gap: '8px', background: 'rgba(0,0,0,0.3)', border: '1px solid var(--t-border)', borderRadius: 'var(--t-r)', padding: '8px 11px', marginTop: '12px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', alignItems: 'end', gap: '8px', background: 'var(--bm-well)', border: '1px solid var(--bm-line)', borderRadius: 'var(--t-r)', padding: '8px 11px', marginTop: '12px' }}>
         <RowStat label="1. tj" value={first != null ? fmtKg(first) : '—'} />
         <RowStat label={lastW ? `Zadnje · tj ${lastW.week}` : 'Zadnje'} value={last != null ? fmtKg(last) : '—'} />
-        <RowStat label="Preostalo" tone={reached ? '#4ade80' : undefined}
+        <RowStat label="Preostalo" tone={reached ? 'var(--bm-ok)' : undefined}
           value={reached ? 'dosegnut' : remLo != null && remHi != null ? rng(remLo, remHi) : '—'} />
         <RowStat label={weeksLeft > 0 ? `Po tjednu · ${weeksLeft} tj` : 'Po tjednu'}
           value={perHi != null ? `≈${rng(perLo ?? 0, perHi)}` : '—'} />
@@ -934,15 +933,15 @@ function LiftCard({ label, data, totalWeeks }: { label: string; data: LiftData; 
               const planTxt = pLo != null && pHi != null ? rng(pLo, pHi) : null
               const kg = doneW ? fmtKg(doneW.kg) : planTxt
               return (
-                <div key={w} style={{ background: 'var(--t-s2)', border: '1px solid var(--t-border)', borderRadius: 'var(--t-r)', padding: '9px 10px', minWidth: 0 }}>
-                  <div style={{ ...eyebrow, fontSize: '0.45rem' }}>TJ {w}</div>
+                <div key={w} style={{ background: 'var(--bm-raise)', border: '1px solid var(--bm-line)', borderRadius: 'var(--t-r)', padding: '9px 10px', minWidth: 0 }}>
+                  <div style={{ ...eyebrow, fontSize: '0.56rem' }}>TJ {w}</div>
                   <div style={{ display: 'flex', alignItems: 'baseline', gap: '3px', marginTop: '3px' }}>
-                    <span style={{ fontFamily: 'var(--fd)', fontWeight: 700, fontSize: !doneW && pLo !== pHi ? '0.9rem' : '1.05rem', lineHeight: 1.1, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', color: kg == null ? '#555' : doneW ? '#f0f0f0' : '#4ade80' }}>
+                    <span style={{ fontFamily: 'var(--fd)', fontWeight: 700, fontSize: !doneW && pLo !== pHi ? '0.9rem' : '1.05rem', lineHeight: 1.1, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', color: kg == null ? 'var(--bm-faint)' : doneW ? 'var(--bm-text)' : 'var(--bm-ok)' }}>
                       {kg ?? '—'}
                     </span>
-                    {kg != null && <span style={{ fontSize: '0.5rem', color: '#666' }}>kg</span>}
+                    {kg != null && <span style={{ fontSize: '0.6rem', color: 'var(--bm-faint)' }}>kg</span>}
                   </div>
-                  <div style={{ fontSize: '0.5rem', letterSpacing: '0.14em', color: doneW ? '#777' : '#4a7a5c', marginTop: '3px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                  <div style={{ fontSize: '0.6rem', letterSpacing: '0.14em', color: doneW ? 'var(--bm-mute)' : 'var(--bm-ok-dim)', marginTop: '3px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                     {doneW
                       ? `${doneW.reps ? `×${doneW.reps}${doneW.fromPlan ? '*' : ''}` : 'odrađeno'}${doneW.rpe != null ? ` @${doneW.rpe}` : ''}`
                       : planTxt != null ? 'PLAN' : '—'}
@@ -953,7 +952,7 @@ function LiftCard({ label, data, totalWeeks }: { label: string; data: LiftData; 
           </div>
         </>
       ) : (
-        <div style={{ fontSize: '0.66rem', color: '#666', marginTop: '10px' }}>Još nema odrađenih setova za ovaj lift u bloku.</div>
+        <div style={{ fontSize: '0.66rem', color: 'var(--bm-faint)', marginTop: '10px' }}>Još nema odrađenih setova za ovaj lift u bloku.</div>
       )}
     </section>
   )
@@ -1011,52 +1010,39 @@ export function BlockProjectionsModal({ athleteId, blockId, blockName, canEdit, 
   const hasPlanReps = !!data && Object.values(data.lifts).some(l => l.weeks.some(w => w.top.fromPlan))
 
   return createPortal(
-    <div onClick={onClose}
-      style={{ position: 'fixed', inset: 0, zIndex: 3000, background: 'rgba(0,0,0,0.75)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px', animation: 'fadeIn 0.15s ease' }}>
-      <div onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Planer kilaža bloka"
-        style={{ width: '100%', maxWidth: canEdit ? '760px' : '620px', maxHeight: '90vh', display: 'flex', flexDirection: 'column', background: 'var(--t-s1)', border: '1px solid var(--t-border)', borderRadius: 'var(--t-r)', overflow: 'hidden', boxShadow: '0 32px 100px rgba(0,0,0,0.85), inset 0 1px 0 rgba(255,255,255,0.07)', animation: 'slideUp 0.25s cubic-bezier(0.16,1,0.3,1)', fontFamily: 'var(--fm)', color: '#e0e0e0' }}>
+    <div className="bm-scrim" onClick={onClose}>
+      <div className="bm" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Projekcije kilaža bloka"
+        style={{ maxWidth: canEdit ? '780px' : '640px' }}>
 
-        <div style={{ padding: '16px 18px', borderBottom: '1px solid var(--t-border)', background: 'var(--t-s2)', display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '12px', flexShrink: 0 }}>
+        <div className="bm-h">
           <div style={{ minWidth: 0 }}>
-            <div style={{ fontSize: '0.58rem', letterSpacing: '0.3em', color: '#888' }}>
-              {canEdit ? 'PLANER KILAŽA · TRENUTNI BLOK' : 'PROJEKCIJE · KRAJ BLOKA'}
-            </div>
-            <div style={{ fontFamily: 'var(--fd)', fontSize: '1.05rem', fontWeight: 700, color: '#f0f0f0', marginTop: '4px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            <div className="bm-eyebrow">{canEdit ? 'Projekcije · trenutni blok' : 'Projekcije · kraj bloka'}</div>
+            <div className="bm-title">
               {blockName}{data && data.totalWeeks > 0 ? ` · ${data.totalWeeks} ${weeksWord(data.totalWeeks)}` : ''}
             </div>
           </div>
-          <button onClick={onClose} aria-label="Zatvori"
-            style={{ background: 'none', border: 'none', color: '#888', cursor: 'pointer', padding: '4px', display: 'flex', flexShrink: 0 }}>
-            <X size={18} />
-          </button>
+          <button type="button" className="bm-close" onClick={onClose} aria-label="Zatvori"><X size={16} /></button>
         </div>
 
         {canEdit && data && (
-          <div style={{ display: 'flex', gap: '6px', padding: '12px 16px 0', flexWrap: 'wrap', flexShrink: 0 }}>
+          <div className="bm-tabs" role="group" aria-label="Lift">
             {LIFTS.map(l => {
               const key = LIFT_KEY[l.label]
-              const on = tab === key
-              return (
-                <button key={key} onClick={() => setTab(key)}
-                  style={{ padding: '8px 16px', borderRadius: 'var(--t-r-sm)', cursor: 'pointer', fontFamily: 'var(--fm)', fontSize: '0.62rem', letterSpacing: '0.16em', fontWeight: 700,
-                    background: on ? '#f0f0f0' : 'var(--t-s2)', color: on ? '#0a0a0a' : '#aaa', border: `1px solid ${on ? '#f0f0f0' : 'var(--t-border)'}` }}>
-                  {l.label}
-                </button>
-              )
+              return <button key={key} type="button" aria-pressed={tab === key} onClick={() => setTab(key)}>{l.label}</button>
             })}
           </div>
         )}
 
-        <div style={{ overflowY: 'auto', paddingBottom: '14px' }}>
+        <div className="bm-b">
           {state.status === 'loading' && (
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px', padding: '48px 0', color: '#666' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px', padding: '48px 0', color: 'var(--bm-faint)' }}>
               <Loader2 size={16} style={{ animation: 'spin 1s linear infinite' }} />
               <span style={{ fontSize: '0.7rem', letterSpacing: '0.2em' }}>UČITAVANJE…</span>
             </div>
           )}
 
           {state.status === 'error' && (
-            <div style={{ padding: '32px 18px', color: '#f87171', fontSize: '0.75rem' }}>Greška pri učitavanju: {state.msg}</div>
+            <div style={{ padding: '32px 18px', color: 'var(--bm-err)', fontSize: '0.75rem' }}>Greška pri učitavanju: {state.msg}</div>
           )}
 
           {data && canEdit && (
@@ -1079,7 +1065,7 @@ export function BlockProjectionsModal({ athleteId, blockId, blockName, canEdit, 
 
           {data && !canEdit && (
             <>
-              <div style={{ padding: '12px 18px', fontSize: '0.66rem', color: '#888', lineHeight: 1.65 }}>
+              <div style={{ padding: '14px 22px', fontSize: '0.72rem', color: 'var(--bm-mute)', lineHeight: 1.65 }}>
                 {anyProjection
                   ? 'Trenerov cilj za kraj bloka i tvoj napredak: najteži odrađeni set po tjednu, skok od prošlog tjedna i koliko ti je ostalo.'
                   : 'Trener još nije upisao projekcije za ovaj blok. Napredak po tjednima vidiš i bez njih.'}
@@ -1088,7 +1074,7 @@ export function BlockProjectionsModal({ athleteId, blockId, blockName, canEdit, 
                 const key = LIFT_KEY[l.label]
                 return <LiftCard key={key} label={l.label} data={data.lifts[key]} totalWeeks={data.totalWeeks} />
               })}
-              <div style={{ padding: '10px 18px 0', fontSize: '0.6rem', color: '#666', lineHeight: 1.6 }}>
+              <div style={{ padding: '10px 22px 0', fontSize: '0.66rem', color: 'var(--bm-faint)', lineHeight: 1.6 }}>
                 Tjedna kilaža je najteži odrađeni set natjecateljske varijante (bez varijacija). Kockice: odrađeni tjedni
                 pokazuju stvarni najteži set, a idući plan od zadnjeg odrađenog do cilja, zaokružen na 2.5 kg.
                 {hasPlanReps && <><br />* ponavljanja nisu upisana — prikazana su planirana</>}

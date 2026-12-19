@@ -10,7 +10,6 @@
 // ───────────────────────────────────────────────────────────
 import './planer.css'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { BookOpen, ExternalLink, SlidersHorizontal } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { toast } from '@/components/ui/toast'
 import { confirmDialog } from '@/components/ui/confirm'
@@ -31,7 +30,7 @@ import {
 } from './dialogs'
 import { PortalCtx } from './ui'
 import { WalterCtx, type WalterApi } from './walter-ctx'
-import { PlanSets, ExerciseMeta, ExerciseTools, WeekContent, WeekMenu, DaySuggestions, PrintWeek, FocusAnchor } from './parts'
+import { PlanSets, ExerciseMeta, WeekContent, WeekMenu, DaySuggestions, PrintWeek, FocusAnchor } from './parts'
 import { FocusBus } from './focus'
 
 const supabase = createClient()
@@ -335,14 +334,15 @@ export function useWalter({ athlete, block, setBlock, allBlocks, exercises, relo
   apiRef.current = api
   const slots: PlannerSlots = useMemo(() => ({
     weekTag: week => (apiRef.current.isDeload(week.week_number) ? 'Deload' : null),
-    weekMenu: week => <WeekMenu week={week} />,
+    weekMenu: (week, acts) => <WeekMenu week={week} acts={acts} />,
     weekContent: (week, days) => <WeekContent week={week} days={days} />,
     anchor: (kind, id, ctl) => <FocusAnchor kind={kind} id={id} ctl={ctl} />,
     addExercise: workout => apiRef.current.openAdd(workout, null),
     dayBody: workout => <DaySuggestions workout={workout} />,
     copyDayToBlock: workout => apiRef.current.copyDayToBlock(workout),
     exerciseMeta: (we, workout) => <ExerciseMeta we={we} workout={workout} />,
-    exerciseTools: (we, workout) => <ExerciseTools we={we} workout={workout} />,
+    exerciseSettings: (we, workout) => apiRef.current.openExerciseSettings(we, workout),
+    removeExercise: (we, workout) => apiRef.current.removeExercise(we, workout),
     planCell: (we, workout, field, raw) => store.cell(we, workout, field, raw, !!metaOf(we)),
     sets: (we, workout, fallback) => <PlanSets we={we} workout={workout} fallback={fallback} />,
   }), [store])
@@ -359,19 +359,12 @@ export function useWalter({ athlete, block, setBlock, allBlocks, exercises, relo
     </button>
   ) : null
 
-  const barButtons = block ? (
-    <>
-      <button onClick={() => setDlg({ kind: 'settings' })} className="block-action-btn" title="e1RM po liftu i deload tjedni">
-        <SlidersHorizontal size={13} /><span className="block-btn-label"> POSTAVKE</span>
-      </button>
-      <button onClick={() => setDlg({ kind: 'handbook' })} className="block-action-btn" title="Priručnik: programiranje blokova">
-        <BookOpen size={13} /><span className="block-btn-label"> PRIRUČNIK</span>
-      </button>
-      <button onClick={() => { void openPdf() }} className="block-action-btn" title="Walterov PDF: programiranje bloka (nova kartica)">
-        <ExternalLink size={13} /><span className="block-btn-label"> PDF</span>
-      </button>
-    </>
-  ) : null
+  /** alati bloka u kartici bloka (athlete-panels) */
+  const tools = {
+    settings: () => setDlg({ kind: 'settings' }),
+    handbook: () => setDlg({ kind: 'handbook' }),
+    pdf: () => { void openPdf() },
+  }
 
   // ── prozori ──
   const blockList: BlockListItem[] = useMemo(() => [...allBlocks].reverse().map(b => ({ id: b.id, name: b.name, status: b.status, start_date: b.start_date })), [allBlocks])
@@ -446,7 +439,7 @@ export function useWalter({ athlete, block, setBlock, allBlocks, exercises, relo
     </>
   )
 
-  return { api, slots, rootRef, portal, e1rmBoxes, barButtons, overlay, flush: () => store.flush(), resetStore: () => store.reset() }
+  return { api, slots, rootRef, portal, e1rmBoxes, tools, overlay, flush: () => store.flush(), resetStore: () => store.reset() }
 }
 
 /** Omotač: prozori planera i dodaci dijeljenih komponenti dobivaju kontekst. */

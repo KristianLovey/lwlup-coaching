@@ -1,0 +1,86 @@
+/* ───────────────────────────────────────────────────────────
+   Upisivanje treninga: zaglavlje liftera i kartica bloka.
+   Isti jezik kao naslovnica i trening: oznaka malim velikim slovima iznad,
+   velik Oswald naslov, tanke linije, alati grupirani po namjeni.
+   Sve pod .lwl-admin-os; radius kroz --t-r / --t-r-sm, boje kroz tokene.
+   ─────────────────────────────────────────────────────────── */
+
+.lwl-admin-os .ae-head { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 18px; margin-bottom: 16px; }
+.lwl-admin-os .ae-who { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.lwl-admin-os .ae-ava {
+  display: grid; place-items: center; flex-shrink: 0; width: 40px; height: 40px; border-radius: 50%;
+  border: 1px solid var(--border-strong); background: var(--surface-2); color: var(--text);
+  font-family: var(--font-body); font-size: 0.78rem; font-weight: 800;
+}
+.lwl-admin-os .ae-who > span:last-child { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.lwl-admin-os .ae-who b { font-family: var(--font-display); font-size: 1.3rem; font-weight: 700; line-height: 1; text-transform: uppercase; color: var(--text); }
+.lwl-admin-os .ae-who small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-mono); font-size: 0.6rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-muted); }
+
+/* ── kartica bloka ── */
+.lwl-admin-os .ae-block {
+  position: relative; margin-bottom: 24px; border: 1px solid var(--border); border-radius: var(--t-r);
+  background: var(--card-bg); box-shadow: var(--card-shadow);
+}
+.lwl-admin-os .ae-block-top { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 18px 24px; padding: 20px 22px; }
+.lwl-admin-os .ae-block-id { display: flex; flex-direction: column; min-width: 0; flex: 1 1 320px; }
+.lwl-admin-os .ae-status {
+  display: inline-flex; align-items: center; gap: 8px; font-family: var(--font-mono); font-size: 0.6rem; font-weight: 700;
+  letter-spacing: 0.2em; text-transform: uppercase; color: var(--text-muted);
+}
+.lwl-admin-os .ae-status::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--text-faint); }
+.lwl-admin-os .ae-status.on { color: var(--t-ok); }
+.lwl-admin-os .ae-status.on::before { background: var(--t-ok); box-shadow: 0 0 0 3px rgb(34 197 94 / 0.18); }
+.lwl-admin-os .ae-name-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; margin-top: 8px; min-width: 0; }
+.lwl-admin-os .ae-name {
+  display: inline-flex; align-items: center; gap: 10px; min-width: 0; max-width: 100%; padding: 0; border: 0; background: none;
+  font-family: var(--font-display); font-size: clamp(1.4rem, 2.4vw, 2rem); font-weight: 700; line-height: 1.05;
+  letter-spacing: 0.01em; text-transform: uppercase; text-align: left; color: var(--text); cursor: text;
+}
+.lwl-admin-os .ae-name > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lwl-admin-os .ae-name svg { flex-shrink: 0; color: var(--text-faint); transition: color 0.2s; }
+@media (hover: hover) { .lwl-admin-os .ae-name:hover svg { color: var(--text); } }
+.lwl-admin-os .ae-name.is-empty { color: var(--text-muted); cursor: default; }
+.lwl-admin-os .ae-name-in {
+  width: min(560px, 100%); padding: 0 0 2px; border: 0; border-bottom: 1px solid var(--border-strong); border-radius: 0; background: transparent;
+  font-family: var(--font-display); font-size: clamp(1.4rem, 2.4vw, 2rem); font-weight: 700; line-height: 1.05;
+  text-transform: uppercase; color: var(--text); outline: none;
+}
+.lwl-admin-os .ae-name-in:focus { border-bottom-color: var(--text); }
+.lwl-admin-os .ae-switch {
+  display: inline-flex; align-items: center; gap: 7px; flex-shrink: 0; height: 30px; padding: 0 10px;
+  border: 1px solid var(--border-strong); border-radius: var(--t-r-sm); background: transparent; color: var(--text-dim);
+  font-family: var(--font-mono); font-size: 0.6rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; cursor: pointer;
+  transition: border-color 0.2s, color 0.2s;
+}
+.lwl-admin-os .ae-switch small { min-width: 18px; padding: 1px 5px; border-radius: 999px; background: var(--surface-3); color: var(--text); font-size: 0.6rem; letter-spacing: 0; text-align: center; }
+.lwl-admin-os .ae-switch[data-state="open"] { border-color: var(--text); color: var(--text); }
+@media (hover: hover) { .lwl-admin-os .ae-switch:hover { border-color: var(--text); color: var(--text); } }
+.lwl-admin-os .ae-meta { margin-top: 10px; font-size: 0.8rem; color: var(--text-muted); }
+
+/* ── alati: planiranje · pomoć · upravljanje blokom ── */
+.lwl-admin-os .ae-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 22px; padding: 12px 22px; border-top: 1px solid var(--border); }
+.lwl-admin-os .ae-tool-g { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.lwl-admin-os .ae-tool-g.end { margin-left: auto; }
+.lwl-admin-os .ae-tool-l { margin-right: 6px; font-family: var(--font-mono); font-size: 0.56rem; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: var(--text-faint); }
+.lwl-admin-os .ae-tool {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 32px; padding: 0 12px;
+  border: 1px solid var(--border); border-radius: var(--t-r-sm); background: transparent; color: var(--text-dim);
+  font-family: var(--font-mono); font-size: 0.6rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;
+  white-space: nowrap; cursor: pointer; transition: border-color 0.2s, color 0.2s, background 0.2s;
+}
+.lwl-admin-os .ae-tool.icon { width: 32px; padding: 0; }
+.lwl-admin-os .ae-tool[data-state="open"] { border-color: var(--text); color: var(--text); }
+@media (hover: hover) { .lwl-admin-os .ae-tool:hover { border-color: var(--text); color: var(--text); } }
+
+/* napredak bloka: tanka crta na dnu kartice */
+.lwl-admin-os .ae-progress { height: 3px; overflow: hidden; border-radius: 0 0 var(--t-r) var(--t-r); background: var(--border); }
+.lwl-admin-os .ae-progress > i { display: block; height: 100%; background: var(--t-ok); transition: width 0.4s; }
+
+@media (max-width: 640px) {
+  .lwl-admin-os .ae-block-top, .lwl-admin-os .ae-tools { padding-left: 16px; padding-right: 16px; }
+  .lwl-admin-os .ae-tool-l { display: none; }
+  .lwl-admin-os .ae-tool-g.end { margin-left: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lwl-admin-os .ae-progress > i { transition: none; }
+}

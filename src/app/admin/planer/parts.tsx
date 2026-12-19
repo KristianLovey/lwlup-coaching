@@ -3,7 +3,7 @@
 // tjedni volumen, prijedlozi pomoćnih, izbornik tjedna i ispis.
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
-import { ArrowUpRight, ChevronLeft, ChevronRight, Copy, Layers, Loader2, Lock, MoreHorizontal, Pencil, Plus, Printer, RotateCcw, Trash2, X } from 'lucide-react'
+import { ArrowUpRight, ChevronLeft, ChevronRight, Copy, Layers, Loader2, Lock, MoreHorizontal, Pencil, Plus, Printer, RotateCcw, SlidersHorizontal, Trash2, X } from 'lucide-react'
 import { Collapse } from '@/components/ui/collapse'
 import {
   WEEKLY_SETS, resolveSets, rowLabels, isManual, canMakeBackoff, fmtFactor,
@@ -93,11 +93,15 @@ export function PlanSets({ we, workout, fallback }: { we: WorkoutExercise; worko
       <dl className={'pl-info ' + (lift ? 'pl-info--4' : 'pl-info--3')}>
         <div><dt className="tp-label">Mišići</dt><dd>{ex.item.muscles || '—'}</dd></div>
         <div><dt className="tp-label">Zamor</dt><dd><LevelBadge level={ex.level} full onClick={w.openFatigue} /></dd></div>
-        {/* pomoćne vježbe nemaju K (kao u Walterovom planeru) */}
+        {/* pomoćne vježbe nemaju K (kao u Walterovom planeru); klik otvara formulu vježbe */}
         {lift && (
           <div>
             <dt className="tp-label">Koeficijent K</dt>
-            <dd><b>{fmtFactor(ex.k)}</b>{!kOn && <small>neaktivan</small>}</dd>
+            <dd>
+              <button type="button" className="pl-info-btn" onClick={() => w.openExerciseSettings(we, workout)} title="Formula vježbe: metoda, K i zamor">
+                <b>{fmtFactor(ex.k)}</b><small>{METHOD_LABEL[ex.method]}{kOn ? '' : ' · K neaktivan'}</small><Pencil size={11} aria-hidden />
+              </button>
+            </dd>
           </div>
         )}
         <div>
@@ -144,9 +148,10 @@ export function PlanSets({ we, workout, fallback }: { we: WorkoutExercise; worko
                   </td>
                   <td>
                     {flat ? <span className="pl-role-t">{role}</span> : (
-                      <button type="button" role="switch" aria-checked={isTop} aria-label={`Serija ${i + 1} je top set`}
-                        className={'pl-sw' + (isTop ? ' on' : '')} disabled={isTop && !canMakeBackoff(ex.rows, i)}
-                        title={isTop ? 'Top set · klikni za back-off' : 'Back-off · klikni za top set'}
+                      // kao u Walterovom planeru: uključen = back-off, isključen = top set
+                      <button type="button" role="switch" aria-checked={!isTop} aria-label={`Back-off, serija ${i + 1}`}
+                        className={'pl-sw' + (isTop ? '' : ' on')} disabled={isTop && !canMakeBackoff(ex.rows, i)}
+                        title={isTop ? 'Top set · uključi za back-off' : 'Back-off · isključi za top set'}
                         onClick={() => setRow(i, isTop ? { kind: 'backoff', rpe: null } : { kind: 'top', rpe: r.rpe ?? 8 })}>
                         <span className="pl-sw-track" aria-hidden><span className="pl-sw-knob" /></span>
                         <span className="pl-role-t">{role}</span>
@@ -188,9 +193,12 @@ export function PlanSets({ we, workout, fallback }: { we: WorkoutExercise; worko
 
       <div className="pl-sets-foot">
         <button type="button" className="te-sets" onClick={() => edit(addRow)}><Plus size={12} /> {flat ? 'Dodaj seriju' : 'Dodaj back-off'}</button>
+        <button type="button" className="te-sets" onClick={() => w.openExerciseSettings(we, workout)} title="Metoda, K i zamor za cijelu vježbu">
+          <SlidersHorizontal size={12} /> Formula vježbe
+        </button>
         <span>
           {lift && e1 != null ? `e1RM ${kgText(e1)} kg · ` : ''}
-          {flat ? 'Ravne serije · kilaže upisuješ ručno' : 'T = top set · BO = back-off · ljubičasto = izračunato'} · klikni formulu za izmjenu · sprema se automatski
+          {flat ? 'Ravne serije · kilaže upisuješ ručno' : 'Prekidač: back-off / top set · ljubičasto = izračunato'} · formula u redu mijenja samo tu seriju
         </span>
       </div>
     </div>
@@ -221,15 +229,6 @@ export function ExerciseMeta({ we, workout }: { we: WorkoutExercise; workout: Wo
         </span>
       )}
     </div>
-  )
-}
-
-export function ExerciseTools({ we, workout }: { we: WorkoutExercise; workout: Workout }) {
-  const w = useWalterCtx()
-  return (
-    <button type="button" className="tp-icon" onClick={() => w.openExerciseSettings(we, workout)} title="Metoda, K i zamor" aria-label="Metoda, K i zamor">
-      <MoreHorizontal size={15} />
-    </button>
   )
 }
 
@@ -285,19 +284,22 @@ export function WeekVolume({ week }: { week: Week }) {
   )
 }
 
-export function WeekMenu({ week }: { week: Week }) {
+export function WeekMenu({ week, acts }: { week: Week; acts: { copy: () => void; remove: () => void } }) {
   const w = useWalterCtx()
   return (
     <span className="pl-menu-wrap" onClick={e => e.stopPropagation()} onKeyDown={e => e.stopPropagation()}>
       {/* bez portala: klikovi moraju stati ovdje, inače otvaraju/zatvaraju tjedan */}
       <DropdownMenu.Root modal={false}>
         <DropdownMenu.Trigger asChild>
-          <button type="button" className="tp-icon" title="Još za tjedan" aria-label={`Još za tjedan ${week.week_number}`}><MoreHorizontal size={15} /></button>
+          <button type="button" className="tp-icon" title="Kopiraj, ispiši ili obriši tjedan" aria-label={`Još za tjedan ${week.week_number}`}><MoreHorizontal size={15} /></button>
         </DropdownMenu.Trigger>
-        <DropdownMenu.Content className="ui-menu" side="bottom" align="end" sideOffset={6} collisionPadding={12} style={{ minWidth: 220, padding: '6px 0' }}>
-          <DropdownMenu.Item className="ui-item" onSelect={() => w.printWeek(week)}><Printer size={14} /> Ispis tjedna</DropdownMenu.Item>
+        <DropdownMenu.Content className="ui-menu" side="bottom" align="end" sideOffset={6} collisionPadding={12} style={{ minWidth: 230, padding: '6px 0' }}>
+          <DropdownMenu.Item className="ui-item" onSelect={acts.copy}><Copy size={14} /> Kopiraj tjedan</DropdownMenu.Item>
           <DropdownMenu.Item className="ui-item" onSelect={() => w.copyWeekToBlock(week)}><Copy size={14} /> Kopiraj u drugi blok…</DropdownMenu.Item>
           <DropdownMenu.Item className="ui-item" onSelect={() => w.openAcc(week)}><Layers size={14} /> Pomoćne po skupinama</DropdownMenu.Item>
+          <DropdownMenu.Item className="ui-item" onSelect={() => w.printWeek(week)}><Printer size={14} /> Ispis tjedna</DropdownMenu.Item>
+          <DropdownMenu.Separator className="ui-sep" />
+          <DropdownMenu.Item className="ui-item danger" onSelect={acts.remove}><Trash2 size={14} /> Obriši tjedan</DropdownMenu.Item>
         </DropdownMenu.Content>
       </DropdownMenu.Root>
     </span>
@@ -444,6 +446,8 @@ function MiniExercise({ we, workout, onOpen }: { we: WorkoutExercise; workout: W
   const res = ex ? resolveSets(ex.rows, calcOf(ex, w.settings)) : []
   const labels = ex ? rowLabels(ex.rows, ex.method) : []
   const name = we.exercise?.name ?? item.name
+  // neodrađena vježba: klik na seriju otvara njenu formulu; odrađena vodi na dan
+  const editable = !!ex && !ex.locked && !workout.completed
   return (
     <tbody className={'pl-mini-ex' + (acc ? ' acc' : '')}>
       <tr className="pl-mini-h">
@@ -464,7 +468,9 @@ function MiniExercise({ we, workout, onOpen }: { we: WorkoutExercise; workout: W
         const kg = res[ri]?.kg
         const e1 = res[ri]?.e1rm
         return (
-          <tr key={ri} className={'pl-mini-r' + (ex.method !== 'flat' && r.kind === 'top' ? ' top' : '')} onClick={onOpen}>
+          <tr key={ri} className={'pl-mini-r' + (ex.method !== 'flat' && r.kind === 'top' ? ' top' : '')}
+            onClick={() => (editable ? w.openFormula(we, workout, ri) : onOpen())}
+            title={editable ? `${labels[ri]} · klikni za formulu serije` : 'Odrađeno · otvori dan'}>
             <td>{labels[ri]}</td>
             <td className={r.reps == null ? 'nil' : ''}>{r.reps ?? '–'}</td>
             <td className={r.rpe == null ? 'nil' : ''}>{r.rpe != null ? numText(r.rpe) : '–'}</td>

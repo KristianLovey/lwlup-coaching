@@ -11,7 +11,7 @@ import { createClient } from '@/lib/supabase/client'
 import Link from 'next/link'
 import Image from 'next/image'
 import {
-  Plus, Trash2, ChevronDown, ChevronRight, Check, Search,
+  Plus, Trash2, ChevronDown, ChevronRight, Check, Search, MoreHorizontal,
   GripVertical, Loader2, LogOut, Lock, TrendingDown, TrendingUp,
   SlidersHorizontal, User, Shield, X, Dumbbell, BarChart2, MessageSquare, Copy, CalendarDays, ArrowUp, ArrowDown, Home, Info,
   Flame, Zap, Rocket, Gauge, Activity, Trophy, Medal, Crown, Star, Award, Gem,
@@ -1391,6 +1391,7 @@ export function ExerciseRow({ we, isAdmin, userId, weekNumber, dayName, blockId,
   onDelete: (id: string) => void
 }) {
   const [expanded, setExpanded]     = useState(false)
+  const [menuOpen, setMenuOpen]     = useState(false)
   const [setsOpen, setSetsOpen]     = useState(false)
   // trenerov editor: Walterov planer (serije s formulama, opis vježbe)
   const slots = usePlannerSlots()
@@ -1552,9 +1553,22 @@ export function ExerciseRow({ we, isAdmin, userId, weekNumber, dayName, blockId,
           </div>
           <div className="te-acts">
             <button onClick={() => setSetsOpen(v => !v)} className={'te-sets' + (setsOpen ? ' on' : '')} aria-expanded={setsOpen}>Setovi<ChevronDown size={13} className={'tp-chev' + (setsOpen ? ' up' : '')} /></button>
-            {plan && workout && plan.exerciseTools(we, workout)}
-            <button onClick={() => setExpanded(!expanded)} className={'tp-icon' + (expanded ? ' on' : '')} aria-expanded={expanded} title="Tempo, odmor i bilješka" aria-label="Tempo, odmor i bilješka"><SlidersHorizontal size={15} /></button>
-            <button onClick={() => onDelete(we.id)} className="tp-icon del" title="Obriši vježbu" aria-label={`Obriši ${we.exercise?.name ?? 'vježbu'}`}><Trash2 size={14} /></button>
+            {/* sve ostalo za vježbu na jednom mjestu: formula, tempo/odmor/bilješka, brisanje */}
+            <DropdownMenu.Root open={menuOpen} onOpenChange={setMenuOpen} modal={false}>
+              <DropdownMenu.Trigger asChild>
+                <button className={'tp-icon' + (menuOpen || expanded ? ' on' : '')} title="Formula, tempo i brisanje" aria-label={`Još za ${we.exercise?.name ?? 'vježbu'}`}><MoreHorizontal size={15} /></button>
+              </DropdownMenu.Trigger>
+              <DropdownMenu.Portal container={(exRef.current?.closest('.lwl-admin-os') as HTMLElement | null) ?? undefined}>
+                <DropdownMenu.Content className="ui-menu" side="bottom" align="end" sideOffset={6} collisionPadding={12} style={{ minWidth: 230, padding: '6px 0' }}>
+                  {plan && workout && (
+                    <DropdownMenu.Item className="ui-item" onSelect={() => plan.exerciseSettings(we, workout)}><SlidersHorizontal size={14} /> Formula vježbe (metoda, K, zamor)</DropdownMenu.Item>
+                  )}
+                  <DropdownMenu.Item className="ui-item" onSelect={() => setExpanded(v => !v)}><Timer size={14} /> {expanded ? 'Sakrij tempo, odmor i bilješku' : 'Tempo, odmor i bilješka'}</DropdownMenu.Item>
+                  <DropdownMenu.Separator className="ui-sep" />
+                  <DropdownMenu.Item className="ui-item danger" onSelect={() => (plan && workout ? plan.removeExercise(we, workout) : onDelete(we.id))}><Trash2 size={14} /> Obriši vježbu</DropdownMenu.Item>
+                </DropdownMenu.Content>
+              </DropdownMenu.Portal>
+            </DropdownMenu.Root>
           </div>
         </div></div>
       ) : (
@@ -1839,27 +1853,33 @@ export function WorkoutCard({ workout, exercises, isAdmin, userId, weekNumber, b
         <div className="tp-wo-d">
           {isAdmin ? (
             <div className="te-acts" onClick={e => e.stopPropagation()}>
-              {onMoveWorkout && !isFirst && <button className="tp-icon" onClick={() => onMoveWorkout('up')} title="Pomakni gore" aria-label="Pomakni dan gore"><ArrowUp size={14} /></button>}
-              {onMoveWorkout && !isLast && <button className="tp-icon" onClick={() => onMoveWorkout('down')} title="Pomakni dolje" aria-label="Pomakni dan dolje"><ArrowDown size={14} /></button>}
-              {onCopyWorkout && <button className="tp-icon" onClick={() => onCopyWorkout()} title="Kopiraj dan (isti tjedan)" aria-label="Kopiraj dan u isti tjedan"><Copy size={14} /></button>}
-              {((onCopyWorkoutToWeek && allWeeks && allWeeks.length > 0) || plan) && (
-                // bez portala: klikovi moraju stati ovdje, inače otvaraju/zatvaraju karticu
-                <DropdownMenu.Root open={showWeekPicker} onOpenChange={setShowWeekPicker} modal={false}>
-                  <DropdownMenu.Trigger asChild>
-                    <button className={'tp-icon' + (showWeekPicker ? ' on' : '')} title="Kopiraj dan u drugi tjedan" aria-label="Kopiraj dan u drugi tjedan"><CalendarDays size={14} /></button>
-                  </DropdownMenu.Trigger>
-                  <DropdownMenu.Content className="ui-menu" side="bottom" align="end" sideOffset={6} collisionPadding={12} style={{ minWidth: '130px', padding: '6px 0' }}>
-                    <div className="tp-label" style={{ padding: '6px 14px 8px' }}>Kopiraj u</div>
-                    {onCopyWorkoutToWeek && allWeeks?.map(w => (
-                      <DropdownMenu.Item key={w.id} className="ui-item" onSelect={() => onCopyWorkoutToWeek(w.id)}>W{w.week_number}</DropdownMenu.Item>
-                    ))}
-                    {plan && <DropdownMenu.Item className="ui-item" onSelect={() => plan.copyDayToBlock(workout)}>Drugi blok… (zamijeni dan)</DropdownMenu.Item>}
-                  </DropdownMenu.Content>
-                </DropdownMenu.Root>
-              )}
-              <button className="tp-icon del" title="Obriši dan" aria-label="Obriši dan" onClick={async () => {
-                if (await confirmDialog({ title: `Obrisati "${workout.day_name}"?`, description: 'Ova akcija je nepovratna.', confirmLabel: 'Obriši', destructive: true })) onDeleteWorkout(workout.id)
-              }}><Trash2 size={14} /></button>
+              {/* sve radnje dana u jednom izborniku (kao tjedan i vježba); bez portala: klikovi moraju stati ovdje */}
+              <DropdownMenu.Root open={showWeekPicker} onOpenChange={setShowWeekPicker} modal={false}>
+                <DropdownMenu.Trigger asChild>
+                  <button className={'tp-icon' + (showWeekPicker ? ' on' : '')} title="Premjesti, kopiraj ili obriši dan" aria-label={`Još za dan ${workout.day_name}`}><MoreHorizontal size={15} /></button>
+                </DropdownMenu.Trigger>
+                <DropdownMenu.Content className="ui-menu" side="bottom" align="end" sideOffset={6} collisionPadding={12} style={{ minWidth: '220px', padding: '6px 0' }}>
+                  {onMoveWorkout && !isFirst && <DropdownMenu.Item className="ui-item" onSelect={() => onMoveWorkout('up')}><ArrowUp size={14} /> Pomakni gore</DropdownMenu.Item>}
+                  {onMoveWorkout && !isLast && <DropdownMenu.Item className="ui-item" onSelect={() => onMoveWorkout('down')}><ArrowDown size={14} /> Pomakni dolje</DropdownMenu.Item>}
+                  {onMoveWorkout && (!isFirst || !isLast) && <DropdownMenu.Separator className="ui-sep" />}
+                  {onCopyWorkout && <DropdownMenu.Item className="ui-item" onSelect={() => onCopyWorkout()}><Copy size={14} /> Kopiraj dan (isti tjedan)</DropdownMenu.Item>}
+                  {((onCopyWorkoutToWeek && allWeeks && allWeeks.length > 0) || plan) && (
+                    <DropdownMenu.Sub>
+                      <DropdownMenu.SubTrigger className="ui-item"><CalendarDays size={14} /> Kopiraj u…<ChevronRight size={13} style={{ marginLeft: 'auto' }} /></DropdownMenu.SubTrigger>
+                      <DropdownMenu.SubContent className="ui-menu" sideOffset={4} collisionPadding={12} style={{ minWidth: '150px', padding: '6px 0' }}>
+                        {onCopyWorkoutToWeek && allWeeks?.map(w => (
+                          <DropdownMenu.Item key={w.id} className="ui-item" onSelect={() => onCopyWorkoutToWeek(w.id)}>Tjedan {w.week_number}</DropdownMenu.Item>
+                        ))}
+                        {plan && <DropdownMenu.Item className="ui-item" onSelect={() => plan.copyDayToBlock(workout)}>Drugi blok… (zamijeni dan)</DropdownMenu.Item>}
+                      </DropdownMenu.SubContent>
+                    </DropdownMenu.Sub>
+                  )}
+                  <DropdownMenu.Separator className="ui-sep" />
+                  <DropdownMenu.Item className="ui-item danger" onSelect={async () => {
+                    if (await confirmDialog({ title: `Obrisati "${workout.day_name}"?`, description: 'Ova akcija je nepovratna.', confirmLabel: 'Obriši', destructive: true })) onDeleteWorkout(workout.id)
+                  }}><Trash2 size={14} /> Obriši dan</DropdownMenu.Item>
+                </DropdownMenu.Content>
+              </DropdownMenu.Root>
             </div>
           ) : (
             <div className={'tp-done' + (workout.completed ? ' on' : '')} role="button" tabIndex={0} aria-pressed={!!workout.completed}
@@ -2001,6 +2021,9 @@ export function WeekPanel({ week, exercises, isAdmin, userId, onDeleteWeek, onCo
   const setOpenSaved = (v: boolean) => { setOpen(v); try { sessionStorage.setItem(ssKey, String(v)) } catch {} }
   const weekRef = useRef<HTMLDivElement>(null)
   const days = [...(week.workouts ?? [])].sort((a, b) => a.workout_date.localeCompare(b.workout_date))
+  const removeWeek = async () => {
+    if (await confirmDialog({ title: `Obrisati tjedan ${week.week_number}?`, description: 'Ova akcija je nepovratna.', confirmLabel: 'Obriši', destructive: true })) onDeleteWeek(week.id)
+  }
 
   return (
     <div ref={weekRef} className={`tp-week${allDone ? ' done' : pct > 0 || isCurrent ? '' : ' todo'}${isCurrent ? ' now' : ''}${open ? ' open' : ''}`}>
@@ -2018,14 +2041,10 @@ export function WeekPanel({ week, exercises, isAdmin, userId, onDeleteWeek, onCo
               <MessageSquare size={15} />
             </button>
           )}
-          {isAdmin && (<>
+          {isAdmin && (plan ? plan.weekMenu(week, { copy: () => onCopyWeek(week.id), remove: () => { void removeWeek() } }) : (<>
             <button className="tp-icon" onClick={e => { e.stopPropagation(); onCopyWeek(week.id) }} title="Kopiraj tjedan" aria-label="Kopiraj tjedan"><Copy size={15} /></button>
-            <button className="tp-icon del" title="Obriši tjedan" aria-label="Obriši tjedan" onClick={async e => {
-              e.stopPropagation()
-              if (await confirmDialog({ title: `Obrisati tjedan ${week.week_number}?`, description: 'Ova akcija je nepovratna.', confirmLabel: 'Obriši', destructive: true })) onDeleteWeek(week.id)
-            }}><Trash2 size={15} /></button>
-            {plan && plan.weekMenu(week)}
-          </>)}
+            <button className="tp-icon del" title="Obriši tjedan" aria-label="Obriši tjedan" onClick={e => { e.stopPropagation(); void removeWeek() }}><Trash2 size={15} /></button>
+          </>))}
           {total > 0 && (
             <div className="tp-prog">
               <b>{totalSets > 0 ? doneSets : doneEx}<small>/{totalSets > 0 ? totalSets : totalEx}</small></b>

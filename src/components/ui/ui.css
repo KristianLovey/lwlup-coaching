@@ -51,6 +51,11 @@
 .ui-menu[data-side="top"], .ui-pop[data-side="top"] { animation: ui-rise 0.16s cubic-bezier(0.16, 1, 0.3, 1); }
 .ui-item { display: flex; align-items: center; gap: 10px; width: 100%; box-sizing: border-box; padding: 7px 14px; border: 0; background: none; color: var(--text-dim, rgba(255, 255, 255, 0.7)); font-family: var(--fm); font-size: 0.72rem; letter-spacing: 0.1em; white-space: nowrap; text-align: left; cursor: pointer; outline: none; user-select: none; }
 .ui-item:hover, .ui-item[data-highlighted] { background: var(--t-s3); color: var(--text, #fff); }
+/* prsten s tipkovnice unutar stavke: izbornik reže sve što izađe iz okvira */
+.ui-item:focus-visible { outline-offset: -2px !important; box-shadow: none !important; }
+.ui-item.danger { color: var(--danger, #ef4444); }
+.ui-item.danger:hover, .ui-item.danger[data-highlighted] { background: var(--danger-soft, rgba(239, 68, 68, 0.12)); color: var(--danger, #ef4444); }
+.ui-sep { height: 1px; margin: 6px 0; background: var(--t-border); }
 /* ── pretraga / combobox (cmdk) ── */
 .ui-cmd-item { display: flex; align-items: center; gap: 10px; width: 100%; box-sizing: border-box; padding: 8px 14px; color: var(--text-dim, rgba(255, 255, 255, 0.7)); font-family: var(--fm); font-size: 0.82rem; cursor: pointer; user-select: none; outline: none; }
 .ui-cmd-item.is-current { background: var(--cur-bg, var(--t-s2)); }

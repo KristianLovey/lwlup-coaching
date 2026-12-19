@@ -1,6 +1,7 @@
 'use client'
 import * as Dialog from '@radix-ui/react-dialog'
 import * as Popover from '@radix-ui/react-popover'
+import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
 import { toast } from '@/components/ui/toast'
 import { confirmDialog } from '@/components/ui/confirm'
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react'
@@ -11,6 +12,7 @@ import {
   Loader2,
   FolderOpen, Copy,
   ChevronLeft, ChevronRight, Trophy, History as HistoryIcon, TrendingUp, X,
+  SlidersHorizontal, BookOpen, ExternalLink, MoreHorizontal,
 } from 'lucide-react'
 import { WeekPanel, EditableField } from '../training/training-components'
 import { estimate1RM } from '../training/training-setplan'
@@ -22,6 +24,7 @@ import type { Block, Week, Workout, WorkoutExercise, Exercise, BlockSummary } fr
 import { useWalter, WalterProvider } from './planer/walter'
 import { CopyBlockDialog } from './planer/dialogs'
 import { DateField } from '@/components/ui/date-field'
+import './athlete-editor.css'
 
 const supabase = createClient()
 const SectionLoader = () => (
@@ -982,8 +985,36 @@ async function adminPost(path: string, body: unknown): Promise<{ data?: any; err
   return res.json().catch(() => ({ error: `HTTP ${res.status}` }))
 }
 
+/** "7. 12." iz "2026-12-07" (bez Date, da vremenska zona ne pomakne dan) */
+const dayMonth = (iso: string) => `${Number(iso.slice(8, 10))}. ${Number(iso.slice(5, 7))}.`
+const tjedana = (n: number) => `${n} ${n % 10 === 1 && n % 100 !== 11 ? 'tjedan' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'tjedna' : 'tjedana'}`
+
+/** Naziv bloka: velik naslov, klik ga pretvara u polje (Enter sprema, Esc odustaje). */
+function BlockName({ name, onSave }: { name: string; onSave: (v: string) => void }) {
+  const [edit, setEdit] = useState(false)
+  const [val, setVal] = useState(name)
+  useEffect(() => { if (!edit) setVal(name) }, [name, edit])
+  const commit = () => {
+    setEdit(false)
+    const v = val.trim()
+    if (v && v !== name) onSave(v.slice(0, 120))
+  }
+  if (edit) {
+    return (
+      <input className="ae-name-in" autoFocus value={val} aria-label="Naziv bloka" maxLength={120}
+        onChange={e => setVal(e.target.value)} onBlur={commit}
+        onKeyDown={e => { if (e.key === 'Enter') commit(); if (e.key === 'Escape') { setVal(name); setEdit(false) } }} />
+    )
+  }
+  return (
+    <button type="button" className="ae-name" onClick={() => setEdit(true)} title="Klikni za novi naziv">
+      <span>{name || 'Bez naziva'}</span><Pencil size={14} aria-hidden />
+    </button>
+  )
+}
+
 export function AthletePanel({
-  athlete, exercises, allAthletes, onBack, onRefresh, goalFilter
+  athlete, exercises, allAthletes, onBack, onRefresh, goalFilter, showIdentity = true
 }: {
   athlete: AthleteProfile
   exercises: Exercise[]
@@ -991,6 +1022,8 @@ export function AthletePanel({
   onBack: () => void
   onRefresh: () => void
   goalFilter?: string
+  /** false kad naslov stranice već pokazuje liftera (Upisivanje treninga) */
+  showIdentity?: boolean
 }) {
   const [block, setBlock] = useState<Block | null>(null)
   const [allBlocks, setAllBlocks] = useState<BlockSummary[]>([])
@@ -1408,136 +1441,61 @@ export function AthletePanel({
   const walter = useWalter({ athlete, block, setBlock, allBlocks, exercises, reload: id => viewBlock(id), deleteExercise })
   walterFlush.current = walter.flush
 
-  const { totalWorkouts, pct } = useMemo(() => {
+  const { totalWorkouts, completedWorkouts, pct, span } = useMemo(() => {
     const allWorkouts = block?.weeks?.flatMap(w => w.workouts ?? []) ?? []
     const totalWorkouts = allWorkouts.length
     const completedWorkouts = allWorkouts.filter(w => w.completed).length
     const pct = totalWorkouts > 0 ? Math.round((completedWorkouts / totalWorkouts) * 100) : 0
-    return { totalWorkouts, pct }
+    // trajanje po tjednima (datumi bloka su nepouzdani, tjedni nisu)
+    const starts = (block?.weeks ?? []).map(w => w.start_date).filter(Boolean).sort()
+    const ends = (block?.weeks ?? []).map(w => w.end_date).filter(Boolean).sort()
+    const span = starts.length && ends.length ? `${dayMonth(starts[0])} – ${dayMonth(ends[ends.length - 1])}` : null
+    return { totalWorkouts, completedWorkouts, pct, span }
   }, [block])
+
+  const renameBlock = async (name: string) => {
+    if (!block) return
+    const { error } = await supabase.from('blocks').update({ name }).eq('id', block.id)
+    if (error) { toast.error(`Naziv nije spremljen: ${error.message}`); return }
+    setBlock(b => b ? { ...b, name } : b)
+    setAllBlocks(bs => bs.map(b2 => b2.id === block.id ? { ...b2, name } : b2))
+  }
 
   return (
     <div ref={walter.rootRef} style={{ animation: 'fadeUp 0.3s ease' }}>
       <WalterProvider walter={walter}>
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginBottom: '28px', flexWrap: 'wrap' }}>
-        <button onClick={onBack} className="btn-a">
-          <ChevronLeft size={14} /> Nazad
-        </button>
-        <div style={{ width: '44px', height: '44px', borderRadius: '50%', background: 'rgba(255,255,255,0.08)', border: '1.5px solid rgba(255,255,255,0.18)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.8rem', fontWeight: 800, color: '#f0f0f0', fontFamily: 'var(--fm)', flexShrink: 0 }}>{initials}</div>
-        <div>
-          <div style={{ fontSize: '1.4rem', fontWeight: 900, color: '#f0f0ff', fontFamily: 'var(--fd)', lineHeight: 1, letterSpacing: '-0.02em' }}>{athlete.full_name}</div>
-          <div style={{ fontSize: '0.58rem', color: 'rgba(255,255,255,0.55)', letterSpacing: '0.15em', marginTop: '4px' }}>
-            {[athlete.email, (athlete.role ?? 'lifter').toUpperCase()].filter(Boolean).join(' · ')}
-          </div>
-        </div>
-        {block && (
-          <div style={{ marginLeft: 'auto', display: 'flex', gap: '1px', background: 'var(--border)', border: '1px solid var(--border)', borderRadius: 'var(--t-r)', overflow: 'hidden' }}>
-            {[
-              { val: allBlocks.length, label: 'BLOKOVA' },
-              { val: totalWorkouts, label: 'TRENINGA' },
-              { val: `${pct}%`, label: 'NAPREDAK' },
-            ].map((s, i) => (
-              <div key={i} style={{ padding: '10px 18px', background: 'var(--card-bg)', textAlign: 'center' }}>
-                <div style={{ fontFamily: 'var(--fd)', fontSize: '1.4rem', fontWeight: 800, color: '#f0f0ff', lineHeight: 1 }}>{s.val}</div>
-                <div style={{ fontSize: '0.48rem', color: 'rgba(255,255,255,0.55)', letterSpacing: '0.2em', marginTop: '3px' }}>{s.label}</div>
-              </div>
-            ))}
+      {/* ── zaglavlje: natrag i lifter (kad ga naslov stranice već ne pokazuje) ── */}
+      <div className="ae-head">
+        <button onClick={onBack} className="btn-a"><ChevronLeft size={14} /> Nazad</button>
+        {showIdentity && (
+          <div className="ae-who">
+            <span className="ae-ava" aria-hidden>{initials}</span>
+            <span><b>{athlete.full_name}</b><small>{[athlete.email, athlete.role ?? 'lifter'].filter(Boolean).join(' · ')}</small></span>
           </div>
         )}
-        {walter.e1rmBoxes}
       </div>
 
-      {/* lista blokova se otvara ispod cijele trake (Anchor), okidač je samo lijevi gumb */}
-      <Popover.Root open={showBlockSelector} onOpenChange={setShowBlockSelector}>
-      <Popover.Anchor asChild>
-      <div style={{ position: 'relative', marginBottom: '24px' }}>
-        <div className="block-bar-inner" style={{ display: 'flex', alignItems: 'stretch', background: 'var(--card-bg)', border: '1px solid var(--border)', borderRadius: 'var(--t-r)', overflow: 'hidden', boxShadow: 'var(--card-shadow)' }}>
-
-          <div className="block-bar-top" style={{ display: 'flex', alignItems: 'stretch', flex: 1 }}>
-            <Popover.Trigger asChild>
-            <button
-              className="block-bar-switcher"
-              style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '12px 16px', background: showBlockSelector ? 'var(--surface-3)' : 'transparent', border: 'none', borderRight: '1px solid var(--border)', cursor: 'pointer', flex: 1, textAlign: 'left', transition: 'background 0.15s' }}
-              onMouseEnter={e => { if (!showBlockSelector) e.currentTarget.style.background = 'var(--surface-3)' }}
-              onMouseLeave={e => { if (!showBlockSelector) e.currentTarget.style.background = 'transparent' }}>
-              <FolderOpen size={16} color="var(--text-muted)" />
-              <div>
-                <div style={{ fontSize: '0.58rem', fontWeight: 700, letterSpacing: '0.16em', color: viewingCurrent ? 'var(--t-ok)' : 'var(--text-muted)', marginBottom: '3px' }}>
-                  {!block ? 'BLOK' : viewingCurrent ? 'TRENUTNI BLOK' : 'OTVOREN · NIJE TRENUTNI'}
-                </div>
-                <div style={{ fontSize: '0.9rem', fontWeight: 600, color: '#e0e0e0', fontFamily: 'var(--fm)' }}>{block?.name ?? 'Nema bloka'}</div>
-              </div>
-              <ChevronDown size={14} color="var(--text-muted)" style={{ marginLeft: 'auto', transform: showBlockSelector ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }} />
-            </button>
-            </Popover.Trigger>
-
-            {block && (
-              <div className="block-bar-name" style={{ padding: '12px 16px', borderRight: '1px solid var(--border)', display: 'flex', alignItems: 'center', gap: '8px', minWidth: '160px' }}>
-                <div style={{ fontSize: '0.58rem', fontWeight: 700, letterSpacing: '0.16em', color: 'var(--text-muted)', flexShrink: 0 }}>NAZIV</div>
-                <EditableField value={block.name} placeholder="Naziv programa"
-                  onSave={async v => {
-                    await supabase.from('blocks').update({ name: v }).eq('id', block.id)
-                    setBlock(b => b ? { ...b, name: v } : b)
-                    setAllBlocks(bs => bs.map(b2 => b2.id === block.id ? { ...b2, name: v } : b2))
-                  }} />
-              </div>
-            )}
-
-            {saving && (
-              <div style={{ padding: '0 14px', display: 'flex', alignItems: 'center', borderLeft: '1px solid var(--border)' }}>
-                <Loader2 size={13} color="#555" style={{ animation: 'spin 1s linear infinite' }} />
-              </div>
-            )}
-          </div>
-
-          <div className="block-bar-actions" style={{ display: 'flex', alignItems: 'stretch' }}>
-            <button onClick={createBlock} className="block-action-btn"
-              title="Novi blok">
-              <Plus size={13} /><span className="block-btn-label"> NOVI BLOK</span>
-            </button>
-            {block && <>
-              {/* Kilaže glavnih liftova iz prošlog bloka — nema smisla u uređivaču predložaka */}
-              {!goalFilter && (
-                <button onClick={() => setShowPrevLifts(true)} className="block-action-btn"
-                  title="Kilaže squata, bencha i deadlifta iz prošlog bloka">
-                  <HistoryIcon size={13} /><span className="block-btn-label"> PROŠLI BLOK</span>
-                </button>
-              )}
-              {showPrevLifts && <PrevBlockLiftsModal athleteId={athlete.id} currentBlockId={block.id} onClose={() => setShowPrevLifts(false)} />}
-              {/* Projekcija kilaža za kraj bloka — trener/admin upisuje, lifter vidi na svom treningu */}
-              {!goalFilter && (
-                <button onClick={() => setShowProjections(true)} className="block-action-btn"
-                  title="Projekcija kilaža squata, bencha i deadlifta za kraj bloka">
-                  <TrendingUp size={13} /><span className="block-btn-label"> PROJEKCIJE</span>
-                </button>
-              )}
-              {/* projekcije se uvijek odnose na TRENUTNI blok, ne na onaj koji je otvoren */}
-              {showProjections && currentBlock && (
-                <BlockProjectionsModal athleteId={athlete.id} blockId={currentBlock.id} blockName={currentBlock.name} canEdit
-                  onApplied={() => { if (block?.id === currentBlock.id) viewBlock(currentBlock.id) }}
-                  onClose={() => setShowProjections(false)} />
-              )}
-              {walter.barButtons}
-              <button onClick={() => setShowCopyBlock(true)} className="block-action-btn"
-                title="Kopiraj blok">
-                <Copy size={13} /><span className="block-btn-label"> KOPIRAJ</span>
-              </button>
-              <button onClick={() => { setDuplicateName(`${block.name} (kopija)`); setDuplicateTarget(''); setShowDupModal(true) }} className="block-action-btn"
-                title="Dupliciraj na...">
-                <Copy size={13} /><span className="block-btn-label"> DUPLIKAT</span>
-              </button>
-              <button onClick={deleteBlock} className="block-action-btn del"
-                title="Briši blok">
-                <Trash2 size={13} /><span className="block-btn-label"> BRIŠI</span>
-              </button>
-            </>}
-          </div>
-        </div>
-
-        {allBlocks.length > 0 && (
-          <Popover.Content className="ui-pop" side="bottom" align="start" sideOffset={4} collisionPadding={12}
-            style={{ width: 'var(--radix-popover-trigger-width)', background: 'var(--surface-2)', border: '1px solid var(--border-strong)', borderRadius: 'var(--t-r)', boxShadow: '0 24px 64px rgba(0,0,0,0.8)', maxHeight: 'min(280px, var(--radix-popover-content-available-height))', overflowY: 'auto' }}>
+      {/* ── blok: koji je otvoren i njegove brojke; ispod alati, grupirani po namjeni ── */}
+      <section className="ae-block" aria-label="Blok">
+        <div className="ae-block-top">
+          <div className="ae-block-id">
+            <span className={'ae-status' + (viewingCurrent ? ' on' : '')}>
+              {!block ? 'Blok' : viewingCurrent ? 'Trenutni blok' : 'Otvoren · nije trenutni'}
+            </span>
+            <div className="ae-name-row">
+              {block ? <BlockName name={block.name} onSave={renameBlock} /> : <span className="ae-name is-empty">Nema bloka</span>}
+              {allBlocks.length > 0 && (
+                <Popover.Root open={showBlockSelector} onOpenChange={setShowBlockSelector}>
+                  <Popover.Trigger asChild>
+                    <button type="button" className="ae-switch" title="Otvori drugi blok ili označi trenutni">
+                      <FolderOpen size={13} /> Blokovi <small>{allBlocks.length}</small>
+                      <ChevronDown size={13} style={{ transform: showBlockSelector ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }} />
+                    </button>
+                  </Popover.Trigger>
+                  <Popover.Portal container={walter.portal ?? undefined}>
+                    <Popover.Content className="ui-pop" side="bottom" align="start" sideOffset={6} collisionPadding={12}
+                      style={{ width: 'min(460px, calc(100vw - 24px))', background: 'var(--surface-2)', border: '1px solid var(--border-strong)', borderRadius: 'var(--t-r)', boxShadow: '0 24px 64px rgba(0,0,0,0.8)', maxHeight: 'min(320px, var(--radix-popover-content-available-height))', overflowY: 'auto' }}>
             {allBlocks.map(b => {
               const isCurrent = currentBlock?.id === b.id
               const isOpen = b.id === block?.id
@@ -1572,11 +1530,67 @@ export function AthletePanel({
                 </div>
               )
             })}
-          </Popover.Content>
+                    </Popover.Content>
+                  </Popover.Portal>
+                </Popover.Root>
+              )}
+            </div>
+            {block && (
+              <span className="ae-meta">
+                {[span, tjedana(block.weeks?.length ?? 0), `${completedWorkouts}/${totalWorkouts} treninga odrađeno`].filter(Boolean).join(' · ')}
+              </span>
+            )}
+          </div>
+          {walter.e1rmBoxes}
+        </div>
+
+        {block && (
+          <div className="ae-tools">
+            <div className="ae-tool-g" role="group" aria-label="Planiranje bloka">
+              <span className="ae-tool-l">Planiranje</span>
+              <button type="button" className="ae-tool" onClick={walter.tools.settings} title="e1RM po liftu i deload tjedni"><SlidersHorizontal size={13} /> Postavke</button>
+              {/* projekcije i prošli blok nemaju smisla u uređivaču predložaka */}
+              {!goalFilter && <button type="button" className="ae-tool" onClick={() => setShowProjections(true)} title="Projekcija kilaža squata, bencha i deadlifta za kraj bloka"><TrendingUp size={13} /> Projekcije</button>}
+              {!goalFilter && <button type="button" className="ae-tool" onClick={() => setShowPrevLifts(true)} title="Kilaže squata, bencha i deadlifta iz prošlog bloka"><HistoryIcon size={13} /> Prošli blok</button>}
+            </div>
+            <div className="ae-tool-g" role="group" aria-label="Pomoć">
+              <span className="ae-tool-l">Pomoć</span>
+              <button type="button" className="ae-tool" onClick={walter.tools.handbook} title="Priručnik: programiranje blokova"><BookOpen size={13} /> Priručnik</button>
+              <button type="button" className="ae-tool" onClick={walter.tools.pdf} title="Walterov PDF (nova kartica)"><ExternalLink size={13} /> PDF</button>
+            </div>
+            <div className="ae-tool-g end">
+              {saving && <Loader2 size={14} className="os-spin" aria-label="Spremam" />}
+              <button type="button" className="ae-tool" onClick={createBlock}><Plus size={13} /> Novi blok</button>
+              <DropdownMenu.Root modal={false}>
+                <DropdownMenu.Trigger asChild>
+                  <button type="button" className="ae-tool icon" aria-label="Još za blok" title="Kopiraj, dupliciraj ili obriši blok"><MoreHorizontal size={15} /></button>
+                </DropdownMenu.Trigger>
+                <DropdownMenu.Portal container={walter.portal ?? undefined}>
+                  <DropdownMenu.Content className="ui-menu" side="bottom" align="end" sideOffset={6} collisionPadding={12} style={{ minWidth: 240, padding: '6px 0' }}>
+                    <DropdownMenu.Item className="ui-item" onSelect={() => setShowCopyBlock(true)}><Copy size={14} /> Kopiraj blok</DropdownMenu.Item>
+                    <DropdownMenu.Item className="ui-item" onSelect={() => { setDuplicateName(`${block.name} (kopija)`); setDuplicateTarget(''); setShowDupModal(true) }}><Copy size={14} /> Dupliciraj drugom lifteru…</DropdownMenu.Item>
+                    <DropdownMenu.Separator className="ui-sep" />
+                    <DropdownMenu.Item className="ui-item danger" onSelect={() => { void deleteBlock() }}><Trash2 size={14} /> Obriši blok</DropdownMenu.Item>
+                  </DropdownMenu.Content>
+                </DropdownMenu.Portal>
+              </DropdownMenu.Root>
+            </div>
+          </div>
         )}
-      </div>
-      </Popover.Anchor>
-      </Popover.Root>
+        {block && totalWorkouts > 0 && (
+          <div className="ae-progress" role="progressbar" aria-label="Odrađeni treninzi" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+            <i style={{ width: `${pct}%` }} />
+          </div>
+        )}
+      </section>
+
+      {showPrevLifts && block && <PrevBlockLiftsModal athleteId={athlete.id} currentBlockId={block.id} onClose={() => setShowPrevLifts(false)} />}
+      {/* projekcije se uvijek odnose na TRENUTNI blok, ne na onaj koji je otvoren */}
+      {showProjections && currentBlock && (
+        <BlockProjectionsModal athleteId={athlete.id} blockId={currentBlock.id} blockName={currentBlock.name} canEdit
+          onApplied={() => { if (block?.id === currentBlock.id) viewBlock(currentBlock.id) }}
+          onClose={() => setShowProjections(false)} />
+      )}
 
       {loadingBlock ? (
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '12px', padding: '60px 0', color: '#444' }}>
@@ -1678,14 +1692,6 @@ export function AthletePanel({
         @keyframes fadeUp { from { opacity:0; transform:translateY(8px) } to { opacity:1; transform:none } }
         @keyframes fadeIn { from { opacity:0 } to { opacity:1 } }
         @keyframes spin { to { transform:rotate(360deg) } }
-        @media (max-width: 640px) {
-          .block-bar-inner { flex-direction: column !important; }
-          .block-bar-top { border-bottom: 1px solid rgba(255,255,255,0.05); }
-          .block-bar-name { min-width: unset !important; }
-          .block-bar-actions { border-top: none; }
-          .block-action-btn { flex: 1; padding: 10px 8px !important; min-height: 38px; }
-          .block-btn-label { display: none; }
-        }
       `}</style>
     </div>
   )
