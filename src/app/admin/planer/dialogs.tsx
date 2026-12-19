@@ -12,7 +12,7 @@ import {
   type CatalogItem, type GroupId, type Level, type DbExercise,
 } from './catalog'
 import {
-  PRIORITIES, METHOD_LONG, LEVEL_LABEL, calcOf, resolveExercise, exerciseFromForm, defaultK, daySets, dayLocked, isDeload,
+  PRIORITIES, METHOD_LONG, METHOD_LABEL, LEVEL_LABEL, calcOf, resolveExercise, exerciseFromForm, defaultK, daySets, dayLocked, isDeload,
   type PExercise, type PBlock, type Settings, type Priority, type BlockListItem, type NewExerciseForm,
 } from './model'
 import { CHAPTERS } from './prirucnik'
@@ -206,6 +206,12 @@ export function FormulaDialog({ ex, index, settings, onApply, onClose }: {
     const t = before.length ? before[before.length - 1] : tops[0]
     return t != null && t !== index ? labels[t] : null
   })()
+  // „T1 · Top set 1 · 160 kg × 5”: dva slična top seta razlikuju se po kilaži i ponavljanjima
+  const topLabel = (t: number) => {
+    const kg = resolvedNow[t]?.kg
+    const reps = ex.rows[t].reps
+    return `${labels[t]} · Top set ${tops.indexOf(t) + 1}${kg != null ? ` · ${kgText(kg)} kg` : ''}${reps != null ? ` × ${reps}` : ''}`
+  }
 
   const build = (): SetRow => {
     const base = { ...row, manual: false, kg: null }
@@ -234,8 +240,8 @@ export function FormulaDialog({ ex, index, settings, onApply, onClose }: {
       {(mode === 'fatigue' || mode === 'fixed') && (
         <Field label="Računaj od">
           <select className="pl-input" value={from} onChange={e => setFrom(e.target.value)}>
-            <option value="">Automatski · {autoTop ? `zadnji top set (${autoTop})` : 'nema top seta'}</option>
-            {tops.filter(t => t !== index).map(t => <option key={t} value={tops.indexOf(t)}>{labels[t]}</option>)}
+            <option value="">Automatski · {autoTop ?? 'nema top seta'}</option>
+            {tops.filter(t => t !== index).map(t => <option key={t} value={tops.indexOf(t)}>{topLabel(t)}</option>)}
           </select>
         </Field>
       )}
@@ -564,6 +570,40 @@ export function CopyTargetDialog({ mode, sourceLabel, blocks, current, athleteNa
   )
 }
 
+// ── Kartica vježbe (klik na L oznaku) ─────────────────────────────
+
+export function ExerciseInfoDialog({ name, item, level, method, k, impact, onFatigueHelp, onSettings, onClose }: {
+  name: string; item: CatalogItem; level: Level; method: ExerciseMethod | null; k: number
+  impact: { when: string; text: string; hit: boolean }
+  onFatigueHelp: () => void; onSettings: (() => void) | null; onClose: () => void
+}) {
+  const kOn = method === 'fatigue'
+  const lift = volumeGroup(item.group)
+  return (
+    <PlDialog open onClose={onClose} title={name} eyebrow={`${lift !== 'ACC' ? lift : groupLabel(item.group)}${method ? ` · ${METHOD_LABEL[method]}` : ''}`}>
+      <dl className="pl-info">
+        <div><dt className="tp-label">Mišići</dt><dd>{item.muscles || '—'}</dd></div>
+        <div><dt className="tp-label">Zamor</dt><dd><LevelBadge level={level} full /></dd></div>
+        <div>
+          <dt className="tp-label">Koeficijent K</dt>
+          <dd><b>{fmtFactor(k)}</b>{!kOn && <small>neaktivan</small>}</dd>
+        </div>
+        <div>
+          <dt className="tp-label">Mogući utjecaj{impact.when ? ` · ${impact.when}` : ''}</dt>
+          <dd className={impact.hit ? 'hit' : ''}>{impact.hit ? impact.text : impact.when ? 'Bez očekivanog preklapanja' : 'Nema idućeg treninga'}</dd>
+        </div>
+      </dl>
+      <p className="pl-note">{kOn
+        ? 'K vrijedi za back-offove ove vježbe. Mijenjaš ga pod •••.'
+        : 'Oznaka „neaktivan” znači da vježba ne koristi metodu „Prema zamoru”, pa K trenutačno ne utječe na kilaže.'}</p>
+      <div className="pl-actions">
+        <button type="button" className="tp-btn" onClick={onFatigueHelp}>Što znače L1–L3?</button>
+        {onSettings && <button type="button" className="tp-btn tp-btn--fill" onClick={onSettings}>Postavke vježbe</button>}
+      </div>
+    </PlDialog>
+  )
+}
+
 // ── Procjena zamora ───────────────────────────────────────────────
 
 export function FatigueInfoDialog({ onClose }: { onClose: () => void }) {
@@ -583,23 +623,44 @@ export function FatigueInfoDialog({ onClose }: { onClose: () => void }) {
 
 // ── Pomoćne po skupinama ──────────────────────────────────────────
 
-export function AccDialog({ weekNumber, byGroup, names, onClose }: {
-  weekNumber: number; byGroup: Partial<Record<GroupId, number>>; names: Partial<Record<GroupId, string[]>>; onClose: () => void
+export type AccRow = { group: GroupId; perDay: number[]; total: number; names: string[] }
+
+export function AccDialog({ weekNumber, days, rows, onClose }: {
+  weekNumber: number; days: { label: string; name: string }[]; rows: AccRow[]; onClose: () => void
 }) {
-  const groups = ACC_GROUPS.map(g => ({ g, n: byGroup[g] ?? 0 })).sort((a, b) => b.n - a.n)
-  const total = groups.reduce((s, x) => s + x.n, 0)
+  const sorted = [...rows].sort((a, b) => b.total - a.total)
+  const dayTotals = days.map((_, i) => rows.reduce((s, r) => s + (r.perDay[i] ?? 0), 0))
+  const total = dayTotals.reduce((s, n) => s + n, 0)
   return (
-    <PlDialog open onClose={onClose} title="Pomoćne" eyebrow={`W${weekNumber} · Po mišićnim skupinama`}>
-      <div className="pl-acc-list">
-        {groups.map(({ g, n }) => (
-          <div key={g} className={'pl-acc-row' + (n ? '' : ' zero')}>
-            <span>{groupLabel(g)}</span>
-            <span className="pl-muted">{(names[g] ?? []).join(', ')}</span>
-            <b>{n}</b>
-          </div>
-        ))}
+    <PlDialog open onClose={onClose} title={`Pomoćne serije · W${weekNumber}`} eyebrow="Po mišićnim skupinama" wide={days.length > 4}>
+      <div className="pl-acc-wrap">
+        <table className="pl-acc-t">
+          <thead>
+            <tr>
+              <th scope="col">Skupina</th>
+              {days.map(d => <th key={d.label} scope="col" title={d.name}>{d.label}</th>)}
+              <th scope="col">Tjedno</th>
+            </tr>
+          </thead>
+          <tbody>
+            {sorted.map(r => (
+              <tr key={r.group} className={r.total ? '' : 'zero'}>
+                <th scope="row"><span>{groupLabel(r.group)}</span>{r.names.length > 0 && <small>{r.names.join(', ')}</small>}</th>
+                {days.map((d, i) => <td key={d.label}>{r.perDay[i] || '–'}</td>)}
+                <td className="sum">{r.total}</td>
+              </tr>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr>
+              <th scope="row">Ukupno</th>
+              {dayTotals.map((n, i) => <td key={days[i].label}>{n}</td>)}
+              <td className="sum">{total}</td>
+            </tr>
+          </tfoot>
+        </table>
       </div>
-      <p className="pl-note">Ukupno {total} ACC serija. Pomoćne se vode zasebno od SQ, BP i DL.</p>
+      <p className="pl-note">Svaka serija broji se jednom, prema skupini odabranoj za vježbu. Pomoćne se vode zasebno od SQ, BP i DL.</p>
     </PlDialog>
   )
 }

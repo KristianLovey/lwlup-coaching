@@ -10,7 +10,7 @@
 // ───────────────────────────────────────────────────────────
 import './planer.css'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { BookOpen, SlidersHorizontal } from 'lucide-react'
+import { BookOpen, ExternalLink, SlidersHorizontal } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { toast } from '@/components/ui/toast'
 import { confirmDialog } from '@/components/ui/confirm'
@@ -19,15 +19,15 @@ import type { Block, BlockSummary, Exercise, Week, Workout, WorkoutExercise } fr
 import { PlannerSlotsCtx, type PlannerSlots } from '../../training/planner-slots'
 import type { Lift, SetRow } from '@/lib/block-programming'
 import { dbName, type CatalogItem, type DbExercise } from './catalog'
-import { accOf, dayRefs, metaOf, suggestionsForDay } from './classic'
+import { accByDay, dayRefs, impactOfWe, itemOfWe, metaOf, suggestionsForDay } from './classic'
 import {
-  loadBlock, loadLifterMaxes, savePayload, hasChanges, writeOf, replaceDay,
+  loadBlock, loadLifterMaxes, savePayload, hasChanges, writeOf, replaceDay, defaultK,
   type PBlock, type PExercise, type Settings, type BlockListItem,
 } from './model'
 import { PlanStore } from './plan-store'
 import {
   BlockSettingsDialog, ExerciseSettingsDialog, FormulaDialog, AddExerciseDialog, CopyTargetDialog,
-  FatigueInfoDialog, AccDialog, HandbookDialog, type CopyTarget,
+  FatigueInfoDialog, ExerciseInfoDialog, AccDialog, HandbookDialog, type CopyTarget,
 } from './dialogs'
 import { PortalCtx } from './ui'
 import { WalterCtx, type WalterApi } from './walter-ctx'
@@ -66,6 +66,7 @@ type Cfg = { blockId: string; settings: Settings; column: boolean; stored: boole
 type Dlg =
   | { kind: 'settings' } | { kind: 'handbook' } | { kind: 'fatigue' }
   | { kind: 'acc'; week: Week }
+  | { kind: 'info'; we: WorkoutExercise; workout: Workout }
   | { kind: 'exSettings'; we: WorkoutExercise; workout: Workout }
   | { kind: 'formula'; we: WorkoutExercise; workout: Workout; index: number }
   | { kind: 'add'; workout: Workout; item: CatalogItem | null }
@@ -308,6 +309,7 @@ export function useWalter({ athlete, block, setBlock, allBlocks, exercises, relo
     refs,
     isDeload: n => deloadSet.has(n),
     openFatigue: () => setDlg({ kind: 'fatigue' }),
+    openInfo: (we, workout) => setDlg({ kind: 'info', we, workout }),
     openFormula: (we, workout, index) => setDlg({ kind: 'formula', we, workout, index }),
     openExerciseSettings: (we, workout) => { openExerciseSettings(we, workout) },
     openAdd: (workout, item) => setDlg({ kind: 'add', workout, item }),
@@ -354,6 +356,9 @@ export function useWalter({ athlete, block, setBlock, allBlocks, exercises, relo
       <button onClick={() => setDlg({ kind: 'handbook' })} className="block-action-btn" title="Priručnik: programiranje blokova">
         <BookOpen size={13} /><span className="block-btn-label"> PRIRUČNIK</span>
       </button>
+      <button onClick={() => { void openPdf() }} className="block-action-btn" title="Walterov PDF: programiranje bloka (nova kartica)">
+        <ExternalLink size={13} /><span className="block-btn-label"> PDF</span>
+      </button>
     </>
   ) : null
 
@@ -372,8 +377,26 @@ export function useWalter({ athlete, block, setBlock, allBlocks, exercises, relo
       {dlg?.kind === 'fatigue' && <FatigueInfoDialog onClose={() => setDlg(null)} />}
       {dlg?.kind === 'acc' && (() => {
         const week = weeks.find(w => w.id === dlg.week.id) ?? dlg.week
-        const acc = accOf(week)
-        return <AccDialog weekNumber={week.week_number} byGroup={acc.byGroup} names={acc.names} onClose={() => setDlg(null)} />
+        const acc = accByDay(week)
+        return <AccDialog weekNumber={week.week_number} days={acc.days} rows={acc.rows} onClose={() => setDlg(null)} />
+      })()}
+      {dlg?.kind === 'info' && (() => {
+        // svježi redak iz editora (naziv, set_plan), ako se u međuvremenu promijenio
+        const workout = weeks.flatMap(w => w.workouts ?? []).find(d => d.id === dlg.workout.id) ?? dlg.workout
+        const we = workout.workout_exercises?.find(e => e.id === dlg.we.id) ?? dlg.we
+        const ex = snapEx(we)
+        const meta = metaOf(we)
+        const item = ex?.item ?? itemOfWe(we)
+        const level = (ex?.level ?? meta?.level ?? item.level) as 1 | 2 | 3
+        const editable = !workout.completed && !ex?.locked
+        return (
+          <ExerciseInfoDialog name={we.exercise?.name ?? item.name} item={item} level={level}
+            method={ex?.method ?? meta?.method ?? null} k={ex?.k ?? meta?.k ?? defaultK(item)}
+            impact={impactOfWe(refs, workout, we)}
+            onFatigueHelp={() => setDlg({ kind: 'fatigue' })}
+            onSettings={editable ? () => { void openExerciseSettings(we, workout) } : null}
+            onClose={() => setDlg(null)} />
+        )
       })()}
       {dlg?.kind === 'exSettings' && snapEx(dlg.we) && (
         <ExerciseSettingsDialog ex={snapEx(dlg.we)!} settings={settings} dbExercises={dbExercises} onClose={() => setDlg(null)}

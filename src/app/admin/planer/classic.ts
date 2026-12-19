@@ -6,7 +6,7 @@
 import { weeklyVolume, type ExerciseMethod, type Lift, type WeekVolume } from '@/lib/block-programming'
 import type { Week, Workout, WorkoutExercise } from '../../training/types'
 import {
-  catalogItem, describeExercise, volumeGroup, nextTraining, possibleImpact, nextSbdWithin3, accSuggestions, whenLabel,
+  ACC_GROUPS, catalogItem, describeExercise, volumeGroup, nextTraining, possibleImpact, nextSbdWithin3, accSuggestions, whenLabel,
   type CatalogItem, type GroupId, type PlanDayRef, type AccSuggestion,
 } from './catalog'
 import type { StoredMeta } from './model'
@@ -57,6 +57,26 @@ export function accOf(week: Week): { byGroup: Partial<Record<GroupId, number>>; 
     if (!(names[it.group] ?? []).includes(it.name)) names[it.group] = [...(names[it.group] ?? []), it.name]
   }
   return { byGroup, names }
+}
+
+/** ACC serije po danima tjedna (D1…Dn) i mišićnoj skupini; sve ACC skupine, i one bez serija. */
+export function accByDay(week: Week): { days: { label: string; name: string }[]; rows: { group: GroupId; perDay: number[]; total: number; names: string[] }[] } {
+  const days = sortedDays(week)
+  const rows = [...ACC_GROUPS, 'ostalo' as const].map(group => ({ group, perDay: days.map(() => 0), total: 0, names: [] as string[] }))
+  const byGroup = new Map(rows.map(r => [r.group, r]))
+  days.forEach((d, di) => {
+    for (const e of sortedExercises(d)) {
+      const it = itemOfWe(e)
+      if (volumeGroup(it.group) !== 'ACC') continue
+      const r = byGroup.get(it.group)
+      if (!r) continue
+      r.perDay[di] += setsOf(e)
+      r.total += setsOf(e)
+      if (!r.names.includes(it.name)) r.names.push(it.name)
+    }
+  })
+  // „Ostalo” (vježbe bez skupine) samo kad ima serija: broji se u tjedni ACC zbroj
+  return { days: days.map((d, i) => ({ label: `D${i + 1}`, name: d.day_name ?? '' })), rows: rows.filter(r => r.group !== 'ostalo' || r.total > 0) }
 }
 
 /** Mogući utjecaj vježbe na idući trening (refs = dayRefs bloka). */

@@ -17,6 +17,8 @@ export type WalterApi = {
   refs: PlanDayRef[]
   isDeload: (weekNumber: number) => boolean
   openFatigue: () => void
+  /** kartica vježbe: mišići, zamor, K, mogući utjecaj */
+  openInfo: (we: WorkoutExercise, workout: Workout) => void
   openFormula: (we: WorkoutExercise, workout: Workout, index: number) => void
   openExerciseSettings: (we: WorkoutExercise, workout: Workout) => void
   openAdd: (workout: Workout, item: CatalogItem | null) => void

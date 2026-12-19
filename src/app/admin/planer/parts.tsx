@@ -13,7 +13,7 @@ import type { Week, Workout, WorkoutExercise } from '../../training/types'
 import type { AnchorCtl, AnchorKind } from '../../training/planner-slots'
 import { groupLabel, volumeGroup } from './catalog'
 import { itemOfWe, metaOf, impactOfWe, suggestionsForDay, weekVolumeOf, sortedDays, sortedExercises } from './classic'
-import { METHOD_LABEL, PRIORITIES, calcOf, defaultK, exerciseE1rm, type PBlock, type PExercise } from './model'
+import { METHOD_LABEL, PRIORITIES, calcOf, defaultK, exerciseE1rm, type PBlock, type PExercise, type Priority } from './model'
 import { addRow, type EntrySnap } from './plan-store'
 import { LevelBadge, kgText, numText, parseNum } from './ui'
 import { useWalterCtx } from './walter-ctx'
@@ -85,6 +85,13 @@ export function PlanSets({ we, workout, fallback }: { we: WorkoutExercise; worko
   return (
     <div className="tp-sets pl-sets">
       <div className="pl-sets-bar">
+        <label className="pl-pri">
+          <span className="tp-label">Prioritet</span>
+          <select value={ex.priority} onChange={e => { const p = e.target.value as Priority; edit(x => { x.priority = p }) }}
+            title="Prioritet vrijedi za sve serije vježbe">
+            {PRIORITIES.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}
+          </select>
+        </label>
         <span><span className="tp-label">Metoda</span><b>{METHOD_LABEL[ex.method]}</b></span>
         {ex.method === 'fatigue' && <span><span className="tp-label">K</span><b>{fmtFactor(ex.k)}</b></span>}
         {ex.method === 'fixed' && <span><span className="tp-label">Pad</span><b>{numText(ex.drop)} %</b></span>}
@@ -182,10 +189,11 @@ export function ExerciseMeta({ we, workout }: { we: WorkoutExercise; workout: Wo
     <div className="pl-meta">
       <span>{g !== 'ACC' ? g : groupLabel(item.group)}</span>
       {meta?.priority && <span>{PRIORITIES.find(p => p.id === meta.priority)?.label}</span>}
+      {item.muscles && <span className="pl-meta-mus">{item.muscles}</span>}
       {method && (
         <span>{METHOD_LABEL[method]}{method === 'fatigue' ? ` · K ${fmtFactor(meta?.k ?? defaultK(item))}` : method === 'fixed' ? ` · −${numText(meta?.drop ?? 10)} %` : ''}</span>
       )}
-      <LevelBadge level={level} onClick={w.openFatigue} />
+      <LevelBadge level={level} onClick={() => w.openInfo(we, workout)} />
       {impact.when && (
         <span className={impact.hit ? 'hit' : ''} title="Mogući utjecaj na idući trening">
           {impact.hit && <ArrowUpRight size={11} aria-hidden />}{impact.when}: {impact.text}
@@ -219,12 +227,12 @@ export function WeekVolume({ week }: { week: Week }) {
         const st = deload ? '' : v.status
         return (
           <span key={l} className={'pl-vol-l ' + st} title={deload ? 'Deload: bez raspona' : `Cilj ${r.min}–${r.max} serija, ${v.days}× tjedno`}>
-            <small>{l}</small><b>{v.sets}</b>{!deload && <em>/ {r.min}–{r.max}</em>}
+            <small>{l}</small><b>{v.sets}</b>{!deload && <em>/ {r.min}–{r.max}</em>}{v.days > 0 && <i>{v.days}× tj.</i>}
           </span>
         )
       })}
       <button type="button" className="pl-vol-l acc" onClick={() => w.openAcc(week)} title="Pomoćne po mišićnim skupinama">
-        <small>ACC</small><b>{vol.acc}</b><ChevronRight size={12} aria-hidden />
+        <small>Pomoćne</small><b>{vol.acc}</b><ChevronRight size={12} aria-hidden />
       </button>
       <span className="pl-vol-l total"><small>Ukupno</small><b>{vol.total}</b></span>
     </div>
@@ -333,9 +341,12 @@ export function WeekContent({ week, days }: { week: Week; days: React.ReactNode 
           ))}
         </div>
         <div className="pl-seg" role="group" aria-label="Prikaz tjedna">
-          <button type="button" aria-pressed={view === 'pregled'} onClick={() => setView('pregled')}>Tjedni pregled</button>
-          <button type="button" aria-pressed={view === 'dani'} onClick={() => setView('dani')}>Uredi dane</button>
+          <button type="button" aria-pressed={view === 'pregled'} onClick={() => setView('pregled')}>Cijeli tjedan</button>
+          <button type="button" aria-pressed={view === 'dani'} onClick={() => setView('dani')}>Uredi serije</button>
         </div>
+        <button type="button" className="pl-wk-print" onClick={() => w.printWeek(week)} title={`Ispis tjedna W${week.week_number}`}>
+          <Printer size={13} aria-hidden /> Ispis tjedna
+        </button>
       </div>
       <WeekVolume week={week} />
       {view === 'pregled' ? (
@@ -393,7 +404,7 @@ function MiniExercise({ we, workout, onOpen }: { we: WorkoutExercise; workout: W
           <div>
             <button type="button" className="pl-mini-name" onClick={onOpen} title="Uredi serije">{name}</button>
             {pri && <span className="pl-mini-pri">{PRIORITIES.find(p => p.id === pri)?.label}</span>}
-            <LevelBadge level={level} onClick={w.openFatigue} />
+            <LevelBadge level={level} onClick={() => w.openInfo(we, workout)} />
             {ex?.locked || workout.completed
               ? <Lock size={12} className="pl-mini-lock" aria-label="Započeto" />
               : <button type="button" className="pl-mini-del" onClick={() => w.removeExercise(we, workout)} aria-label={`Ukloni ${name}`} title="Ukloni vježbu"><Trash2 size={12} /></button>}
