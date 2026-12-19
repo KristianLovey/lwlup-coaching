@@ -3,7 +3,7 @@
 // tjedni volumen, prijedlozi pomoćnih, izbornik tjedna i ispis.
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
-import { ArrowUpRight, ChevronLeft, ChevronRight, Copy, Layers, Loader2, Lock, MoreHorizontal, Pencil, Plus, Printer, RotateCcw, SlidersHorizontal, Trash2, X } from 'lucide-react'
+import { ArrowUpRight, ChevronLeft, ChevronRight, Copy, Layers, Loader2, Lock, MoreHorizontal, Pencil, Plus, Printer, RotateCcw, Trash2, X } from 'lucide-react'
 import { Collapse } from '@/components/ui/collapse'
 import {
   WEEKLY_SETS, resolveSets, rowLabels, isManual, canMakeBackoff, fmtFactor,
@@ -82,94 +82,116 @@ export function PlanSets({ we, workout, fallback }: { we: WorkoutExercise; worko
   }
   const canRemove = (i: number) => ex.rows.length > 1 && (flat || ex.rows[i].kind !== 'top' || ex.rows.filter(r => r.kind === 'top').length > 1)
 
+  const kOn = ex.method === 'fatigue'
+  const impact = impactOfWe(w.refs, workout, we)
+  // "T2" → "2", "BO3" → "3"
+  const nth = (label: string) => label.replace(/^\D+/, '')
+
   return (
     <div className="tp-sets pl-sets">
-      <div className="pl-sets-bar">
-        <label className="pl-pri">
-          <span className="tp-label">Prioritet</span>
-          <select value={ex.priority} onChange={e => { const p = e.target.value as Priority; edit(x => { x.priority = p }) }}
-            title="Prioritet vrijedi za sve serije vježbe">
-            {PRIORITIES.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}
-          </select>
-        </label>
-        <span><span className="tp-label">Metoda</span><b>{METHOD_LABEL[ex.method]}</b></span>
-        {ex.method === 'fatigue' && <span><span className="tp-label">K</span><b>{fmtFactor(ex.k)}</b></span>}
-        {ex.method === 'fixed' && <span><span className="tp-label">Pad</span><b>{numText(ex.drop)} %</b></span>}
-        {lift && <span><span className="tp-label">e1RM</span><b>{e1 != null ? `${kgText(e1)} kg` : '—'}</b></span>}
-        <button type="button" className="te-sets" onClick={() => w.openExerciseSettings(we, workout)}><SlidersHorizontal size={12} /> Metoda i K</button>
-      </div>
-
-      <div className="set-log-header pl-grid">
-        <div><span className="slh-lbl">SET</span></div>
-        <div><span className="slh-lbl">KG</span></div>
-        <div><span className="slh-lbl">REPS</span></div>
-        <div><span className="slh-lbl">RPE</span></div>
-        <div><span className="slh-lbl">E1RM</span></div>
-        <div><span className="slh-lbl">{flat ? '' : 'TOP'}</span></div>
-      </div>
-
-      {ex.rows.map((r, i) => {
-        const rs = res[i]
-        const isTop = r.kind === 'top'
-        // ravne serije su ručni unos: ↺ tamo samo makne vlastitu formulu
-        const custom = flat ? !!r.f : (isManual(r) || !!r.f)
-        const showFormula = !flat || !!r.f
-        return (
-          <div key={i} className="tp-set">
-            {!flat && <div aria-hidden className={'pl-role ' + (isTop ? 'top' : 'bo')} />}
-            <div className="set-log-row pl-grid">
-              <div className="pl-set-n">
-                <span>S{i + 1}</span>
-                {!flat && <em className={isTop ? 'top' : ''}>{labels[i]}</em>}
-              </div>
-              <div>
-                <PlanInput value={rs?.kg != null ? numText(rs.kg) : ''} placeholder="kg" label={`Kilaža serije ${i + 1}`}
-                  className={rs?.auto ? 'auto' : ''} onCommit={v => commitKg(i, v)} />
-              </div>
-              <div>
-                <PlanInput value={r.reps != null ? String(r.reps) : ''} placeholder="pon." mode="numeric" label={`Ponavljanja serije ${i + 1}`}
-                  onCommit={v => { const n = parseNum(v); setRow(i, { reps: n != null && n >= 1 ? Math.round(n) : null }) }} />
-              </div>
-              <div>
-                <PlanInput value={numText(r.rpe)} placeholder="—" label={`RPE serije ${i + 1}`}
-                  onCommit={v => { const n = parseNum(v); setRow(i, { rpe: n != null && n >= 1 && n <= 10 ? Math.round(n * 2) / 2 : null }) }} />
-              </div>
-              <div className="pl-e1">{rs?.e1rm != null ? kgText(rs.e1rm) : '–'}</div>
-              <div>
-                {flat ? (
-                  <button type="button" className="pl-x" disabled={!canRemove(i)} onClick={() => edit(e => { e.rows.splice(i, 1) })}
-                    aria-label={`Ukloni seriju ${i + 1}`} title="Ukloni seriju"><X size={13} /></button>
-                ) : (
-                  <button type="button" className={'pl-star' + (isTop ? ' on' : '')} aria-pressed={isTop}
-                    disabled={isTop && !canMakeBackoff(ex.rows, i)}
-                    title={isTop ? 'Top set · klikni za back-off' : 'Back-off · klikni za top set'}
-                    onClick={() => setRow(i, isTop ? { kind: 'backoff', rpe: null } : { kind: 'top', rpe: r.rpe ?? 8 })}>{isTop ? '★' : '☆'}</button>
-                )}
-              </div>
-            </div>
-            {showFormula && (
-              <div className="pl-f-row">
-                <span className="tp-label">Formula</span>
-                <button type="button" className="pl-f" onClick={() => w.openFormula(we, workout, i)} title="Izmijeni formulu serije">
-                  <span>{rs?.formula ?? '—'}</span>{rs?.kg != null && rs.auto && <b>{kgText(rs.kg)} kg</b>}<Pencil size={11} aria-hidden />
-                </button>
-                {custom && (
-                  <button type="button" className="pl-x" title="Vrati izračun (makni ručnu kilažu i formulu)" aria-label="Vrati izračun"
-                    onClick={() => setRow(i, flat ? { f: null, manual: true } : { kg: null, manual: false, f: null })}><RotateCcw size={12} /></button>
-                )}
-                {!flat && (
-                  <button type="button" className="pl-x" disabled={!canRemove(i)} onClick={() => edit(e => { e.rows.splice(i, 1) })}
-                    aria-label={`Ukloni seriju ${i + 1}`} title="Ukloni seriju"><X size={13} /></button>
-                )}
-              </div>
-            )}
+      {/* okvir vježbe: mišići, zamor, K i mogući utjecaj (Walterov planer) */}
+      <dl className={'pl-info ' + (lift ? 'pl-info--4' : 'pl-info--3')}>
+        <div><dt className="tp-label">Mišići</dt><dd>{ex.item.muscles || '—'}</dd></div>
+        <div><dt className="tp-label">Zamor</dt><dd><LevelBadge level={ex.level} full onClick={w.openFatigue} /></dd></div>
+        {/* pomoćne vježbe nemaju K (kao u Walterovom planeru) */}
+        {lift && (
+          <div>
+            <dt className="tp-label">Koeficijent K</dt>
+            <dd><b>{fmtFactor(ex.k)}</b>{!kOn && <small>neaktivan</small>}</dd>
           </div>
-        )
-      })}
+        )}
+        <div>
+          <dt className="tp-label">Mogući utjecaj{impact.when ? ` · ${impact.when}` : ''}</dt>
+          <dd className={impact.hit ? 'hit' : ''}>{impact.hit ? impact.text : impact.when ? 'Bez očekivanog preklapanja' : 'Nema SBD treninga u iduća 3 dana'}</dd>
+        </div>
+      </dl>
+
+      <div className="pl-tbl-wrap">
+        <table className="pl-tbl">
+          <colgroup>
+            <col className="c-n" /><col className="c-pri" /><col className="c-set" /><col className="c-num" /><col className="c-num" />
+            <col className="c-kg" /><col className="c-btn" /><col className="c-e1" /><col /><col className="c-btn" />
+          </colgroup>
+          <thead>
+            <tr>
+              <th scope="col">#</th>
+              <th scope="col">Prioritet</th>
+              <th scope="col">Serija</th>
+              <th scope="col">Pon.</th>
+              <th scope="col">RPE</th>
+              <th scope="col">Kg</th>
+              <th scope="col"><span className="ui-sr-only">Vrati izračun</span></th>
+              <th scope="col">e1RM</th>
+              <th scope="col">Formula</th>
+              <th scope="col"><span className="ui-sr-only">Ukloni</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            {ex.rows.map((r, i) => {
+              const rs = res[i]
+              const isTop = r.kind === 'top'
+              // ravne serije su ručni unos: ↺ tamo samo makne vlastitu formulu
+              const custom = flat ? !!r.f : (isManual(r) || !!r.f)
+              const role = flat ? `Radna ${i + 1}` : `${isTop ? 'Top set' : 'Back-off'} ${nth(labels[i])}`
+              return (
+                <tr key={i} className={!flat && isTop ? 'is-top' : undefined}>
+                  <td className="pl-tn">{i + 1}</td>
+                  <td>
+                    <select className="pl-sel" value={ex.priority} aria-label={`Prioritet serije ${i + 1}`} title="Prioritet vrijedi za sve serije vježbe"
+                      onChange={e => { const p = e.target.value as Priority; edit(x => { x.priority = p }) }}>
+                      {PRIORITIES.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}
+                    </select>
+                  </td>
+                  <td>
+                    {flat ? <span className="pl-role-t">{role}</span> : (
+                      <button type="button" role="switch" aria-checked={isTop} aria-label={`Serija ${i + 1} je top set`}
+                        className={'pl-sw' + (isTop ? ' on' : '')} disabled={isTop && !canMakeBackoff(ex.rows, i)}
+                        title={isTop ? 'Top set · klikni za back-off' : 'Back-off · klikni za top set'}
+                        onClick={() => setRow(i, isTop ? { kind: 'backoff', rpe: null } : { kind: 'top', rpe: r.rpe ?? 8 })}>
+                        <span className="pl-sw-track" aria-hidden><span className="pl-sw-knob" /></span>
+                        <span className="pl-role-t">{role}</span>
+                      </button>
+                    )}
+                  </td>
+                  <td>
+                    <PlanInput value={r.reps != null ? String(r.reps) : ''} placeholder="pon." mode="numeric" label={`Ponavljanja serije ${i + 1}`}
+                      onCommit={v => { const n = parseNum(v); setRow(i, { reps: n != null && n >= 1 ? Math.round(n) : null }) }} />
+                  </td>
+                  <td>
+                    <PlanInput value={numText(r.rpe)} placeholder="—" label={`RPE serije ${i + 1}`}
+                      onCommit={v => { const n = parseNum(v); setRow(i, { rpe: n != null && n >= 1 && n <= 10 ? Math.round(n * 2) / 2 : null }) }} />
+                  </td>
+                  <td>
+                    <PlanInput value={rs?.kg != null ? numText(rs.kg) : ''} placeholder="kg" label={`Kilaža serije ${i + 1}`}
+                      className={rs?.auto ? 'auto' : ''} onCommit={v => commitKg(i, v)} />
+                  </td>
+                  <td>
+                    <button type="button" className="pl-x" disabled={!custom} title="Vrati izračun (makni ručnu kilažu i formulu)" aria-label={`Vrati izračun serije ${i + 1}`}
+                      onClick={() => setRow(i, flat ? { f: null, manual: true } : { kg: null, manual: false, f: null })}><RotateCcw size={12} /></button>
+                  </td>
+                  <td className="pl-e1">{rs?.e1rm != null ? kgText(rs.e1rm) : '–'}</td>
+                  <td>
+                    <button type="button" className="pl-f" onClick={() => w.openFormula(we, workout, i)} title="Izmijeni formulu serije">
+                      <span>{rs?.formula ?? '—'}</span><Pencil size={11} aria-hidden />
+                    </button>
+                  </td>
+                  <td>
+                    <button type="button" className="pl-x" disabled={!canRemove(i)} onClick={() => edit(e => { e.rows.splice(i, 1) })}
+                      aria-label={`Ukloni seriju ${i + 1}`} title="Ukloni seriju"><X size={13} /></button>
+                  </td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
 
       <div className="pl-sets-foot">
         <button type="button" className="te-sets" onClick={() => edit(addRow)}><Plus size={12} /> {flat ? 'Dodaj seriju' : 'Dodaj back-off'}</button>
-        <span>{flat ? 'Ravne serije · kilaže upisuješ ručno · sprema se automatski' : 'T = top set · BO = back-off · ljubičasto = izračunato · sprema se automatski'}</span>
+        <span>
+          {lift && e1 != null ? `e1RM ${kgText(e1)} kg · ` : ''}
+          {flat ? 'Ravne serije · kilaže upisuješ ručno' : 'T = top set · BO = back-off · ljubičasto = izračunato'} · klikni formulu za izmjenu · sprema se automatski
+        </span>
       </div>
     </div>
   )
@@ -189,7 +211,6 @@ export function ExerciseMeta({ we, workout }: { we: WorkoutExercise; workout: Wo
     <div className="pl-meta">
       <span>{g !== 'ACC' ? g : groupLabel(item.group)}</span>
       {meta?.priority && <span>{PRIORITIES.find(p => p.id === meta.priority)?.label}</span>}
-      {item.muscles && <span className="pl-meta-mus">{item.muscles}</span>}
       {method && (
         <span>{METHOD_LABEL[method]}{method === 'fatigue' ? ` · K ${fmtFactor(meta?.k ?? defaultK(item))}` : method === 'fixed' ? ` · −${numText(meta?.drop ?? 10)} %` : ''}</span>
       )}
