@@ -21,6 +21,7 @@ import { BlockSuggestionsProvider } from '../training/block-suggestions'
 import type { Block, Week, Workout, WorkoutExercise, Exercise, BlockSummary } from '../training/types'
 import { useWalter, WalterProvider } from './planer/walter'
 import { CopyBlockDialog } from './planer/dialogs'
+import { DateField } from '@/components/ui/date-field'
 
 const supabase = createClient()
 const SectionLoader = () => (
@@ -883,8 +884,8 @@ function PlaningTab({ phases, competitionSel, athleteId, onCompetitionChange, ne
                       <div className="field"><label>Naziv</label>
                         <input value={editLabel} onChange={e => setEditLabel(e.target.value)} placeholder="Naziv faze" aria-label="Naziv faze" /></div>
                       <div className="plan-dates">
-                        <div className="field"><label>Od</label><input type="date" value={editStart} onChange={e => setEditStart(e.target.value)} aria-label="Početak faze" /></div>
-                        <div className="field"><label>Do</label><input type="date" value={editEnd} onChange={e => setEditEnd(e.target.value)} aria-label="Kraj faze" /></div>
+                        <div className="field"><label>Od</label><DateField value={editStart} onChange={setEditStart} ariaLabel="Početak faze" /></div>
+                        <div className="field"><label>Do</label><DateField value={editEnd} onChange={setEditEnd} ariaLabel="Kraj faze" /></div>
                       </div>
                       <div className="field"><label>Boja</label><PhaseSwatches colors={PHASE_COLORS} value={editColor} onChange={setEditColor} /></div>
                       <div className="plan-actions">
@@ -912,8 +913,8 @@ function PlaningTab({ phases, competitionSel, athleteId, onCompetitionChange, ne
               <div className="field"><label>Naziv</label>
                 <input value={newPhaseLabel} onChange={e => setNewPhaseLabel(e.target.value)} placeholder="npr. Volumen, Deload…" aria-label="Naziv nove faze" /></div>
               <div className="plan-dates">
-                <div className="field"><label>Od</label><input type="date" value={newPhaseStart} onChange={e => setNewPhaseStart(e.target.value)} aria-label="Početak nove faze" /></div>
-                <div className="field"><label>Do</label><input type="date" value={newPhaseEnd} onChange={e => setNewPhaseEnd(e.target.value)} aria-label="Kraj nove faze" /></div>
+                <div className="field"><label>Od</label><DateField value={newPhaseStart} onChange={setNewPhaseStart} ariaLabel="Početak nove faze" /></div>
+                <div className="field"><label>Do</label><DateField value={newPhaseEnd} onChange={setNewPhaseEnd} ariaLabel="Kraj nove faze" /></div>
               </div>
               <div className="field"><label>Boja</label><PhaseSwatches colors={PHASE_COLORS} value={newPhaseColor} onChange={setNewPhaseColor} /></div>
               <button className="btn-a primary plan-add-btn" onClick={onAdd} disabled={savingPhase || !canAdd}>

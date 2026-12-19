@@ -6,6 +6,7 @@ import { ArrowLeft, ArrowRight, Send, Check } from 'lucide-react'
 import { CONSENT, CONSENT_VERSION } from '@/lib/legal'
 import StarSky from '@/app/components/site/StarSky'
 import { COACHES, coachBySlug } from '@/lib/coaching'
+import { DateField } from '@/components/ui/date-field'
 import '@/app/site.css'
 
 // ── Types ──────────────────────────────────────────────────────────
@@ -782,7 +783,13 @@ export default function SurveyPage() {
                 {stepTitle('Upoznajmo', 'se')}
                 <div className="sv-grid">
                   {clubInput('full_name', 'Ime i prezime', 'Ime i prezime', { autoComplete: 'name' }, 'sv-m-full')}
-                  {clubInput('birth_date', 'Datum rođenja', '', { type: 'date', max: today, autoComplete: 'bday' }, 'sv-m-full')}
+                  <div className="s-field sv-m-full">
+                    <label htmlFor="f-birth_date">Datum rođenja</label>
+                    {/* otvara se na godinama: do godine rođenja bez listanja mjesec po mjesec */}
+                    <DateField id="f-birth_date" value={form.birth_date} onChange={v => set('birth_date', v)} max={today}
+                      className={cls('birth_date')} tone="public" startView="years" defaultMonth={`${new Date().getFullYear() - 25}-01-01`} />
+                    {errMsg(fieldErrors.birth_date)}
+                  </div>
                   {clubInput('citizenship', 'Državljanstvo', 'npr. Hrvatsko')}
                   {clubInput('residence', 'Mjesto prebivališta', 'npr. Zagreb')}
                   {clubInput('email', 'Email adresa', 'tvoj@email.com', { type: 'email', autoComplete: 'email' }, 'sv-m-full')}

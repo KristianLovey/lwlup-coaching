@@ -5,6 +5,7 @@ import { Command } from 'cmdk'
 import * as Dialog from '@radix-ui/react-dialog'
 import { X, ChevronDown, ChevronRight, Check, Search, SlidersHorizontal } from 'lucide-react'
 import { Collapse } from '@/components/ui/collapse'
+import { DateField } from '@/components/ui/date-field'
 import { createClient } from '@/lib/supabase/client'
 
 const supabase = createClient()
@@ -24,7 +25,9 @@ export function CalcInput({ label, value, onChange, type = 'number', step = '1',
   return (
     <label className="tp-field">
       <span className="tp-label">{label}</span>
-      <input type={type} value={value} onChange={e => onChange(e.target.value)} step={step} min={min} max={max} placeholder={placeholder} />
+      {type === 'date'
+        ? <DateField value={value} onChange={onChange} min={min} max={max} />
+        : <input type={type} value={value} onChange={e => onChange(e.target.value)} step={step} min={min} max={max} placeholder={placeholder} />}
     </label>
   )
 }

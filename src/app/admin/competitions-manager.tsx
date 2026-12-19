@@ -9,6 +9,7 @@ import Image from 'next/image'
 import { createClient } from '@/lib/supabase/client'
 import { Plus, Trash2, Check, Loader2, ChevronDown, Users, Trophy, Calendar, MapPin, X, Edit3 } from 'lucide-react'
 import { clickable } from '@/lib/a11y'
+import { DateField } from '@/components/ui/date-field'
 
 const supabase = createClient()
 
@@ -161,7 +162,9 @@ export function CompetitionsManager() {
             ].map(f => (
               <label key={f.key} className="tp-field">
                 <span className="tp-label">{f.label}</span>
-                <input type={f.type ?? 'text'} value={(newComp as any)[f.key]} onChange={e => setNewComp(x => ({ ...x, [f.key]: e.target.value }))} placeholder={f.placeholder} />
+                {f.type === 'date'
+                  ? <DateField value={(newComp as any)[f.key]} onChange={v => setNewComp(x => ({ ...x, [f.key]: v }))} />
+                  : <input type={f.type ?? 'text'} value={(newComp as any)[f.key]} onChange={e => setNewComp(x => ({ ...x, [f.key]: e.target.value }))} placeholder={f.placeholder} />}
               </label>
             ))}
           </div>

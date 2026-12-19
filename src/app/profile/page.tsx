@@ -7,6 +7,7 @@ import { Plus, Trash2, Loader2, Pencil, Check, X } from 'lucide-react'
 import { AppNav, AVATARS, AvatarSvg } from '../training/training-components'
 import { ProgressIcon, RecordIcon, RankIcon, SettingsIcon } from '../training/training-icons'
 import { Collapse } from '@/components/ui/collapse'
+import { DateField } from '@/components/ui/date-field'
 import { isPerfMode, setPerfMode } from '@/lib/perf-mode'
 
 const supabase = createClient()
@@ -648,7 +649,7 @@ function AddPrForm({ prLift, prReps, onAdd }: {
         </label>
         <label className="tp-field">
           <span className="tp-label">Datum</span>
-          <input type="date" value={date} onChange={e => setDate(e.target.value)} />
+          <DateField value={date} onChange={setDate} />
         </label>
         <button type="button" className="tp-btn tp-btn--fill" onClick={submit} disabled={saving || !weight}>
           {saving ? <Loader2 size={14} style={{ animation: 'spin 1s linear infinite' }} /> : <Plus size={14} />} Upiši

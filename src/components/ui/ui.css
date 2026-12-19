@@ -58,15 +58,29 @@
 .ui-cmd-empty { padding: 12px 14px; color: rgba(255, 255, 255, 0.55); font-size: 0.75rem; font-family: var(--fm); }
 /* ── polje za datum i kalendar (date-field.tsx) ──
    Scopano pod panel ili .ui-cal: admin resetira gumbe s `.lwl-admin-os button` (0,1,1). */
+.ui-date { display: inline-flex; align-items: center; gap: 8px; text-align: left; cursor: pointer; }
 .lwl-panel .ui-date, .lwl-admin-os .ui-date { display: inline-flex; align-items: center; gap: 8px; height: 32px; box-sizing: border-box; padding: 0 12px 0 10px; border: 1px solid var(--t-border-hi); border-radius: var(--t-r-sm); background: var(--t-s2); color: var(--text, #f5f4f1); font-family: var(--fb); font-size: 0.8rem; font-variant-numeric: tabular-nums; white-space: nowrap; cursor: pointer; transition: border-color 0.15s, background 0.15s; }
 .lwl-panel .ui-date:hover, .lwl-admin-os .ui-date:hover { background: var(--t-s3); }
 .lwl-panel .ui-date[data-state="open"], .lwl-admin-os .ui-date[data-state="open"] { border-color: var(--text, #f5f4f1); }
 .ui-date svg { flex: none; color: var(--text-dim, rgba(255, 255, 255, 0.65)); }
-.ui-date .ph { color: var(--text-muted, rgba(255, 255, 255, 0.5)); }
+.ui-date-ph { color: var(--text-muted, rgba(255, 255, 255, 0.5)); }
+/* u obrascima preuzima mjeru okolnih polja */
+:is(.lwl-panel, .lwl-admin-os) .tp-field .ui-date { width: 100%; height: 46px; padding: 0 14px; font-size: 1rem; font-weight: 600; }
+:is(.lwl-panel, .lwl-admin-os) .tp-field .ui-date-ph { font-weight: 400; }
+.lwl-admin-os .field .ui-date { width: 100%; height: auto; padding: 10px 12px; border-color: var(--border); border-radius: var(--t-r); background: var(--surface-2); font-family: var(--font-body); font-size: 14px; }
+.lwl-admin-os .field .ui-date[data-state="open"] { border-color: var(--accent); }
+/* javne stranice (upitnik): okidač nosi .s-input, kalendar oštre rubove i Inter */
+.ui-date.is-public .ui-date-ph { color: var(--s-faint, rgba(255, 255, 255, 0.4)); }
+.ui-date.is-public[data-state="open"] { border-color: #fff; }
+.ui-cal.is-public, .ui-cal.is-public :is(.ui-cal-nav, .ui-cal-t, .ui-cal-d, .ui-cal-btn) { border-radius: 0; font-family: var(--fm); }
+.ui-cal.is-public .ui-cal-t { font-family: var(--fd); }
 
 .ui-cal { width: 276px; box-sizing: border-box; padding: 12px; background: var(--t-s1); border: 1px solid var(--t-border-hi); border-radius: var(--t-r); box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8); color: var(--text, #f5f4f1); font-family: var(--fb); }
 .ui-cal-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
-.ui-cal-t { font-family: var(--fd); font-size: 1.05rem; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase; }
+.ui-cal .ui-cal-t { padding: 4px 10px; border: 0; border-radius: var(--t-r-sm); background: none; color: var(--text, #f5f4f1); font-family: var(--fd); font-size: 1.05rem; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase; cursor: pointer; transition: background 0.15s; }
+.ui-cal .ui-cal-t:hover { background: var(--t-s3); }
+.ui-cal-g3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.ui-cal .ui-cal-g3 .ui-cal-d { height: 46px; font-size: 0.86rem; text-transform: uppercase; }
 .ui-cal .ui-cal-nav { display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 1px solid var(--t-border); border-radius: var(--t-r-sm); background: var(--t-s2); color: var(--text-dim, rgba(255, 255, 255, 0.65)); cursor: pointer; transition: color 0.15s, border-color 0.15s; }
 .ui-cal .ui-cal-nav:hover { color: var(--text, #f5f4f1); border-color: var(--t-border-hi); }
 .ui-cal-g { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
@@ -76,10 +90,12 @@
 .ui-cal .ui-cal-d.out { color: var(--text-faint, rgba(255, 255, 255, 0.3)); }
 .ui-cal .ui-cal-d.now { border-color: var(--t-border-hi); font-weight: 700; }
 .ui-cal .ui-cal-d.now::after { content: ''; position: absolute; left: 50%; bottom: 4px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--accent, #ef3535); }
+.ui-cal .ui-cal-d:disabled { opacity: 0.28; cursor: default; background: none; }
 .ui-cal .ui-cal-d.sel { border-color: transparent; background: var(--text, #f5f4f1); color: var(--t-bg, #0a0a0a); font-weight: 700; }
 .ui-cal-f { display: flex; justify-content: space-between; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--t-border); }
 .ui-cal .ui-cal-btn { height: 28px; padding: 0 12px; border: 1px solid var(--t-border-hi); border-radius: var(--t-r-sm); background: var(--t-s2); color: var(--text-dim, rgba(255, 255, 255, 0.65)); font-family: var(--fb); font-size: 0.62rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; cursor: pointer; transition: color 0.15s, background 0.15s; }
-.ui-cal .ui-cal-btn:hover { background: var(--t-s3); color: var(--text, #f5f4f1); }
+.ui-cal .ui-cal-btn:hover:not(:disabled) { background: var(--t-s3); color: var(--text, #f5f4f1); }
+.ui-cal .ui-cal-btn:disabled { opacity: 0.4; cursor: default; }
 
 @keyframes ui-drop { from { opacity: 0; transform: translateY(-6px); } }
 @keyframes ui-rise { from { opacity: 0; transform: translateY(6px); } }
