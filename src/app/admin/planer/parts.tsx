@@ -256,35 +256,32 @@ export function WeekVolume({ week }: { week: Week }) {
   const vol = weekVolumeOf(week)
   const deload = w.isDeload(week.week_number)
   return (
-    <div className="pl-vol">
-      <span className="tp-label">{deload ? 'Deload · tjedni volumen' : 'Tjedni volumen'}</span>
+    <section className="pl-vol" aria-label={deload ? 'Deload · tjedni volumen' : 'Tjedni volumen'}>
+      <span className="tp-label pl-vol-h">{deload ? 'Deload · tjedni volumen' : 'Tjedni volumen'}</span>
       {LIFTS.map(l => {
         const v = vol.lifts[l]
         const r = WEEKLY_SETS[l]
-        // deload: bez raspona, traka i upozorenja
-        if (deload) {
-          return (
-            <span key={l} className="pl-vol-l" title="Deload: bez raspona">
-              <small>{l}</small><b>{v.sets}</b>{v.days > 0 && <i>{v.days}× tj.</i>}
-            </span>
-          )
-        }
-        const st = statusText(v.status, v.sets, r)
+        // deload: bez raspona, trake i upozorenja
+        const st = deload ? null : statusText(v.status, v.sets, r)
         return (
-          <span key={l} className={'pl-vol-l lift ' + v.status} title={`Cilj ${r.min}–${r.max} serija · ${st}`}>
-            <span className="pl-vol-top">
-              <small>{l}</small><b>{v.sets}</b><em>/ {r.min}–{r.max}</em>{v.days > 0 && <i>{v.days}× tj.</i>}
-              <span className="pl-vol-st">{st}</span>
-            </span>
-            <VolumeBar sets={v.sets} range={r} />
-          </span>
+          <div key={l} className={'pl-vol-c' + (deload ? '' : ' ' + v.status)} title={st ? `Cilj ${r.min}–${r.max} serija · ${st}` : 'Deload: bez raspona'}>
+            <span className="pl-vol-top"><small>{l}</small>{v.days > 0 && <i>{v.days}× tjedno</i>}<b>{v.sets}</b></span>
+            {st ? (<>
+              <VolumeBar sets={v.sets} range={r} />
+              <span className="pl-vol-sub"><span>Cilj {r.min}–{r.max}</span><em>{st}</em></span>
+            </>) : <span className="pl-vol-sub"><span>Deload · bez raspona</span></span>}
+          </div>
         )
       })}
-      <button type="button" className="pl-vol-l acc" onClick={() => w.openAcc(week)} title="Pomoćne po mišićnim skupinama">
-        <small>Pomoćne</small><b>{vol.acc}</b><ChevronRight size={12} aria-hidden />
+      <button type="button" className="pl-vol-c acc" onClick={() => w.openAcc(week)} title="Pomoćne po mišićnim skupinama">
+        <span className="pl-vol-top"><small>Pomoćne</small><b>{vol.acc}</b></span>
+        <span className="pl-vol-sub"><span>Po skupinama</span><ChevronRight size={12} aria-hidden /></span>
       </button>
-      <span className="pl-vol-l total"><small>Ukupno</small><b>{vol.total}</b></span>
-    </div>
+      <div className="pl-vol-c total">
+        <span className="pl-vol-top"><small>Ukupno</small><b>{vol.total}</b></span>
+        <span className="pl-vol-sub"><span>serija u tjednu</span></span>
+      </div>
+    </section>
   )
 }
 
@@ -423,7 +420,8 @@ function DayColumn({ workout, index, onOpen }: { workout: Workout; index: number
       </header>
       {exs.length > 0 ? (
         <table className="pl-mini">
-          <thead><tr><th>Serija</th><th>Pon.</th><th>RPE</th><th>Kg</th><th>e1RM</th></tr></thead>
+          <colgroup><col className="m-set" /><col className="m-n" /><col className="m-n" /><col className="m-kg" /><col /></colgroup>
+          <thead><tr><th scope="col">Serija</th><th scope="col">Pon.</th><th scope="col">RPE</th><th scope="col">Kg</th><th scope="col">e1RM</th></tr></thead>
           {exs.map(we => <MiniExercise key={we.id} we={we} workout={workout} onOpen={() => onOpen(we.id)} />)}
         </table>
       ) : <p className="pl-col-empty">Nema vježbi. Klikni „Dodaj vježbu”.</p>}
@@ -451,7 +449,7 @@ function MiniExercise({ we, workout, onOpen }: { we: WorkoutExercise; workout: W
       <tr className="pl-mini-h">
         <th colSpan={5}>
           <div>
-            <button type="button" className="pl-mini-name" onClick={onOpen} title="Uredi serije">{name}</button>
+            <button type="button" className="pl-mini-name" onClick={onOpen} title={`${name} · uredi serije`}>{name}</button>
             {pri && <span className="pl-mini-pri">{PRIORITIES.find(p => p.id === pri)?.label}</span>}
             <LevelBadge level={level} onClick={() => w.openInfo(we, workout)} />
             {ex?.locked || workout.completed
@@ -462,15 +460,19 @@ function MiniExercise({ we, workout, onOpen }: { we: WorkoutExercise; workout: W
       </tr>
       {!ex ? (
         <tr><td colSpan={5} className="pl-mini-wait">{snap.error ? 'Serije se nisu učitale' : 'Učitavanje…'}</td></tr>
-      ) : ex.rows.map((r, ri) => (
-        <tr key={ri} className="pl-mini-r" onClick={onOpen}>
-          <td>{labels[ri]}</td>
-          <td>{r.reps ?? '–'}</td>
-          <td>{r.rpe != null ? numText(r.rpe) : '–'}</td>
-          <td className={res[ri]?.auto ? 'auto' : ''}>{kgText(res[ri]?.kg)}</td>
-          <td className="e1">{res[ri]?.e1rm != null ? kgText(res[ri].e1rm) : '–'}</td>
-        </tr>
-      ))}
+      ) : ex.rows.map((r, ri) => {
+        const kg = res[ri]?.kg
+        const e1 = res[ri]?.e1rm
+        return (
+          <tr key={ri} className={'pl-mini-r' + (ex.method !== 'flat' && r.kind === 'top' ? ' top' : '')} onClick={onOpen}>
+            <td>{labels[ri]}</td>
+            <td className={r.reps == null ? 'nil' : ''}>{r.reps ?? '–'}</td>
+            <td className={r.rpe == null ? 'nil' : ''}>{r.rpe != null ? numText(r.rpe) : '–'}</td>
+            <td className={kg == null ? 'nil' : res[ri]?.auto ? 'auto' : 'kg'}>{kgText(kg)}</td>
+            <td className={e1 == null ? 'nil' : 'e1'}>{e1 != null ? kgText(e1) : '–'}</td>
+          </tr>
+        )
+      })}
     </tbody>
   )
 }
