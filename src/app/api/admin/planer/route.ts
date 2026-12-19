@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient } from '@supabase/supabase-js'
+import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 
 /**
  * Walterov planer: spremanje bloka i kopija bloka.
@@ -19,11 +19,11 @@ import { createClient } from '@supabase/supabase-js'
  * jedina zaštita (trener smije samo svoje liftere).
  */
 
-const adminClient = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!,
-  { auth: { autoRefreshToken: false, persistSession: false } },
-)
+const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
+// Bez ključa (npr. lokalno) modul se mora učitati, da POST vrati razumljivu poruku umjesto HTML 500.
+const adminClient: SupabaseClient = serviceKey
+  ? createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } })
+  : (null as unknown as SupabaseClient)
 
 const MAX_SETS = 20
 
@@ -73,6 +73,9 @@ function upsertError(u: Upsert): string | null {
 }
 
 export async function POST(req: NextRequest) {
+  if (!serviceKey) {
+    return NextResponse.json({ error: 'Spremanje ne radi: na serveru nije postavljen SUPABASE_SERVICE_ROLE_KEY (lokalno ga dodaj u .env.local).' }, { status: 500 })
+  }
   try {
     const body = await req.json()
     if (body?.action === 'copy') return copyBlock(req, body)
