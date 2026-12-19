@@ -10,15 +10,13 @@
  */
 import type { SupabaseClient } from '@supabase/supabase-js'
 import {
-  K_DEFAULT, FIXED_DROP, resolveSets, encodeRows, decodeRow, weeklyVolume,
+  K_DEFAULT, FIXED_DROP, resolveSets, encodeRows, decodeRow,
   type ExerciseMethod, type ExerciseCalc, type SetRow, type ResolvedSet, type Lift, type Formula, type StoredLog,
 } from '@/lib/block-programming'
 import {
-  describeExercise, catalogItem, volumeGroup, nextTraining, possibleImpact, nextSbdWithin3, accSuggestions, whenLabel,
-  type CatalogItem, type GroupId, type Level, type PlanDayRef,
+  describeExercise, catalogItem, volumeGroup,
+  type CatalogItem, type Level,
 } from './catalog'
-
-export const TEMPLATE_MARK = '__template__'
 
 export type Priority = 'glavni' | 'sekundarni' | 'tercijarni' | 'cetvrti' | 'pomocna'
 export const PRIORITIES: { id: Priority; label: string }[] = [
@@ -28,7 +26,6 @@ export const PRIORITIES: { id: Priority; label: string }[] = [
   { id: 'cetvrti', label: 'Četvrti' },
   { id: 'pomocna', label: 'Pomoćna' },
 ]
-export const priorityLabel = (p: Priority) => PRIORITIES.find(x => x.id === p)?.label ?? p
 
 export const METHOD_LABEL: Record<ExerciseMethod, string> = {
   fatigue: 'Prema zamoru',
@@ -116,44 +113,6 @@ export const resolveExercise = (ex: PExercise, s: Settings): ResolvedSet[] => re
 
 export const isDeload = (b: PBlock, weekNumber: number) => b.settings.deload.includes(weekNumber)
 export const daySets = (d: PDay) => d.exercises.reduce((n, e) => n + e.rows.length, 0)
-export const weekSets = (w: PWeek) => w.days.reduce((n, d) => n + daySets(d), 0)
-
-export function weekVolume(w: PWeek) {
-  return weeklyVolume(w.days.map(d => d.exercises.map(e => ({ group: volumeGroup(e.item.group), sets: e.rows.length }))))
-}
-
-/** ACC serije tjedna po mišićnoj skupini. */
-export function accByGroup(w: PWeek): Partial<Record<GroupId, number>> {
-  const out: Partial<Record<GroupId, number>> = {}
-  for (const d of w.days) for (const e of d.exercises) {
-    if (volumeGroup(e.item.group) !== 'ACC') continue
-    out[e.item.group] = (out[e.item.group] ?? 0) + e.rows.length
-  }
-  return out
-}
-
-// ── idući trening, utjecaj i prijedlozi ───────────────────────────
-
-const dayRef = (d: PDay): PlanDayRef => ({ date: d.date, dayName: d.dayName, exercises: d.exercises.map(e => ({ group: e.item.group, name: e.item.name })) })
-export const allDayRefs = (b: PBlock): PlanDayRef[] => b.weeks.flatMap(w => w.days.map(dayRef))
-
-export function impactOf(b: PBlock, day: PDay, ex: PExercise): { when: string; text: string; hit: boolean } {
-  const next = nextTraining(allDayRefs(b), day.date)
-  if (!next) return { when: '', text: 'Nema idućeg treninga', hit: false }
-  const hit = possibleImpact(ex.item.affects, next)
-  return { when: whenLabel(next), text: hit ?? 'Bez očekivanog preklapanja', hit: !!hit }
-}
-
-export function suggestionsFor(b: PBlock, week: PWeek, day: PDay) {
-  const next = nextSbdWithin3(allDayRefs(b), day.date)
-  const res = accSuggestions({
-    dayGroups: day.exercises.map(e => e.item.group),
-    nextGroups: next ? next.day.exercises.map(e => e.group) : [],
-    weekAccSets: accByGroup(week),
-    nextLifts: next ? next.lifts : [],
-  })
-  return { ...res, next: next ? { when: next.gap === 1 ? 'Sutra' : next.day.dayName, lifts: next.lifts } : null }
-}
 
 // ── učitavanje ────────────────────────────────────────────────────
 
@@ -162,18 +121,12 @@ const EX_SELECT = 'id, exercise_id, exercise_order, planned_sets, planned_reps, 
 const blockSelect = (planner: boolean) =>
   `id, name, athlete_id, status, ${planner ? 'planner, ' : ''}weeks(id, week_number, notes, workouts(id, day_name, workout_date, completed, workout_exercises(${EX_SELECT})))`
 
-export async function loadBlockList(db: SupabaseClient, athleteId: string): Promise<BlockListItem[]> {
-  const { data, error } = await db.from('blocks').select('id, name, status, start_date, goal').eq('athlete_id', athleteId).order('start_date', { ascending: true })
-  if (error) throw new Error(error.message)
-  return (data ?? []).filter((b: any) => b.goal !== TEMPLATE_MARK).map((b: any) => ({ id: b.id, name: b.name, status: b.status, start_date: b.start_date }))
-}
-
 export async function loadLifterMaxes(db: SupabaseClient, athleteId: string): Promise<Record<Lift, number | null>> {
   const { data } = await db.from('lifters').select('current_squat_1rm, current_bench_1rm, current_deadlift_1rm').eq('id', athleteId).maybeSingle()
   return { SQ: num(data?.current_squat_1rm), BP: num(data?.current_bench_1rm), DL: num(data?.current_deadlift_1rm) }
 }
 
-type StoredMeta = { v: 1; key?: string; priority?: Priority; method?: ExerciseMethod; k?: number; drop?: number; level?: Level | null }
+export type StoredMeta = { v: 1; key?: string; priority?: Priority; method?: ExerciseMethod; k?: number; drop?: number; level?: Level | null }
 
 function defaultPriority(item: CatalogItem): Priority {
   if (item.pct === 100) return 'glavni'
@@ -184,7 +137,8 @@ export const defaultK = (item: CatalogItem) => {
   return K_DEFAULT[g]
 }
 
-function exerciseFrom(row: any, workoutDone: boolean): PExercise {
+/** Vježba iz retka workout_exercises (sa set_logs i exercise); started = trening ili serija odrađena. */
+export function exerciseFromRow(row: any, workoutDone: boolean): PExercise {
   const ex = row.exercise ?? { id: row.exercise_id, name: 'Vježba', category: '' }
   const plan = row.set_plan ?? {}
   const meta: StoredMeta | null = plan.planner?.v === 1 ? plan.planner : null
@@ -244,7 +198,7 @@ export async function loadBlock(db: SupabaseClient, blockId: string, fallbackMax
         .map(wo => {
           const exercises = ((wo.workout_exercises ?? []) as any[])
             .sort((a, z) => (a.exercise_order ?? 0) - (z.exercise_order ?? 0))
-            .map(r => exerciseFrom(r, !!wo.completed))
+            .map(r => exerciseFromRow(r, !!wo.completed))
           return { workoutId: wo.id, dayName: wo.day_name ?? '', date: String(wo.workout_date ?? '').slice(0, 10), locked: !!wo.completed, exercises }
         }),
     }))
@@ -340,9 +294,6 @@ export function savePayload(b: PBlock): SavePayload {
 }
 
 export const hasChanges = (p: SavePayload) => !!(p.name || p.planner || p.weeks.length || p.upserts.length || p.deletes.length)
-
-/** Ima li nespremljenih promjena. Bez stupca planner postavke bloka vrijede samo do osvježavanja. */
-export const isDirty = (b: PBlock): boolean => hasChanges(savePayload(b))
 
 // ── nove vježbe i kopije ──────────────────────────────────────────
 

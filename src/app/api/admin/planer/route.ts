@@ -9,7 +9,11 @@ import { createClient } from '@supabase/supabase-js'
  *                   Započeti treninzi (trening završen ili ijedna serija odrađena)
  *                   se ne diraju; provjera je ovdje, nad svježim stanjem iz baze.
  *   action 'copy' — kopija cijelog bloka: tjedni, dani, vježbe, serije (bez
- *                   odrađenog) i postavke. Izvornik ostaje kakav jest.
+ *                   odrađenog) i postavke. Izvornik ostaje kakav jest. Uz startDate
+ *                   se svi datumi pomaknu tako da blok počinje tog dana.
+ *   action 'copyDay'  — dan (s vježbama i serijama) kao novi dan u tjednu istog liftera.
+ *   action 'copyWeek' — tjedan kao novi tjedan istog bloka, datumi pomaknuti na startDate.
+ *                   Kopije dana i tjedna vraćaju nove retke za prikaz.
  *
  * Service role jer piše po cijelom bloku liftera — zato je provjera role ovdje
  * jedina zaštita (trener smije samo svoje liftere).
@@ -72,6 +76,8 @@ export async function POST(req: NextRequest) {
   try {
     const body = await req.json()
     if (body?.action === 'copy') return copyBlock(req, body)
+    if (body?.action === 'copyDay') return copyDay(req, body)
+    if (body?.action === 'copyWeek') return copyWeek(req, body)
     if (body?.action === 'save') return saveBlock(req, body)
     return NextResponse.json({ error: 'Nepoznata radnja' }, { status: 400 })
   } catch (e: any) {
@@ -207,7 +213,7 @@ async function saveBlock(req: NextRequest, body: any) {
 }
 
 async function copyBlock(req: NextRequest, body: any) {
-  const { sourceBlockId, name } = body as { sourceBlockId?: string; name?: string }
+  const { sourceBlockId, name, startDate, status } = body as { sourceBlockId?: string; name?: string; startDate?: string; status?: string }
   if (!sourceBlockId || !name?.trim()) return NextResponse.json({ error: 'Nedostaje blok ili naziv' }, { status: 400 })
   const auth = await authorize(req, athleteOfBlock, sourceBlockId)
   if ('error' in auth) return NextResponse.json({ error: auth.error }, { status: auth.status })
@@ -225,38 +231,116 @@ async function copyBlock(req: NextRequest, body: any) {
   const src: any = res.data
   if (res.error || !src) return NextResponse.json({ error: res.error?.message ?? 'Blok nije pronađen' }, { status: 404 })
 
+  // novi početak bloka: svi datumi se pomaknu za isti broj dana (razmak dana ostaje)
+  const firstStart = src.start_date ?? ((src.weeks ?? []) as any[]).map(w => w.start_date).filter(Boolean).sort()[0] ?? null
+  const shift = isDate(startDate) && firstStart ? daysBetween(firstStart, startDate) : 0
   const { data: nb, error: nbErr } = await adminClient.from('blocks').insert({
-    athlete_id: src.athlete_id, name: name.trim().slice(0, 120), start_date: src.start_date, end_date: src.end_date,
-    status: 'planned', goal: src.goal, notes: src.notes ?? null, ...(withPlanner ? { planner: src.planner ?? null } : {}),
+    athlete_id: src.athlete_id, name: name.trim().slice(0, 120), start_date: shiftDate(src.start_date, shift), end_date: shiftDate(src.end_date, shift),
+    status: status === 'active' ? 'active' : 'planned', goal: src.goal, notes: src.notes ?? null, ...(withPlanner ? { planner: src.planner ?? null } : {}),
   }).select('id').single()
   if (nbErr || !nb) return NextResponse.json({ error: nbErr?.message ?? 'Blok nije kopiran' }, { status: 500 })
 
   const failed: string[] = []
   for (const wk of (src.weeks ?? []) as any[]) {
     const { data: nw, error: wErr } = await adminClient.from('weeks').insert({
-      block_id: nb.id, week_number: wk.week_number, start_date: wk.start_date, end_date: wk.end_date, notes: wk.notes ?? null,
+      block_id: nb.id, week_number: wk.week_number, start_date: shiftDate(wk.start_date, shift), end_date: shiftDate(wk.end_date, shift), notes: wk.notes ?? null,
     }).select('id').single()
     if (wErr || !nw) { failed.push(wErr?.message ?? 'tjedan'); continue }
     for (const wo of (wk.workouts ?? []) as any[]) {
-      const { data: nwo, error: woErr } = await adminClient.from('workouts').insert({
-        week_id: nw.id, athlete_id: src.athlete_id, day_name: wo.day_name, workout_date: wo.workout_date, completed: false, notes: wo.notes ?? null,
-      }).select('id').single()
-      if (woErr || !nwo) { failed.push(woErr?.message ?? 'dan'); continue }
-      for (const ex of (wo.workout_exercises ?? []) as any[]) {
-        const { set_logs: logs, ...fields } = ex
-        const { data: ne, error: eErr } = await adminClient.from('workout_exercises')
-          .insert({ ...fields, workout_id: nwo.id, completed: false }).select('id').single()
-        if (eErr || !ne) { failed.push(eErr?.message ?? 'vježba'); continue }
-        if (Array.isArray(logs) && logs.length) {
-          const { error: lErr } = await adminClient.from('set_logs').insert(logs.map((l: any) => ({
-            workout_exercise_id: ne.id, athlete_id: src.athlete_id, set_number: l.set_number,
-            weight_kg: l.weight_kg, reps: l.reps, rpe: l.rpe, is_top_set: l.is_top_set, completed: false,
-          })))
-          if (lErr) failed.push(lErr.message)
-        }
-      }
+      const r = await copyWorkoutInto(wo, nw.id, src.athlete_id, shiftDate(wo.workout_date, shift)!, wo.day_name)
+      failed.push(...r.failed)
     }
   }
   if (failed.length) return NextResponse.json({ error: `Kopija nije potpuna (${failed.length}): ${failed[0]}`, data: { id: nb.id } }, { status: 500 })
   return NextResponse.json({ data: { id: nb.id } })
+}
+
+// ── kopija dana i tjedna ──────────────────────────────────────────
+
+const EX_COPY = 'exercise_id, exercise_order, planned_sets, planned_reps, planned_weight_kg, planned_rpe, planned_tempo, planned_rest_seconds, target_rpe, coach_note, set_plan, '
+  + 'set_logs(set_number, weight_kg, reps, rpe, is_top_set)'
+const WORKOUT_COPY = `day_name, workout_date, notes, workout_exercises(${EX_COPY})`
+/** isti oblik kao blok u adminu: vježbe s nazivom vježbe */
+const WORKOUT_VIEW = '*, workout_exercises(*, exercise:exercises(*))'
+
+const isDate = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)
+const dayMs = (iso: string) => Date.parse(`${iso.slice(0, 10)}T00:00:00Z`)
+const daysBetween = (a: string, b: string) => Math.round((dayMs(b) - dayMs(a)) / 86400000)
+function shiftDate(iso: string | null | undefined, days: number): string | null {
+  if (!iso) return iso ?? null
+  if (!days) return iso.slice(0, 10)
+  return new Date(dayMs(iso) + days * 86400000).toISOString().slice(0, 10)
+}
+
+/** Dan s vježbama i serijama (bez odrađenog) u zadani tjedan. */
+async function copyWorkoutInto(wo: any, weekId: string, athleteId: string, date: string, dayName: string) {
+  const failed: string[] = []
+  const { data: nwo, error: woErr } = await adminClient.from('workouts').insert({
+    week_id: weekId, athlete_id: athleteId, day_name: dayName, workout_date: date, completed: false, notes: wo.notes ?? null,
+  }).select('id').single()
+  if (woErr || !nwo) return { id: null, failed: [woErr?.message ?? 'dan'] }
+  for (const ex of (wo.workout_exercises ?? []) as any[]) {
+    const { set_logs: logs, ...fields } = ex
+    const { data: ne, error: eErr } = await adminClient.from('workout_exercises')
+      .insert({ ...fields, workout_id: nwo.id, completed: false }).select('id').single()
+    if (eErr || !ne) { failed.push(eErr?.message ?? 'vježba'); continue }
+    if (Array.isArray(logs) && logs.length) {
+      const { error: lErr } = await adminClient.from('set_logs').insert(logs.map((l: any) => ({
+        workout_exercise_id: ne.id, athlete_id: athleteId, set_number: l.set_number,
+        weight_kg: l.weight_kg, reps: l.reps, rpe: l.rpe, is_top_set: l.is_top_set, completed: false,
+      })))
+      if (lErr) failed.push(lErr.message)
+    }
+  }
+  return { id: nwo.id as string, failed }
+}
+
+const blockOfWeek = async (weekId: string) => {
+  const { data } = await adminClient.from('weeks').select('block_id').eq('id', weekId).maybeSingle()
+  return (data?.block_id as string | undefined) ?? null
+}
+
+async function copyDay(req: NextRequest, body: any) {
+  const { workoutId, targetWeekId, workoutDate, dayName } = body as { workoutId?: string; targetWeekId?: string; workoutDate?: string; dayName?: string }
+  if (!workoutId || !targetWeekId || !isDate(workoutDate)) return NextResponse.json({ error: 'Nedostaje dan, tjedan ili datum' }, { status: 400 })
+  const { data: src, error } = await adminClient.from('workouts').select(`week_id, ${WORKOUT_COPY}`).eq('id', workoutId).maybeSingle()
+  if (error || !src) return NextResponse.json({ error: error?.message ?? 'Dan ne postoji' }, { status: 404 })
+  const srcBlock = await blockOfWeek((src as any).week_id)
+  const dstBlock = await blockOfWeek(targetWeekId)
+  if (!srcBlock || !dstBlock) return NextResponse.json({ error: 'Tjedan ne postoji' }, { status: 404 })
+  const auth = await authorize(req, athleteOfBlock, srcBlock)
+  if ('error' in auth) return NextResponse.json({ error: auth.error }, { status: auth.status })
+  if (dstBlock !== srcBlock && (await athleteOfBlock(dstBlock)) !== auth.athleteId) {
+    return NextResponse.json({ error: 'Dan se kopira samo istom lifteru' }, { status: 400 })
+  }
+  const name = (typeof dayName === 'string' && dayName.trim() ? dayName.trim() : (src as any).day_name ?? 'Dan').slice(0, 80)
+  const r = await copyWorkoutInto(src, targetWeekId, auth.athleteId, workoutDate, name)
+  if (!r.id) return NextResponse.json({ error: r.failed[0] ?? 'Dan nije kopiran' }, { status: 500 })
+  const { data: view } = await adminClient.from('workouts').select(WORKOUT_VIEW).eq('id', r.id).single()
+  if (r.failed.length) return NextResponse.json({ error: `Kopija nije potpuna (${r.failed.length}): ${r.failed[0]}`, data: { workout: view } }, { status: 500 })
+  return NextResponse.json({ data: { workout: view } })
+}
+
+async function copyWeek(req: NextRequest, body: any) {
+  const { weekId, weekNumber, startDate, endDate } = body as { weekId?: string; weekNumber?: number; startDate?: string; endDate?: string }
+  if (!weekId || !Number.isInteger(weekNumber) || !isDate(startDate) || !isDate(endDate)) return NextResponse.json({ error: 'Nedostaje tjedan ili datumi' }, { status: 400 })
+  const { data: src, error } = await adminClient.from('weeks').select(`block_id, start_date, notes, workouts(${WORKOUT_COPY})`).eq('id', weekId).maybeSingle()
+  if (error || !src) return NextResponse.json({ error: error?.message ?? 'Tjedan ne postoji' }, { status: 404 })
+  const w: any = src
+  const auth = await authorize(req, athleteOfBlock, w.block_id)
+  if ('error' in auth) return NextResponse.json({ error: auth.error }, { status: auth.status })
+  const { data: nw, error: wErr } = await adminClient.from('weeks').insert({
+    block_id: w.block_id, week_number: weekNumber, start_date: startDate, end_date: endDate, notes: w.notes ?? null,
+  }).select('id').single()
+  if (wErr || !nw) return NextResponse.json({ error: wErr?.message ?? 'Tjedan nije kopiran' }, { status: 500 })
+  // dani zadržavaju razmak (pon/sri/pet ostaje pon/sri/pet)
+  const shift = w.start_date ? daysBetween(w.start_date, startDate) : 0
+  const failed: string[] = []
+  for (const wo of (w.workouts ?? []) as any[]) {
+    const r = await copyWorkoutInto(wo, nw.id, auth.athleteId, shiftDate(wo.workout_date, shift) ?? startDate, wo.day_name ?? 'Dan')
+    failed.push(...r.failed)
+  }
+  const { data: view } = await adminClient.from('weeks').select(`*, workouts(${WORKOUT_VIEW})`).eq('id', nw.id).single()
+  if (failed.length) return NextResponse.json({ error: `Kopija nije potpuna (${failed.length}): ${failed[0]}`, data: { week: view } }, { status: 500 })
+  return NextResponse.json({ data: { week: view } })
 }

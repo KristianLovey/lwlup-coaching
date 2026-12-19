@@ -21,6 +21,7 @@ import type { LucideIcon } from 'lucide-react'
 import type { Exercise, WorkoutExercise, Workout, Week, SetLog, Competition, SetPlanRow, SetMode } from './types'
 import { computeWeights, defaultRow, estimate1RM, totalTonnage } from './training-setplan'
 import { useSuggestFn } from './block-suggestions'
+import { usePlannerSlots, type PlanField } from './planner-slots'
 import {
   scopeKey, fieldKey, markIntent, markSaved, isSuperseded,
   reconcileLogs, enqueue, parseDecimal, type FieldVal,
@@ -1020,7 +1021,8 @@ export function SetLogSection({ we, userId, isAdmin, weekNumber, onAggregateUpda
     return computeWeights(liveWeights, planRows)
   }, [logs, planRows, localVals])
 
-  const savePlan = (rows: SetPlanRow[]) => onAggregateUpdate({ set_plan: { rows } })
+  // ostali ključevi set_plana (npr. zapis planera) ostaju
+  const savePlan = (rows: SetPlanRow[]) => onAggregateUpdate({ set_plan: { ...(we.set_plan ?? {}), rows } })
 
   // Recompute every backoff set's weight from the manual sets it references and
   // persist the changed weights into set_logs (so it becomes the planned weight).
@@ -1377,14 +1379,19 @@ function AdminPlanCell({ value, placeholder, type, label, onSave }: {
 // ─── EXERCISE ROW ─────────────────────────────────────────────────
 // isAdmin=true  → edits planned_ + target_rpe + coach_note + delete
 // isAdmin=false → reads planned_, edits actual_ + actual_note + completed
-export function ExerciseRow({ we, isAdmin, userId, weekNumber, dayName, blockId, onUpdate, onDelete }: {
+export function ExerciseRow({ we, isAdmin, userId, weekNumber, dayName, blockId, workout, onUpdate, onDelete }: {
   we: WorkoutExercise; isAdmin: boolean; userId: string; weekNumber?: number
   dayName?: string | null; blockId?: string
+  /** dan vježbe (trenerov editor: planer treba datum i stanje dana) */
+  workout?: Workout
   onUpdate: (id: string, data: Partial<WorkoutExercise>) => void
   onDelete: (id: string) => void
 }) {
   const [expanded, setExpanded]     = useState(false)
   const [setsOpen, setSetsOpen]     = useState(false)
+  // trenerov editor: Walterov planer (serije s formulama, opis vježbe)
+  const slots = usePlannerSlots()
+  const plan = isAdmin && slots && workout ? slots : null
   const [showHistory, setShowHistory]   = useState(false)
   const [historyWeeks, setHistoryWeeks] = useState<{ week: number; logs: any[] }[]>([])
   const [historyLoading, setHistoryLoading] = useState(false)
@@ -1437,6 +1444,11 @@ export function ExerciseRow({ we, isAdmin, userId, weekNumber, dayName, blockId,
 
   const save = (field: keyof WorkoutExercise, val: string, isNum = false) =>
     onUpdate(we.id, { [field]: isNum ? parseDecimal(val) : (val || null) })
+  // SERIJE / PON. / KG / RPE: planer prevodi polje na serije, inače klasično spremanje
+  const savePlan = (field: PlanField, val: string, isNum: boolean) => {
+    if (!plan || !workout) { save(field, val, isNum); return }
+    plan.planCell(we, workout, field, val).then(done => { if (!done) save(field, val, isNum) })
+  }
 
   const loadHistory = async () => {
     if (historyLoading) return
@@ -1517,6 +1529,7 @@ export function ExerciseRow({ we, isAdmin, userId, weekNumber, dayName, blockId,
                 {rmPopover}
               </div>
             </div>
+            {plan && workout && plan.exerciseMeta(we, workout)}
             {we.coach_note && <div className="tp-coach">{we.coach_note}</div>}
           </div>
           <div className="te-plan">
@@ -1525,15 +1538,16 @@ export function ExerciseRow({ we, isAdmin, userId, weekNumber, dayName, blockId,
               ['Pon.', we.planned_reps, 'planned_reps', false],
               ['Kg', we.planned_weight_kg, 'planned_weight_kg', true],
               ['RPE', we.target_rpe ?? we.planned_rpe, 'target_rpe', true],
-            ] as [string, string | number | null, keyof WorkoutExercise, boolean][]).map(([label, value, field, isNum]) => (
+            ] as [string, string | number | null, PlanField, boolean][]).map(([label, value, field, isNum]) => (
               <div key={field}>
                 <span className="tp-label">{label}</span>
-                <AdminPlanCell label={label} value={value} placeholder="—" type={isNum ? 'number' : 'text'} onSave={v => save(field, v, isNum)} />
+                <AdminPlanCell label={label} value={value} placeholder="—" type={isNum ? 'number' : 'text'} onSave={v => savePlan(field, v, isNum)} />
               </div>
             ))}
           </div>
           <div className="te-acts">
             <button onClick={() => setSetsOpen(v => !v)} className={'te-sets' + (setsOpen ? ' on' : '')} aria-expanded={setsOpen}>Setovi<ChevronDown size={13} className={'tp-chev' + (setsOpen ? ' up' : '')} /></button>
+            {plan && workout && plan.exerciseTools(we, workout)}
             <button onClick={() => setExpanded(!expanded)} className={'tp-icon' + (expanded ? ' on' : '')} aria-expanded={expanded} title="Tempo, odmor i bilješka" aria-label="Tempo, odmor i bilješka"><SlidersHorizontal size={15} /></button>
             <button onClick={() => onDelete(we.id)} className="tp-icon del" title="Obriši vježbu" aria-label={`Obriši ${we.exercise?.name ?? 'vježbu'}`}><Trash2 size={14} /></button>
           </div>
@@ -1631,14 +1645,15 @@ export function ExerciseRow({ we, isAdmin, userId, weekNumber, dayName, blockId,
       )}
 
       {/* Set log section — collapse/expand klikom na naziv vježbe */}
-      {setsOpen && (
-        <div style={{ animation: 'fadeUp 0.18s ease' }}>
+      {setsOpen && (() => {
+        const classic = (
           <SetLogSection
             we={we} userId={userId} isAdmin={isAdmin} weekNumber={weekNumber}
             onAggregateUpdate={data => onUpdate(we.id, data)}
           />
-        </div>
-      )}
+        )
+        return <div style={{ animation: 'fadeUp 0.18s ease' }}>{plan && workout ? plan.sets(we, workout, classic) : classic}</div>
+      })()}
 
       {/* Lifter: inline comment field — vidljivo samo kad su setovi otvoreni */}
       {!isAdmin && setsOpen && (
@@ -1681,6 +1696,9 @@ export function WorkoutCard({ workout, exercises, isAdmin, userId, weekNumber, b
   })
   const [showPicker, setShowPicker] = useState(false)
   const [showWeekPicker, setShowWeekPicker] = useState(false)
+  // trenerov editor: katalog vježbi, prijedlozi pomoćnih, kopija u drugi blok
+  const slots = usePlannerSlots()
+  const plan = isAdmin ? slots : null
 
   const exCount = workout.workout_exercises?.length ?? 0
 
@@ -1817,7 +1835,7 @@ export function WorkoutCard({ workout, exercises, isAdmin, userId, weekNumber, b
               {onMoveWorkout && !isFirst && <button className="tp-icon" onClick={() => onMoveWorkout('up')} title="Pomakni gore" aria-label="Pomakni dan gore"><ArrowUp size={14} /></button>}
               {onMoveWorkout && !isLast && <button className="tp-icon" onClick={() => onMoveWorkout('down')} title="Pomakni dolje" aria-label="Pomakni dan dolje"><ArrowDown size={14} /></button>}
               {onCopyWorkout && <button className="tp-icon" onClick={() => onCopyWorkout()} title="Kopiraj dan (isti tjedan)" aria-label="Kopiraj dan u isti tjedan"><Copy size={14} /></button>}
-              {onCopyWorkoutToWeek && allWeeks && allWeeks.length > 0 && (
+              {((onCopyWorkoutToWeek && allWeeks && allWeeks.length > 0) || plan) && (
                 // bez portala: klikovi moraju stati ovdje, inače otvaraju/zatvaraju karticu
                 <DropdownMenu.Root open={showWeekPicker} onOpenChange={setShowWeekPicker} modal={false}>
                   <DropdownMenu.Trigger asChild>
@@ -1825,9 +1843,10 @@ export function WorkoutCard({ workout, exercises, isAdmin, userId, weekNumber, b
                   </DropdownMenu.Trigger>
                   <DropdownMenu.Content className="ui-menu" side="bottom" align="end" sideOffset={6} collisionPadding={12} style={{ minWidth: '130px', padding: '6px 0' }}>
                     <div className="tp-label" style={{ padding: '6px 14px 8px' }}>Kopiraj u</div>
-                    {allWeeks.map(w => (
+                    {onCopyWorkoutToWeek && allWeeks?.map(w => (
                       <DropdownMenu.Item key={w.id} className="ui-item" onSelect={() => onCopyWorkoutToWeek(w.id)}>W{w.week_number}</DropdownMenu.Item>
                     ))}
+                    {plan && <DropdownMenu.Item className="ui-item" onSelect={() => plan.copyDayToBlock(workout)}>Drugi blok… (zamijeni dan)</DropdownMenu.Item>}
                   </DropdownMenu.Content>
                 </DropdownMenu.Root>
               )}
@@ -1849,7 +1868,7 @@ export function WorkoutCard({ workout, exercises, isAdmin, userId, weekNumber, b
       <div className="tp-bar" aria-hidden><span className={progressPct >= 100 ? 'full' : undefined} style={{ width: `${progressPct}%` }} /></div>
       <Collapse open={open}>
         {localExs.map((we, idx) => {
-          const row = <ExerciseRow key={we.id} we={we} isAdmin={isAdmin} userId={userId} weekNumber={weekNumber} dayName={workout.day_name} blockId={blockId} onUpdate={handleUpdateExercise} onDelete={onDeleteExercise} />
+          const row = <ExerciseRow key={we.id} we={we} isAdmin={isAdmin} userId={userId} weekNumber={weekNumber} dayName={workout.day_name} blockId={blockId} workout={workout} onUpdate={handleUpdateExercise} onDelete={onDeleteExercise} />
           if (!isAdmin) return row
           const dragged = dragState?.id === we.id
           return (
@@ -1860,7 +1879,8 @@ export function WorkoutCard({ workout, exercises, isAdmin, userId, weekNumber, b
             </div>
           )
         })}
-        {isAdmin && <div className="te-add"><button onClick={() => setShowPicker(true)} className="tp-btn"><Plus size={14} /> Dodaj vježbu</button></div>}
+        {isAdmin && <div className="te-add"><button onClick={() => (plan ? plan.addExercise(workout) : setShowPicker(true))} className="tp-btn"><Plus size={14} /> Dodaj vježbu</button></div>}
+        {plan && plan.dayBody(workout)}
         <div className="tp-wo-f">
           {/* Ručni datum — on se prikazuje u tablici aktivnosti */}
           <div>
@@ -1938,6 +1958,10 @@ export function WeekPanel({ week, exercises, isAdmin, userId, onDeleteWeek, onCo
   })
   const [showNotes, setShowNotes] = useState(false)
   const addWorkoutLocked = useRef(false)
+  // trenerov editor: deload, volumen i izbornik tjedna
+  const slots = usePlannerSlots()
+  const plan = isAdmin ? slots : null
+  const tag = plan ? plan.weekTag(week) : null
 
   const handleAddWorkout = () => {
     if (addWorkoutLocked.current) return
@@ -1974,7 +1998,7 @@ export function WeekPanel({ week, exercises, isAdmin, userId, onDeleteWeek, onCo
       <div className={'tp-wh' + (isAdmin ? ' te' : '')} {...clickable(toggleOpen)} aria-expanded={open} aria-label={`Tjedan ${week.week_number}`}>
         <span className="tp-wn">W{week.week_number}</span>
         <div className="tp-wi">
-          <span className="tp-label">{allDone ? <span className="tp-ok"><Check size={12} strokeWidth={3.5} /> Završeno</span> : isCurrent ? 'Ovaj tjedan' : 'Tjedan'}</span>
+          <span className="tp-label">{allDone ? <span className="tp-ok"><Check size={12} strokeWidth={3.5} /> Završeno</span> : isCurrent ? 'Ovaj tjedan' : (tag ?? 'Tjedan')}</span>
           <strong>{shortDate(week.start_date)} – {shortDate(week.end_date)}</strong>
         </div>
         <div className="tp-wr">
@@ -1990,6 +2014,7 @@ export function WeekPanel({ week, exercises, isAdmin, userId, onDeleteWeek, onCo
               e.stopPropagation()
               if (await confirmDialog({ title: `Obrisati tjedan ${week.week_number}?`, description: 'Ova akcija je nepovratna.', confirmLabel: 'Obriši', destructive: true })) onDeleteWeek(week.id)
             }}><Trash2 size={15} /></button>
+            {plan && plan.weekMenu(week)}
           </>)}
           {total > 0 && (
             <div className="tp-prog">
@@ -2013,6 +2038,7 @@ export function WeekPanel({ week, exercises, isAdmin, userId, onDeleteWeek, onCo
 
       <Collapse open={open}>
         <div className="tp-week-body">
+          {plan && plan.weekBody(week)}
           {days.map((w, i) => (
             <WorkoutCard key={w.id} index={i} workout={w} exercises={exercises} isAdmin={isAdmin} userId={userId} weekNumber={week.week_number} blockId={week.block_id}
               onUpdateWorkout={onUpdateWorkout} onDeleteWorkout={onDeleteWorkout}

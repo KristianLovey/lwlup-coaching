@@ -8,7 +8,7 @@ import {
   type SetRow, type Formula, type ExerciseMethod, type Lift,
 } from '@/lib/block-programming'
 import {
-  CATALOG, GROUPS, ACC_GROUPS, LIFT_GROUPS, itemsOf, groupLabel, findDbExercise, volumeGroup,
+  CATALOG, GROUPS, ACC_GROUPS, LIFT_GROUPS, itemsOf, groupLabel, findDbExercise, volumeGroup, describeExercise,
   type CatalogItem, type GroupId, type Level, type DbExercise,
 } from './catalog'
 import {
@@ -19,27 +19,6 @@ import { CHAPTERS } from './prirucnik'
 import { PlDialog, LevelBadge, Field, parseNum, kgText, numText } from './ui'
 
 const isLiftGroup = (g: GroupId) => g === 'SQ' || g === 'BP' || g === 'DL'
-
-// ── Moji blokovi ──────────────────────────────────────────────────
-
-export function BlocksDialog({ blocks, currentId, athleteName, onPick, onClose }: {
-  blocks: BlockListItem[]; currentId: string | null; athleteName: string; onPick: (id: string) => void; onClose: () => void
-}) {
-  return (
-    <PlDialog open onClose={onClose} title="Moji blokovi">
-      <div className="pl-list">
-        {blocks.length === 0 && <div className="pl-muted">Lifter nema blokova. Napravi blok u klasičnom prikazu.</div>}
-        {blocks.map((b, i) => (
-          <button key={b.id} type="button" className={'pl-list-item' + (b.id === currentId ? ' on' : '')} onClick={() => onPick(b.id)}>
-            <span>{i + 1}. {b.name} · {athleteName}</span>
-            {b.id === currentId && <Check size={14} aria-label="otvoren" />}
-          </button>
-        ))}
-      </div>
-      <p className="pl-note">Blokovi se čuvaju u bazi. Promjenom bloka spremit ćeš sve izmjene.</p>
-    </PlDialog>
-  )
-}
 
 // ── Kopiraj blok ──────────────────────────────────────────────────
 
@@ -53,7 +32,7 @@ export function CopyBlockDialog({ defaultName, weeks, busy, onConfirm, onClose }
         <input className="pl-input" value={name} onChange={e => setName(e.target.value)} autoFocus maxLength={120} />
       </Field>
       <p className="pl-note">Kopiraju se svi tjedni ({weeks}), uključujući bilješke, postavke i e1RM. Izvornik ostaje zaseban.</p>
-      <button type="button" className="pl-btn accent wide" disabled={busy || !name.trim()} onClick={() => onConfirm(name.trim())}>
+      <button type="button" className="tp-btn tp-btn--fill pl-wide" disabled={busy || !name.trim()} onClick={() => onConfirm(name.trim())}>
         {busy ? 'Kopiram…' : 'Spremi i otvori kopiju'}
       </button>
     </PlDialog>
@@ -62,45 +41,50 @@ export function CopyBlockDialog({ defaultName, weeks, busy, onConfirm, onClose }
 
 // ── Postavke bloka ────────────────────────────────────────────────
 
-export function BlockSettingsDialog({ block, athleteName, onApply, onClose }: {
-  block: PBlock; athleteName: string; onApply: (name: string, s: Settings) => void; onClose: () => void
+export function BlockSettingsDialog({ athleteName, settings, weekNumbers, plannerColumn, onApply, onClose }: {
+  athleteName: string
+  settings: Settings
+  weekNumbers: number[]
+  plannerColumn: boolean
+  onApply: (s: Settings) => void | Promise<void>
+  onClose: () => void
 }) {
-  const [name, setName] = useState(block.name)
   const [e1, setE1] = useState<Record<Lift, string>>({
-    SQ: numText(block.settings.e1rm.SQ), BP: numText(block.settings.e1rm.BP), DL: numText(block.settings.e1rm.DL),
+    SQ: numText(settings.e1rm.SQ), BP: numText(settings.e1rm.BP), DL: numText(settings.e1rm.DL),
   })
-  const [deload, setDeload] = useState<number[]>(block.settings.deload)
-  const apply = () => {
-    const e1rm = { SQ: parseNum(e1.SQ), BP: parseNum(e1.BP), DL: parseNum(e1.DL) }
-    onApply(name.trim() || block.name, { e1rm, deload: [...deload].sort((a, b) => a - b) })
+  const [deload, setDeload] = useState<number[]>(settings.deload)
+  const [busy, setBusy] = useState(false)
+  const apply = async () => {
+    setBusy(true)
+    try {
+      await onApply({ e1rm: { SQ: parseNum(e1.SQ), BP: parseNum(e1.BP), DL: parseNum(e1.DL) }, deload: [...deload].sort((a, b) => a - b) })
+    } finally { setBusy(false) }
   }
   return (
-    <PlDialog open onClose={onClose} title="Postavke bloka">
-      <div className="pl-grid2">
-        <Field label="Natjecatelj"><input className="pl-input" value={athleteName} readOnly /></Field>
-        <Field label="Naziv bloka"><input className="pl-input" value={name} onChange={e => setName(e.target.value)} maxLength={120} /></Field>
+    <PlDialog open onClose={onClose} title="Postavke bloka" eyebrow={athleteName}>
+      <div className="pl-grid3">
         {(['SQ', 'BP', 'DL'] as const).map(l => (
           <Field key={l} label={`${l} · e1RM (kg)`}>
             <input className="pl-input" inputMode="decimal" value={e1[l]} onChange={e => setE1(v => ({ ...v, [l]: e.target.value }))} />
           </Field>
         ))}
       </div>
-      <Field label="Deload tjedni">
-        <div className="pl-chips">
-          {block.weeks.map(w => {
-            const on = deload.includes(w.number)
-            return (
-              <button key={w.weekId} type="button" className={'pl-chip' + (on ? ' on' : '')} aria-pressed={on}
-                onClick={() => setDeload(d => (on ? d.filter(n => n !== w.number) : [...d, w.number]))}>W{w.number}</button>
-            )
-          })}
-        </div>
-      </Field>
-      <p className="pl-note">Promjena e1RM-a utječe na automatske top setove u svim tjednima. Ručno zadane težine ostaju iste. Deload je samo oznaka tjedna: kilaže ne mijenja.</p>
-      {!block.plannerColumn && (
+      <div className="tp-label pl-gap">Deload tjedni</div>
+      <div className="pl-chips">
+        {weekNumbers.length === 0 && <span className="pl-muted">Blok još nema tjedana.</span>}
+        {weekNumbers.map(n => {
+          const on = deload.includes(n)
+          return (
+            <button key={n} type="button" className={'tp-chip' + (on ? ' on' : '')} aria-pressed={on}
+              onClick={() => setDeload(d => (on ? d.filter(x => x !== n) : [...d, n]))}>W{n}</button>
+          )
+        })}
+      </div>
+      <p className="pl-note">Promjena e1RM-a mijenja automatske top setove i back-offove u svim tjednima i odmah ih sprema. Ručno upisane kilaže i započeti treninzi ostaju isti. Deload je oznaka tjedna: kilaže ne mijenja.</p>
+      {!plannerColumn && (
         <p className="pl-note warn">e1RM i deload se još ne spremaju u bazu (čeka se migracija <code>blocks.planner</code>). Vrijede do osvježavanja stranice.</p>
       )}
-      <button type="button" className="pl-btn accent wide" onClick={apply}>Primijeni</button>
+      <button type="button" className="tp-btn tp-btn--fill pl-wide" disabled={busy} onClick={apply}>{busy ? 'Spremam…' : 'Primijeni i spremi'}</button>
     </PlDialog>
   )
 }
@@ -178,10 +162,10 @@ export function ExerciseSettingsDialog({ ex, settings, dbExercises, onApply, onR
           </select>
         </Field>
       </div>
-      <p className="pl-note">Metoda, K i zamor vrijede za cijelu vježbu. Promjena metode računa serije iznova; ručno upisane kilaže ostaju.</p>
+      <p className="pl-note">Metoda, K i zamor vrijede za cijelu vježbu. Promjena metode računa serije iznova; ručno upisane kilaže ostaju. Sprema se odmah.</p>
       <div className="pl-actions">
-        <button type="button" className="pl-btn danger" onClick={onRemove}>Ukloni vježbu</button>
-        <button type="button" className="pl-btn accent" onClick={apply}>Primijeni</button>
+        <button type="button" className="tp-btn pl-danger" onClick={onRemove}>Ukloni vježbu</button>
+        <button type="button" className="tp-btn tp-btn--fill" onClick={apply}>Primijeni</button>
       </div>
     </PlDialog>
   )
@@ -279,14 +263,14 @@ export function FormulaDialog({ ex, index, settings, onApply, onClose }: {
         <strong>{!rpeOk ? 'Upiši kg ili RPE 7–10' : `${preview.formula}${preview.kg != null ? ` → ${kgText(preview.kg)} kg` : ''}`}</strong>
       </div>
       <p className="pl-note">Izmjena vrijedi za ovu seriju. Serije koje se računaju iz nje automatski će se ažurirati.</p>
-      <button type="button" className="pl-btn accent wide" onClick={() => onApply(next)}>Primijeni na seriju</button>
+      <button type="button" className="tp-btn tp-btn--fill pl-wide" onClick={() => onApply(next)}>Primijeni na seriju</button>
     </PlDialog>
   )
 }
 
 // ── Nova vježba ───────────────────────────────────────────────────
 
-type AddStep = 'cat' | 'list' | 'form'
+type AddStep = 'cat' | 'list' | 'db' | 'form'
 
 const formFor = (item: CatalogItem, db: DbExercise[]): NewExerciseForm => {
   const lift = isLiftGroup(item.group)
@@ -320,8 +304,15 @@ export function AddExerciseDialog({ dayLabel, initial, nextLifts, nextWhen, dbEx
   const [cat, setCat] = useState<'SBD' | GroupId>(initial ? (isLiftGroup(initial.group) ? 'SBD' : initial.group) : 'SBD')
   const [form, setForm] = useState<NewExerciseForm | null>(initial ? formFor(initial, dbExercises) : null)
   const [txt, setTxt] = useState<Record<string, string>>({})
+  const [from, setFrom] = useState<'list' | 'db'>('list')
+  const [q, setQ] = useState('')
+  const dbList = useMemo(() => {
+    const t = q.trim().toLowerCase()
+    const all = [...dbExercises].sort((a, b) => a.name.localeCompare(b.name, 'hr'))
+    return (t ? all.filter(e => e.name.toLowerCase().includes(t) || e.category.toLowerCase().includes(t)) : all).slice(0, 80)
+  }, [dbExercises, q])
 
-  const pick = (item: CatalogItem) => { setForm(formFor(item, dbExercises)); setTxt({}); setStep('form') }
+  const pick = (item: CatalogItem, src: 'list' | 'db' = 'list') => { setForm(formFor(item, dbExercises)); setTxt({}); setFrom(src); setStep('form') }
   const overlap = (i: CatalogItem) => i.affects.filter(l => nextLifts.includes(l))
 
   const itemRow = (i: CatalogItem) => {
@@ -337,10 +328,10 @@ export function AddExerciseDialog({ dayLabel, initial, nextLifts, nextWhen, dbEx
     )
   }
 
-  const title = step === 'cat' ? 'Odaberi kategoriju' : step === 'list' ? (cat === 'SBD' ? 'SBD vježbe' : groupLabel(cat)) : `${dayLabel} · Nova vježba`
+  const title = step === 'cat' ? 'Odaberi kategoriju' : step === 'list' ? (cat === 'SBD' ? 'SBD vježbe' : groupLabel(cat)) : step === 'db' ? 'Baza vježbi' : 'Nova vježba'
 
   return (
-    <PlDialog open onClose={onClose} title={title} eyebrow={step === 'form' ? undefined : dayLabel} wide={step !== 'cat'}>
+    <PlDialog open onClose={onClose} title={title} eyebrow={dayLabel} wide={step !== 'cat'}>
       {step === 'cat' && (
         <>
           <div className="pl-eyebrow">SBD vježbe</div>
@@ -357,6 +348,31 @@ export function AddExerciseDialog({ dayLabel, initial, nextLifts, nextWhen, dbEx
                 <span className="pl-cat-count">{itemsOf(g).length}</span>
               </button>
             ))}
+          </div>
+          <button type="button" className="pl-cat-card pl-gap" onClick={() => setStep('db')}>
+            <strong>Sve vježbe iz baze</strong>
+            <span className="pl-cat-count">{dbExercises.length}</span>
+          </button>
+        </>
+      )}
+
+      {step === 'db' && (
+        <>
+          <button type="button" className="pl-back" onClick={() => setStep('cat')}><ChevronLeft size={14} /> Sve kategorije</button>
+          <input className="pl-input" placeholder="Traži po nazivu ili kategoriji" value={q} onChange={e => setQ(e.target.value)} autoFocus aria-label="Traži vježbu" />
+          <div className="pl-cat-sec">
+            {dbList.length === 0 && <span className="pl-muted">Nema vježbe s tim nazivom.</span>}
+            {dbList.map(ex => {
+              const it = describeExercise(ex)
+              return (
+                <button key={ex.id} type="button" className="pl-cat-item" onClick={() => pick(it, 'db')}>
+                  <span className="pl-cat-name">{ex.name}</span>
+                  <LevelBadge level={it.level} />
+                  <span className="pl-cat-mus">{ex.category} · {groupLabel(it.group)}</span>
+                  <Plus size={14} className="pl-cat-plus" aria-hidden />
+                </button>
+              )
+            })}
           </div>
         </>
       )}
@@ -392,7 +408,7 @@ export function AddExerciseDialog({ dayLabel, initial, nextLifts, nextWhen, dbEx
         const e1 = calcOf(ex, settings).e1rm
         return (
           <>
-            {!initial && <button type="button" className="pl-back" onClick={() => setStep('list')}><ChevronLeft size={14} /> {cat === 'SBD' ? 'SBD vježbe' : groupLabel(cat as GroupId)}</button>}
+            {!initial && <button type="button" className="pl-back" onClick={() => setStep(from)}><ChevronLeft size={14} /> {from === 'db' ? 'Baza vježbi' : cat === 'SBD' ? 'SBD vježbe' : groupLabel(cat as GroupId)}</button>}
             <div className="pl-grid2">
               <Field label="Grupa">
                 <select className="pl-input" value={groupId} onChange={e => { const g = e.target.value as GroupId; const first = itemsOf(g)[0]; if (first) { setForm(formFor(first, dbExercises)); setTxt({}) } }}>
@@ -449,7 +465,7 @@ export function AddExerciseDialog({ dayLabel, initial, nextLifts, nextWhen, dbEx
                     </span>
                   </>}
             </div>
-            <button type="button" className="pl-btn accent wide" disabled={!form.sets || form.sets < 1}
+            <button type="button" className="tp-btn tp-btn--fill pl-wide" disabled={!form.sets || form.sets < 1}
               onClick={() => onAdd(exerciseFromForm({ ...form, sets: Math.max(1, Math.round(form.sets)) }))}>Primijeni</button>
           </>
         )
@@ -526,7 +542,7 @@ export function CopyTargetDialog({ mode, sourceLabel, blocks, current, athleteNa
             : locked ? <p className="pl-note warn">Odredište ima započeti trening. Odaberi drugo odredište.</p>
             : <p className="pl-note">Na odredištu je {sets} serija. {mode === 'day' ? 'Zamijenit ćeš samo odabrani dan.' : 'Zamijenit ćeš sve dane i bilješku tjedna.'}
                 {target.id !== current.id ? ' Kilaže se računaju iz e1RM-a odredišnog bloka.' : ''}</p>}
-          <button type="button" className="pl-btn accent wide" disabled={!valid} onClick={() => setConfirm(true)}>Provjeri odredište</button>
+          <button type="button" className="tp-btn tp-btn--fill pl-wide" disabled={!valid} onClick={() => setConfirm(true)}>Provjeri odredište</button>
         </>
       ) : (
         <>
@@ -536,8 +552,8 @@ export function CopyTargetDialog({ mode, sourceLabel, blocks, current, athleteNa
             <p>Postojeći sadržaj odredišta bit će zamijenjen.</p>
           </div>
           <div className="pl-actions">
-            <button type="button" className="pl-btn" onClick={() => setConfirm(false)} disabled={busy}>Natrag</button>
-            <button type="button" className="pl-btn accent" disabled={busy}
+            <button type="button" className="tp-btn" onClick={() => setConfirm(false)} disabled={busy}>Natrag</button>
+            <button type="button" className="tp-btn tp-btn--fill" disabled={busy}
               onClick={async () => { setBusy(true); try { await onConfirm({ block: target, weekIdx, dayIdx }) } finally { setBusy(false) } }}>
               {busy ? 'Spremam…' : 'Zamijeni i spremi'}
             </button>
@@ -611,7 +627,7 @@ export function HandbookDialog({ onOpenPdf, onClose }: { onOpenPdf: (page?: numb
           </div>
         ))}
       </div>
-      <button type="button" className="pl-btn wide" onClick={() => onOpenPdf()}>Otvori cijeli PDF <ExternalLink size={13} /></button>
+      <button type="button" className="tp-btn pl-wide" onClick={() => onOpenPdf()}>Otvori cijeli PDF <ExternalLink size={13} /></button>
     </PlDialog>
   )
 }

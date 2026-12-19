@@ -1,9 +1,10 @@
 'use client'
-// Zajednički dijelovi planera: prozor (Radix Dialog, na mobitelu Vaul), oznaka
-// zamora, polja i formatiranje brojeva.
+// Zajednički dijelovi planera: prozor u izgledu klasičnog editora (Radix Dialog,
+// na mobitelu Vaul), oznaka zamora, polja i formatiranje brojeva.
 import * as Dialog from '@radix-ui/react-dialog'
 import { Drawer } from 'vaul'
 import { createContext, useContext } from 'react'
+import { X } from 'lucide-react'
 import { useMediaQuery } from '@/components/ui/use-media-query'
 import type { Level } from './catalog'
 import { LEVEL_LABEL } from './model'
@@ -22,12 +23,12 @@ export function PlDialog({ open, onClose, title, eyebrow, wide, children }: {
   const container = useContext(PortalCtx)
   const mobile = useMediaQuery('(max-width: 640px)')
   const head = (T: typeof Dialog.Title | typeof Drawer.Title, C: typeof Dialog.Close | typeof Drawer.Close) => (
-    <div className="pl-dialog-head">
+    <div className="tp-modal-h">
       <div>
-        {eyebrow && <div className="pl-eyebrow">{eyebrow}</div>}
-        <T className="pl-dialog-t">{title}</T>
+        {eyebrow && <div className="tp-eyebrow"><span>{eyebrow}</span></div>}
+        <T className="tp-h2">{title}</T>
       </div>
-      <C className="pl-close">Zatvori ×</C>
+      <C className="tp-icon" aria-label="Zatvori"><X size={16} /></C>
     </div>
   )
   if (mobile) {
@@ -35,10 +36,10 @@ export function PlDialog({ open, onClose, title, eyebrow, wide, children }: {
       <Drawer.Root open={open} onOpenChange={o => { if (!o) onClose() }}>
         <Drawer.Portal container={container}>
           <Drawer.Overlay className="ui-scrim" />
-          <Drawer.Content className="pl-dialog pl-sheet" aria-describedby={undefined}>
+          <Drawer.Content className="tp-modal pl-modal pl-sheet" aria-describedby={undefined}>
             <div className="pl-sheet-grip" aria-hidden />
             {head(Drawer.Title, Drawer.Close)}
-            <div className="pl-dialog-body" data-vaul-no-drag="">{children}</div>
+            <div className="tp-modal-b pl-modal-b" data-vaul-no-drag="">{children}</div>
           </Drawer.Content>
         </Drawer.Portal>
       </Drawer.Root>
@@ -47,11 +48,12 @@ export function PlDialog({ open, onClose, title, eyebrow, wide, children }: {
   return (
     <Dialog.Root open={open} onOpenChange={o => { if (!o) onClose() }}>
       <Dialog.Portal container={container}>
-        <Dialog.Overlay className="ui-scrim" />
-        <Dialog.Content className={'pl-dialog' + (wide ? ' wide' : '')} aria-describedby={undefined}>
-          {head(Dialog.Title, Dialog.Close)}
-          <div className="pl-dialog-body">{children}</div>
-        </Dialog.Content>
+        <Dialog.Overlay className="tp-scrim">
+          <Dialog.Content className={'tp-modal pl-modal' + (wide ? ' wide' : '')} aria-describedby={undefined}>
+            {head(Dialog.Title, Dialog.Close)}
+            <div className="tp-modal-b pl-modal-b">{children}</div>
+          </Dialog.Content>
+        </Dialog.Overlay>
       </Dialog.Portal>
     </Dialog.Root>
   )
@@ -69,8 +71,8 @@ export function LevelBadge({ level, onClick, full }: { level: Level; onClick?: (
 
 export function Field({ label, children, hint }: { label: string; children: React.ReactNode; hint?: React.ReactNode }) {
   return (
-    <label className="pl-field">
-      <span className="pl-field-l">{label}</span>
+    <label className="tp-field pl-field">
+      <span className="tp-label">{label}</span>
       {children}
       {hint && <span className="pl-field-h">{hint}</span>}
     </label>
@@ -89,4 +91,3 @@ export const parseNum = (s: string): number | null => {
 export const kgText = (n: number | null | undefined): string => (n == null ? '–' : String(Math.round(n * 100) / 100).replace('.', ','))
 export const numText = (n: number | null | undefined): string => (n == null ? '' : String(n).replace('.', ','))
 
-export const initials = (name?: string) => (name?.split(' ').filter(Boolean).map(n => n[0]).join('').slice(0, 2).toUpperCase() || '??')

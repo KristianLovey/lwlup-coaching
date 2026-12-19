@@ -19,6 +19,8 @@ import { BlockProjectionsModal } from '../training/BlockProjections'
 import { currentBlockOf, prepareNewBlock, setCurrentBlock, withCurrent } from '@/lib/current-block'
 import { BlockSuggestionsProvider } from '../training/block-suggestions'
 import type { Block, Week, Workout, WorkoutExercise, Exercise, BlockSummary } from '../training/types'
+import { useWalter, WalterProvider } from './planer/walter'
+import { CopyBlockDialog } from './planer/dialogs'
 
 const supabase = createClient()
 const SectionLoader = () => (
@@ -972,6 +974,13 @@ function PhaseSwatches({ colors, value, onChange }: { colors: string[]; value: s
 }
 
 // ── Athlete Detail Panel (training-page style) ─────────────────────
+/** POST na admin API s tokenom sesije; vraća { data } ili { error }. */
+async function adminPost(path: string, body: unknown): Promise<{ data?: any; error?: string }> {
+  const { data: { session } } = await supabase.auth.getSession()
+  const res = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token}` }, body: JSON.stringify(body) })
+  return res.json().catch(() => ({ error: `HTTP ${res.status}` }))
+}
+
 export function AthletePanel({
   athlete, exercises, allAthletes, onBack, onRefresh, goalFilter
 }: {
@@ -992,7 +1001,9 @@ export function AthletePanel({
   const [duplicateTarget, setDuplicateTarget] = useState('')
   const [duplicateName, setDuplicateName] = useState('')
   const [showDupModal, setShowDupModal] = useState(false)
+  const [showCopyBlock, setShowCopyBlock] = useState(false)
   const addingWorkout = useRef(false)
+  const walterFlush = useRef<() => Promise<void>>(async () => {})
   const blockRef = useRef(block)
   useEffect(() => { blockRef.current = block }, [block])
 
@@ -1044,6 +1055,7 @@ export function AthletePanel({
   const switchBlock = async (blockId: string) => {
     setLoadingBlock(true)
     setShowBlockSelector(false)
+    await walterFlush.current() // serije koje se još spremaju idu u blok u kojem su upisane
     await viewBlock(blockId)
     setLoadingBlock(false)
   }
@@ -1083,60 +1095,29 @@ export function AthletePanel({
     setSaving(false)
   }
 
-  const copyBlock = async () => {
+  /** Kopija bloka (s serijama i postavkama planera), počinje danas; ne postaje trenutna sama. */
+  const copyBlock = async (name: string) => {
     if (!block) return
-    const name = prompt(`Kopiraj blok "${block.name}" pod nazivom:`)
-    if (!name?.trim()) return
     setSaving(true)
-    const today = new Date()
-    const endDate = new Date(today); endDate.setDate(today.getDate() + 84)
-    // kopija je novi blok → ne postaje trenutna sama
-    const prep = await prepareNewBlock(supabase, allBlocks)
-    if (prep.error) { toast.error(`Greška pri zaključavanju trenutnog bloka: ${prep.error}`); setSaving(false); return }
-    if (prep.pinnedId) setAllBlocks(bs => withCurrent(bs, prep.pinnedId!))
-    const { data: nb } = await supabase.from('blocks').insert({
-      athlete_id: athlete.id, name: name.trim(),
-      start_date: today.toISOString().split('T')[0],
-      end_date: endDate.toISOString().split('T')[0],
-      status: prep.status,
-      ...(goalFilter ? { goal: goalFilter } : {}),
-    }).select('id, name, status, start_date, end_date').single()
-    if (!nb) { setSaving(false); return }
-    for (let wi = 0; wi < (block.weeks?.length ?? 0); wi++) {
-      const sw = block.weeks![wi]
-      const wStart = new Date(today); wStart.setDate(today.getDate() + wi * 7)
-      const wEnd = new Date(wStart); wEnd.setDate(wStart.getDate() + 6)
-      const { data: nw } = await supabase.from('weeks').insert({
-        block_id: nb.id, week_number: sw.week_number,
-        start_date: wStart.toISOString().split('T')[0],
-        end_date: wEnd.toISOString().split('T')[0], notes: sw.notes,
-      }).select('*').single()
-      if (!nw) continue
-      for (let di = 0; di < (sw.workouts?.length ?? 0); di++) {
-        const wo = sw.workouts![di]
-        const d = new Date(wStart); d.setDate(wStart.getDate() + di)
-        const { data: nwo } = await supabase.from('workouts').insert({
-          week_id: nw.id, athlete_id: athlete.id,
-          day_name: wo.day_name, workout_date: d.toISOString().split('T')[0],
-          completed: false, notes: wo.notes,
-        }).select('*').single()
-        if (!nwo) continue
-        for (const ex of (wo.workout_exercises ?? [])) {
-          await supabase.from('workout_exercises').insert({
-            workout_id: nwo.id, exercise_id: ex.exercise_id,
-            exercise_order: ex.exercise_order,
-            planned_sets: ex.planned_sets, planned_reps: ex.planned_reps,
-            planned_weight_kg: ex.planned_weight_kg, planned_rpe: ex.planned_rpe,
-            planned_rest_seconds: ex.planned_rest_seconds, planned_tempo: ex.planned_tempo,
-            target_rpe: ex.target_rpe, coach_note: ex.coach_note,
-          })
-        }
-      }
-    }
-    setAllBlocks(bs => [nb as BlockSummary, ...bs])
-    await switchBlock(nb.id)
-    if (prep.status === 'active') onRefresh()
-    setSaving(false)
+    try {
+      await walterFlush.current()
+      const prep = await prepareNewBlock(supabase, allBlocks)
+      if (prep.error) { toast.error(`Greška pri zaključavanju trenutnog bloka: ${prep.error}`); return }
+      if (prep.pinnedId) setAllBlocks(bs => withCurrent(bs, prep.pinnedId!))
+      const res = await adminPost('/api/admin/planer', {
+        action: 'copy', sourceBlockId: block.id, name, status: prep.status,
+        startDate: new Date().toISOString().split('T')[0],
+      })
+      const id: string | undefined = res?.data?.id
+      if (!id) { toast.error(`Kopija nije napravljena: ${res?.error ?? 'nepoznata greška'}`); return }
+      if (res.error) toast.error(res.error)
+      const { data: nb } = await supabase.from('blocks').select('id, name, status, start_date, end_date').eq('id', id).single()
+      if (nb) setAllBlocks(bs => [nb as BlockSummary, ...bs])
+      setShowCopyBlock(false)
+      await switchBlock(id)
+      if (prep.status === 'active') onRefresh()
+      toast.success('Kopija bloka otvorena')
+    } finally { setSaving(false) }
   }
 
   const deleteBlock = async () => {
@@ -1238,50 +1219,30 @@ export function AthletePanel({
     setBlock(b => b ? { ...b, weeks: b.weeks?.filter(w => w.id !== weekId) } : b)
   }, [])
 
+  // Kopije dana i tjedna nose i serije (set_plan + set_logs), inače bi se plan po serijama izgubio
   const copyWeek = useCallback(async (weekId: string) => {
-    setSaving(true)
     const src = block?.weeks?.find(w => w.id === weekId)
-    if (!src || !block) { setSaving(false); return }
-    const ew = block.weeks ?? []
-    const weekNum = ew.length + 1
-    const lastEnd = new Date(ew[ew.length - 1].end_date)
-    const startDate = new Date(lastEnd); startDate.setDate(lastEnd.getDate() + 1)
-    const endDate = new Date(startDate); endDate.setDate(startDate.getDate() + 6)
-    const { data: newWeek } = await supabase.from('weeks').insert({
-      block_id: block.id, week_number: weekNum,
-      start_date: startDate.toISOString().split('T')[0],
-      end_date: endDate.toISOString().split('T')[0], notes: src.notes,
-    }).select('*').single()
-    if (!newWeek) { setSaving(false); return }
-
-    const newWorkouts = (await Promise.all(
-      (src.workouts ?? []).map(async (wo, i) => {
-        const d = new Date(startDate); d.setDate(startDate.getDate() + i)
-        const { data: nwo } = await supabase.from('workouts').insert({
-          week_id: newWeek.id, athlete_id: athlete.id,
-          day_name: wo.day_name, workout_date: d.toISOString().split('T')[0],
-          completed: false, notes: wo.notes,
-        }).select('*').single()
-        if (!nwo) return null
-        const exercises = (await Promise.all(
-          (wo.workout_exercises ?? []).map(ex =>
-            supabase.from('workout_exercises').insert({
-              workout_id: nwo.id, exercise_id: ex.exercise_id,
-              exercise_order: ex.exercise_order,
-              planned_sets: ex.planned_sets, planned_reps: ex.planned_reps,
-              planned_weight_kg: ex.planned_weight_kg, planned_rpe: ex.planned_rpe,
-              planned_rest_seconds: ex.planned_rest_seconds, planned_tempo: ex.planned_tempo,
-              target_rpe: ex.target_rpe, coach_note: ex.coach_note,
-            }).select('*, exercise:exercises(*)').single().then(r => r.data)
-          )
-        )).filter(Boolean) as WorkoutExercise[]
-        return { ...nwo, workout_exercises: exercises } as Workout
+    if (!src || !block) return
+    setSaving(true)
+    try {
+      await walterFlush.current()
+      const ew = block.weeks ?? []
+      const lastEnd = new Date(ew[ew.length - 1].end_date)
+      const startDate = new Date(lastEnd); startDate.setDate(lastEnd.getDate() + 1)
+      const endDate = new Date(startDate); endDate.setDate(startDate.getDate() + 6)
+      const res = await adminPost('/api/admin/planer', {
+        action: 'copyWeek', weekId, weekNumber: ew.length + 1,
+        startDate: startDate.toISOString().split('T')[0], endDate: endDate.toISOString().split('T')[0],
       })
-    )).filter(Boolean) as Workout[]
-
-    setBlock(b => b ? { ...b, weeks: [...(b.weeks ?? []), { ...newWeek, workouts: newWorkouts }] } : b)
-    setSaving(false)
-  }, [block, athlete.id])
+      const nw = res?.data?.week as Week | undefined
+      if (res?.error) toast.error(`Kopija tjedna: ${res.error}`)
+      if (!nw) return
+      const workouts = [...(nw.workouts ?? [])]
+        .map(wo => ({ ...wo, workout_date: String(wo.workout_date ?? '').slice(0, 10), workout_exercises: [...(wo.workout_exercises ?? [])].sort((a, b) => a.exercise_order - b.exercise_order) }))
+        .sort((a, b) => a.workout_date.localeCompare(b.workout_date))
+      setBlock(b => b ? { ...b, weeks: [...(b.weeks ?? []), { ...nw, workouts }] } : b)
+    } finally { setSaving(false) }
+  }, [block])
 
   const updateWeek = useCallback(async (weekId: string, data: Partial<Week>) => {
     await supabase.from('weeks').update(data).eq('id', weekId)
@@ -1344,67 +1305,40 @@ export function AthletePanel({
     setBlock(b => b ? { ...b, weeks: b.weeks?.map(w => ({ ...w, workouts: w.workouts?.filter(wo => wo.id !== workoutId) })) } : b)
   }, [])
 
+  /** Dan (s vježbama i serijama) kao novi dan u tjednu; vraća novi dan za prikaz. */
+  const copyDayInto = async (workoutId: string, targetWeekId: string, workoutDate: string, dayName: string) => {
+    await walterFlush.current()
+    const res = await adminPost('/api/admin/planer', { action: 'copyDay', workoutId, targetWeekId, workoutDate, dayName })
+    if (res?.error) toast.error(`Kopija dana: ${res.error}`)
+    const wo = res?.data?.workout as Workout | undefined
+    if (!wo) return
+    const nwo = { ...wo, workout_date: String(wo.workout_date ?? workoutDate).slice(0, 10), workout_exercises: [...(wo.workout_exercises ?? [])].sort((a, b) => a.exercise_order - b.exercise_order) }
+    setBlock(b => b ? { ...b, weeks: b.weeks?.map(w => w.id === targetWeekId ? { ...w, workouts: [...(w.workouts ?? []), nwo].sort((a, b) => a.workout_date.localeCompare(b.workout_date)) } : w) } : b)
+  }
+
   const copyWorkout = useCallback(async (workoutId: string) => {
-    setSaving(true)
     const srcWeek = block?.weeks?.find(w => w.workouts?.some(wo => wo.id === workoutId))
     const src = srcWeek?.workouts?.find(wo => wo.id === workoutId)
-    if (!src || !srcWeek) { setSaving(false); return }
-    const lastDate = [...(srcWeek.workouts ?? [])].sort((a, b) => a.workout_date.localeCompare(b.workout_date)).at(-1)?.workout_date ?? src.workout_date
-    const d = new Date(lastDate); d.setDate(d.getDate() + 1)
-    const { data: nwo } = await supabase.from('workouts').insert({
-      week_id: srcWeek.id, athlete_id: athlete.id,
-      day_name: (src.day_name ?? 'Dan') + ' (kopija)',
-      workout_date: d.toISOString().split('T')[0],
-      completed: false, notes: src.notes,
-    }).select('*').single()
-    if (!nwo) { setSaving(false); return }
-    const exercises = (await Promise.all(
-      (src.workout_exercises ?? []).map(ex =>
-        supabase.from('workout_exercises').insert({
-          workout_id: nwo.id, exercise_id: ex.exercise_id,
-          exercise_order: ex.exercise_order,
-          planned_sets: ex.planned_sets, planned_reps: ex.planned_reps,
-          planned_weight_kg: ex.planned_weight_kg, planned_rpe: ex.planned_rpe,
-          planned_rest_seconds: ex.planned_rest_seconds, planned_tempo: ex.planned_tempo,
-          target_rpe: ex.target_rpe, coach_note: ex.coach_note,
-        }).select('*, exercise:exercises(*)').single().then(r => r.data)
-      )
-    )).filter(Boolean) as WorkoutExercise[]
-    const newWorkout = { ...nwo, workout_exercises: exercises } as Workout
-    setBlock(b => b ? { ...b, weeks: b.weeks?.map(w => w.id === srcWeek.id ? { ...w, workouts: [...(w.workouts ?? []), newWorkout].sort((a, b) => a.workout_date.localeCompare(b.workout_date)) } : w) } : b)
-    setSaving(false)
-  }, [block, athlete.id])
+    if (!src || !srcWeek) return
+    setSaving(true)
+    try {
+      const lastDate = [...(srcWeek.workouts ?? [])].sort((a, b) => a.workout_date.localeCompare(b.workout_date)).at(-1)?.workout_date ?? src.workout_date
+      const d = new Date(lastDate); d.setDate(d.getDate() + 1)
+      await copyDayInto(workoutId, srcWeek.id, d.toISOString().split('T')[0], (src.day_name ?? 'Dan') + ' (kopija)')
+    } finally { setSaving(false) }
+  }, [block])
 
   const copyWorkoutToWeek = useCallback(async (workoutId: string, targetWeekId: string) => {
-    setSaving(true)
     const src = block?.weeks?.flatMap(w => w.workouts ?? []).find(wo => wo.id === workoutId)
     const targetWeek = block?.weeks?.find(w => w.id === targetWeekId)
-    if (!src || !targetWeek) { setSaving(false); return }
-    const lastDate = [...(targetWeek.workouts ?? [])].sort((a, b) => a.workout_date.localeCompare(b.workout_date)).at(-1)?.workout_date ?? targetWeek.start_date
-    const d = new Date(lastDate + 'T12:00:00'); d.setDate(d.getDate() + 1)
-    const { data: nwo } = await supabase.from('workouts').insert({
-      week_id: targetWeekId, athlete_id: athlete.id,
-      day_name: src.day_name ?? 'Dan',
-      workout_date: d.toISOString().split('T')[0],
-      completed: false, notes: src.notes,
-    }).select('*').single()
-    if (!nwo) { setSaving(false); return }
-    const exercises = (await Promise.all(
-      (src.workout_exercises ?? []).map(ex =>
-        supabase.from('workout_exercises').insert({
-          workout_id: nwo.id, exercise_id: ex.exercise_id,
-          exercise_order: ex.exercise_order,
-          planned_sets: ex.planned_sets, planned_reps: ex.planned_reps,
-          planned_weight_kg: ex.planned_weight_kg, planned_rpe: ex.planned_rpe,
-          planned_rest_seconds: ex.planned_rest_seconds, planned_tempo: ex.planned_tempo,
-          target_rpe: ex.target_rpe, coach_note: ex.coach_note,
-        }).select('*, exercise:exercises(*)').single().then(r => r.data)
-      )
-    )).filter(Boolean) as WorkoutExercise[]
-    const newWorkout = { ...nwo, workout_date: (nwo.workout_date ?? '').slice(0, 10), workout_exercises: exercises } as Workout
-    setBlock(b => b ? { ...b, weeks: b.weeks?.map(w => w.id === targetWeekId ? { ...w, workouts: [...(w.workouts ?? []), newWorkout].sort((a, b) => a.workout_date.localeCompare(b.workout_date)) } : w) } : b)
-    setSaving(false)
-  }, [block, athlete.id])
+    if (!src || !targetWeek) return
+    setSaving(true)
+    try {
+      const lastDate = [...(targetWeek.workouts ?? [])].sort((a, b) => a.workout_date.localeCompare(b.workout_date)).at(-1)?.workout_date ?? targetWeek.start_date
+      const d = new Date(lastDate + 'T12:00:00'); d.setDate(d.getDate() + 1)
+      await copyDayInto(workoutId, targetWeekId, d.toISOString().split('T')[0], src.day_name ?? 'Dan')
+    } finally { setSaving(false) }
+  }, [block])
 
   const moveWorkout = useCallback((workoutId: string, dir: 'up' | 'down') => {
     const cur = blockRef.current
@@ -1469,6 +1403,10 @@ export function AthletePanel({
     setBlock(b => b ? { ...b, weeks: b.weeks?.map(w => ({ ...w, workouts: w.workouts?.map(wo => ({ ...wo, workout_exercises: wo.workout_exercises?.filter(we => we.id !== weId) })) })) } : b)
   }, [])
 
+  // Walterov planer: e1RM, serije s formulama, volumen, katalog vježbi, priručnik
+  const walter = useWalter({ athlete, block, setBlock, allBlocks, exercises, reload: id => viewBlock(id), deleteExercise })
+  walterFlush.current = walter.flush
+
   const { totalWorkouts, pct } = useMemo(() => {
     const allWorkouts = block?.weeks?.flatMap(w => w.workouts ?? []) ?? []
     const totalWorkouts = allWorkouts.length
@@ -1478,7 +1416,8 @@ export function AthletePanel({
   }, [block])
 
   return (
-    <div style={{ animation: 'fadeUp 0.3s ease' }}>
+    <div ref={walter.rootRef} style={{ animation: 'fadeUp 0.3s ease' }}>
+      <WalterProvider walter={walter}>
 
       <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginBottom: '28px', flexWrap: 'wrap' }}>
         <button onClick={onBack} className="btn-a">
@@ -1505,6 +1444,7 @@ export function AthletePanel({
             ))}
           </div>
         )}
+        {walter.e1rmBoxes}
       </div>
 
       {/* lista blokova se otvara ispod cijele trake (Anchor), okidač je samo lijevi gumb */}
@@ -1577,7 +1517,8 @@ export function AthletePanel({
                   onApplied={() => { if (block?.id === currentBlock.id) viewBlock(currentBlock.id) }}
                   onClose={() => setShowProjections(false)} />
               )}
-              <button onClick={copyBlock} className="block-action-btn"
+              {walter.barButtons}
+              <button onClick={() => setShowCopyBlock(true)} className="block-action-btn"
                 title="Kopiraj blok">
                 <Copy size={13} /><span className="block-btn-label"> KOPIRAJ</span>
               </button>
@@ -1722,6 +1663,13 @@ export function AthletePanel({
           </Dialog.Overlay>
         </Dialog.Root>
       )}
+
+      {showCopyBlock && block && (
+        <CopyBlockDialog defaultName={`${block.name} · Kopija ${allBlocks.filter(b => b.name.startsWith(`${block.name} · Kopija`)).length + 1}`}
+          weeks={block.weeks?.length ?? 0} busy={saving} onConfirm={copyBlock} onClose={() => setShowCopyBlock(false)} />
+      )}
+      {walter.overlay}
+      </WalterProvider>
 
       <style>{`
         @keyframes dropDown { from { opacity:0; transform:translateY(-6px) } to { opacity:1; transform:none } }
