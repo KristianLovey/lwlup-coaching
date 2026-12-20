@@ -1,8 +1,9 @@
 'use client'
 // LWL UP · ADMIN OS — per-athlete analytics dashboard (real Supabase data)
 import { Num } from '@/components/ui/num'
+import { toast } from '@/components/ui/toast'
 import { Collapse } from '@/components/ui/collapse'
-import { useState, useEffect, useMemo, useCallback } from 'react'
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { Loader2, Minus, Plus, ChevronDown, ChevronLeft, ChevronRight, Trophy, X, RotateCcw, Eye, EyeOff } from 'lucide-react'
 import { Spark, LineChart, StackedBarChart, Donut, StrengthRadar } from './admin-os-charts'
@@ -88,14 +89,16 @@ export function AthleteDashboard({ athleteId, athleteName, cards, setCard, onVie
   const DASH_CACHE_TTL = 5 * 60_000 // 5 min
   // v3: setovi nose block_id + week_number + day_name; dodani water logovi
   const dashCacheKey = `adminos:dash:v3:${athleteId}`
+  const retryRef = useRef<() => void>(() => {})
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (force = false) => {
     // Keš odmah na ekran (i kad je star); svjež keš = bez upita
+    let cached = false
     try {
       const c = JSON.parse(localStorage.getItem(dashCacheKey) ?? 'null')
       if (c?.raw) {
-        setRaw(c.raw); setLoading(false)
-        if (c.ts && Date.now() - c.ts < DASH_CACHE_TTL) return
+        setRaw(c.raw); setLoading(false); cached = true
+        if (!force && c.ts && Date.now() - c.ts < DASH_CACHE_TTL) return
       }
     } catch {}
 
@@ -122,6 +125,21 @@ export function AthleteDashboard({ athleteId, athleteName, cards, setCard, onVie
       supabase.from('athlete_training_phases').select('id, label, start_date, end_date, color').eq('athlete_id', athleteId).order('start_date', { ascending: true }),
       supabase.from('athlete_competition_selection').select('competition:competitions(name, date, location)').eq('athlete_id', athleteId).maybeSingle(),
     ])
+    // Neuspjelo učitavanje (mreža nakon buđenja, zamrznut API, istekla sesija) se NE sprema:
+    // prije je prazan rezultat postao "svjež keš" i dashboard je 5 min bio prazan, i nakon osvježavanja.
+    // Profil bez reda i odabir natjecanja nisu greška učitavanja.
+    const failed = [woRes, setsRes, bwRes, wbRes, waterRes, nutRes, meetRes, blkRes, phaseRes].find(r => r.error)?.error
+    if (failed) {
+      toast.error(`Podaci dashboarda nisu učitani: ${failed.message}`, { label: 'Pokušaj ponovno', onClick: () => retryRef.current() })
+      // zadnji dobri podaci ostaju; bez njih bar prikaži ono što je stiglo
+      if (!cached) setRaw({
+        workouts: woRes.data ?? [], sets: setsRes.data ?? [], bw: (bwRes.data ?? []) as { date: string; weight_kg: number }[],
+        wb: wbRes.data ?? [], water: (waterRes.data ?? []) as { log_date: string; amount_ml: number }[], nut: nutRes.data ?? [], meets: meetRes.data ?? [],
+        blocks: blkRes.data ?? [], comps: [], profile: profRes.data ?? null, phases: phaseRes.data ?? [], compSel: (compSelRes.data as any)?.competition ?? null,
+      })
+      setLoading(false)
+      return
+    }
     const compSelComp = (compSelRes.data as any)?.competition ?? null
     const next: Raw = {
       workouts: woRes.data ?? [], sets: setsRes.data ?? [],
@@ -136,6 +154,7 @@ export function AthleteDashboard({ athleteId, athleteName, cards, setCard, onVie
     setLoading(false)
   }, [athleteId, dashCacheKey])
 
+  retryRef.current = () => { void load(true) }
   useEffect(() => { setLoading(true); load() }, [load])
 
   // Osvježavanje kad se trener vrati na karticu — lifterovi upisi stignu bez ručnog
@@ -144,8 +163,11 @@ export function AthleteDashboard({ athleteId, athleteName, cards, setCard, onVie
   // budilo je Realtime, koji pri pokretanju radi DDL i zamrzne API na 20–30 s.
   useEffect(() => {
     const onVisible = () => { if (document.visibilityState === 'visible') load() }
+    // mreža se vratila (npr. nakon buđenja računala): učitaj ponovno
+    const onOnline = () => { load() }
     document.addEventListener('visibilitychange', onVisible)
-    return () => document.removeEventListener('visibilitychange', onVisible)
+    window.addEventListener('online', onOnline)
+    return () => { document.removeEventListener('visibilitychange', onVisible); window.removeEventListener('online', onOnline) }
   }, [load])
 
   const data = useMemo(() => {
