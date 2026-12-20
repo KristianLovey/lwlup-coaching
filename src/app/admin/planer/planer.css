@@ -121,21 +121,20 @@
 
 /* ── tjedan: radne serije (kartica po liftu: broj, traka, cilj i stanje) ── */
 .lwl-admin-os .pl-vol {
-  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) repeat(2, minmax(0, 0.62fr)); gap: 8px;
-  padding: 10px 12px 12px; border: 1px solid var(--tp-edge); border-radius: var(--t-r-sm); background: var(--tp-raise);
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) repeat(2, minmax(0, 0.62fr)); gap: 10px;
 }
 .lwl-admin-os .pl-vol-h { grid-column: 1 / -1; }
 .lwl-admin-os .pl-vol-c {
-  display: flex; flex-direction: column; justify-content: space-between; gap: 9px; min-width: 0; padding: 10px 12px;
-  border: 1px solid var(--tp-edge); border-radius: var(--t-r-sm); background: var(--tp-well); color: var(--tp-dim); text-align: left;
+  display: flex; flex-direction: column; justify-content: space-between; gap: 13px; min-width: 0; padding: 15px 16px 14px;
+  border: 1px solid var(--tp-edge); border-radius: var(--t-r-sm); background: var(--tp-raise); box-shadow: var(--tp-shadow); color: var(--tp-dim); text-align: left;
 }
 .lwl-admin-os .pl-vol-top { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
-.lwl-admin-os .pl-vol-top small { font-family: var(--font-mono); font-size: 0.6rem; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: #fff; }
-.lwl-admin-os .pl-vol-top i { overflow: hidden; text-overflow: ellipsis; font-style: normal; font-size: 0.68rem; white-space: nowrap; color: var(--tp-mute); }
-.lwl-admin-os .pl-vol-top b { margin-left: auto; font-family: var(--fd); font-size: 1.5rem; font-weight: 700; line-height: 1; color: #fff; }
+.lwl-admin-os .pl-vol-top small { font-family: var(--font-mono); font-size: 0.64rem; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: #fff; }
+.lwl-admin-os .pl-vol-top i { overflow: hidden; text-overflow: ellipsis; font-style: normal; font-size: 0.74rem; white-space: nowrap; color: var(--tp-mute); }
+.lwl-admin-os .pl-vol-top b { margin-left: auto; font-family: var(--fd); font-size: 1.9rem; font-weight: 700; line-height: 0.9; color: #fff; }
 .lwl-admin-os .pl-vol-c.u-rasponu .pl-vol-top b { color: var(--pl-ok); }
 .lwl-admin-os .pl-vol-c:is(.ispod, .iznad) .pl-vol-top b { color: var(--pl-warn); }
-.lwl-admin-os .pl-vol-sub { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 0.68rem; white-space: nowrap; color: var(--tp-mute); }
+.lwl-admin-os .pl-vol-sub { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 0.74rem; white-space: nowrap; color: var(--tp-mute); }
 .lwl-admin-os .pl-vol-sub svg { flex-shrink: 0; }
 .lwl-admin-os .pl-vol-sub em { font-style: normal; font-weight: 700; color: var(--pl-ok); }
 .lwl-admin-os .pl-vol-c:is(.ispod, .iznad) .pl-vol-sub em { color: var(--pl-warn); }
@@ -144,7 +143,7 @@
   .lwl-admin-os .pl-vol-c.acc:hover { border-color: #fff; }
   .lwl-admin-os .pl-vol-c.acc:hover .pl-vol-sub { color: #fff; }
 }
-.lwl-admin-os .pl-vol-c.total { border-style: dashed; background: transparent; }
+.lwl-admin-os .pl-vol-c.total { border-style: dashed; background: transparent; box-shadow: none; }
 .lwl-admin-os .pl-vbar { position: relative; display: block; height: 4px; border-radius: 999px; background: var(--tp-edge); }
 .lwl-admin-os .pl-vbar-r { position: absolute; top: 0; bottom: 0; border-radius: 999px; background: var(--tp-edge-hi); }
 .lwl-admin-os .pl-vbar-f { position: absolute; top: 0; bottom: 0; left: 0; border-radius: 999px; background: var(--pl-ok); opacity: 0.7; }
@@ -193,60 +192,55 @@
 }
 @media (hover: hover) { .lwl-admin-os .pl-wk-print:hover { background: var(--t-s3); color: #fff; } }
 
-/* ── tjedni pregled: dani jedan do drugog ── */
-.lwl-admin-os .pl-cols {
-  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(300px, 1fr); gap: 10px;
-  overflow-x: auto; padding-bottom: 16px; scroll-snap-type: x proximity; scrollbar-width: thin;
-  /* klizač ide ispod, odmaknut od zelenog donjeg ruba odrađenog dana, i prigušen da ne izgleda kao oznaka */
-  scrollbar-color: var(--border-strong) transparent;
-}
+/* ── tjedni pregled: dani u jednako punim redovima (4 dana → 2 + 2); broj stupaca računa useDayCols (parts.tsx) ── */
+.lwl-admin-os .pl-cols { display: grid; grid-template-columns: repeat(var(--pl-cols, 2), minmax(0, 1fr)); gap: 14px; }
 .lwl-admin-os .pl-col {
-  display: flex; flex-direction: column; min-width: 0; scroll-snap-align: start;
+  display: flex; flex-direction: column; min-width: 0;
   border: 1px solid var(--tp-edge); border-radius: var(--t-r); background: var(--tp-raise); box-shadow: var(--tp-shadow);
   transition: border-color 0.2s;
 }
 @media (hover: hover) { .lwl-admin-os .pl-col:hover { border-color: var(--tp-edge-now); } }
 .lwl-admin-os .pl-col.done { border-bottom: 2px solid var(--t-ok); }
-.lwl-admin-os .pl-col-h { display: flex; align-items: center; gap: 8px; padding: 10px 10px 10px 14px; border-bottom: 1px solid var(--tp-line); }
-.lwl-admin-os .pl-col-t { display: flex; align-items: baseline; gap: 7px; min-width: 0; flex: 1; padding: 0; border: 0; background: none; text-align: left; cursor: pointer; }
-.lwl-admin-os .pl-col-t b { font-family: var(--fd); font-size: 1.3rem; font-weight: 700; color: var(--accent); }
-.lwl-admin-os .pl-col-t span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--fd); font-size: 1.2rem; font-weight: 600; color: #fff; }
+.lwl-admin-os .pl-col-h { display: flex; align-items: center; gap: 10px; padding: 14px 14px 14px 18px; border-bottom: 1px solid var(--tp-line); }
+.lwl-admin-os .pl-col-t { display: flex; align-items: baseline; gap: 9px; min-width: 0; flex: 1; padding: 0; border: 0; background: none; text-align: left; cursor: pointer; }
+.lwl-admin-os .pl-col-t b { font-family: var(--fd); font-size: 1.5rem; font-weight: 700; line-height: 1; color: var(--accent); }
+.lwl-admin-os .pl-col-t span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--fd); font-size: 1.35rem; font-weight: 600; line-height: 1; text-transform: uppercase; color: #fff; }
 @media (hover: hover) { .lwl-admin-os .pl-col-t:hover span { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; } }
 .lwl-admin-os .pl-col-n {
   display: inline-flex; align-items: center; gap: 3px; flex-shrink: 0; padding: 0; border: 0; background: none;
-  font-size: 0.72rem; font-weight: 600; color: var(--tp-dim); cursor: pointer; white-space: nowrap;
+  font-size: 0.78rem; font-weight: 600; color: var(--tp-dim); cursor: pointer; white-space: nowrap;
 }
 @media (hover: hover) { .lwl-admin-os .pl-col-n:hover { color: #fff; } }
 .lwl-admin-os .pl-col-h .tp-icon { width: 30px; height: 30px; flex-shrink: 0; }
-.lwl-admin-os .pl-col-empty { margin: 0; padding: 16px 14px; font-size: 0.78rem; color: var(--tp-mute); }
+.lwl-admin-os .pl-col-empty { margin: 0; padding: 18px; font-size: 0.8rem; color: var(--tp-mute); }
 .lwl-admin-os .pl-col-add {
-  display: flex; align-items: center; justify-content: center; gap: 6px; margin: auto 10px 10px; padding: 9px 0;
+  display: flex; align-items: center; justify-content: center; gap: 6px; margin: auto 14px 14px; padding: 11px 0;
   border: 1px dashed var(--t-border-hi); border-radius: var(--t-r-sm); background: transparent;
   font-size: 0.6rem; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; color: var(--tp-dim); cursor: pointer;
   transition: border-color 0.2s, color 0.2s;
 }
 @media (hover: hover) { .lwl-admin-os .pl-col-add:hover { border-color: #fff; color: #fff; } }
 
-.lwl-admin-os .pl-mini { width: 100%; margin-bottom: 12px; border-collapse: collapse; table-layout: fixed; font-size: 0.8rem; }
+.lwl-admin-os .pl-mini { width: 100%; margin-bottom: 14px; border-collapse: collapse; table-layout: fixed; font-size: 0.88rem; }
 .lwl-admin-os .pl-mini .m-set { width: 24%; }
 .lwl-admin-os .pl-mini .m-n { width: 14%; }
 .lwl-admin-os .pl-mini .m-kg { width: 25%; }
 .lwl-admin-os .pl-mini thead th {
-  padding: 8px 6px; text-align: center; border-bottom: 1px solid var(--tp-line);
-  font-family: var(--font-mono); font-size: 0.54rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--tp-mute);
+  padding: 10px 8px 9px; text-align: center; border-bottom: 1px solid var(--tp-line);
+  font-family: var(--font-mono); font-size: 0.58rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--tp-mute);
 }
-.lwl-admin-os .pl-mini thead th:first-child { padding-left: 14px; text-align: left; }
-.lwl-admin-os .pl-mini thead th:last-child { padding-right: 14px; }
+.lwl-admin-os .pl-mini thead th:first-child { padding-left: 18px; text-align: left; }
+.lwl-admin-os .pl-mini thead th:last-child { padding-right: 18px; }
 /* naziv vježbe: isti redak za glavne i pomoćne (vrsta piše desno) */
 .lwl-admin-os .pl-mini-h th { padding: 0; text-align: left; background: var(--tp-well); border-top: 1px solid var(--tp-line); }
 .lwl-admin-os .pl-mini-ex:first-of-type .pl-mini-h th { border-top: 0; }
-.lwl-admin-os .pl-mini-h th > div { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 8px 10px 8px 14px; }
+.lwl-admin-os .pl-mini-h th > div { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 11px 14px 11px 18px; }
 .lwl-admin-os .pl-mini-name {
   flex: 1; min-width: 0; padding: 0; border: 0; background: none; text-align: left; cursor: pointer;
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--fm); font-size: 0.84rem; font-weight: 700; color: #fff;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--fm); font-size: 0.92rem; font-weight: 700; color: #fff;
 }
 @media (hover: hover) { .lwl-admin-os .pl-mini-name:hover { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; } }
-.lwl-admin-os .pl-mini-pri { flex-shrink: 0; font-family: var(--font-mono); font-size: 0.54rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--tp-mute); }
+.lwl-admin-os .pl-mini-pri { flex-shrink: 0; font-family: var(--font-mono); font-size: 0.56rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--tp-mute); }
 .lwl-admin-os .pl-mini-h .pl-level { flex-shrink: 0; }
 .lwl-admin-os .pl-mini-del {
   display: grid; place-items: center; flex-shrink: 0; width: 24px; height: 24px; padding: 0; border: 1px solid transparent; border-radius: var(--t-r-sm);
@@ -259,11 +253,11 @@
   .lwl-admin-os .pl-mini-del:hover { color: var(--danger); border-color: var(--danger); }
 }
 .lwl-admin-os .pl-mini-lock { flex-shrink: 0; color: var(--tp-mute); }
-.lwl-admin-os .pl-mini td { padding: 4px 6px; text-align: center; font-weight: 500; color: #fff; }
-.lwl-admin-os .pl-mini-h + .pl-mini-r td { padding-top: 8px; }
-.lwl-admin-os .pl-mini-r:last-child td { padding-bottom: 10px; }
-.lwl-admin-os .pl-mini td:first-child { padding-left: 14px; text-align: left; font-family: var(--font-mono); font-size: 0.62rem; font-weight: 600; letter-spacing: 0.08em; color: var(--tp-mute); }
-.lwl-admin-os .pl-mini td:last-child { padding-right: 14px; }
+.lwl-admin-os .pl-mini td { padding: 5px 8px; text-align: center; font-weight: 500; color: #fff; }
+.lwl-admin-os .pl-mini-h + .pl-mini-r td { padding-top: 10px; }
+.lwl-admin-os .pl-mini-r:last-child td { padding-bottom: 12px; }
+.lwl-admin-os .pl-mini td:first-child { padding-left: 18px; text-align: left; font-family: var(--font-mono); font-size: 0.66rem; font-weight: 600; letter-spacing: 0.08em; color: var(--tp-mute); }
+.lwl-admin-os .pl-mini td:last-child { padding-right: 18px; }
 /* top set: oznaka bijela i tanka ljubičasta crta, kao u tablici serija */
 .lwl-admin-os .pl-mini-r.top td:first-child { color: #fff; box-shadow: inset 2px 0 0 var(--tp-vio); }
 .lwl-admin-os .pl-mini td.kg { font-weight: 700; }
@@ -272,7 +266,7 @@
 .lwl-admin-os .pl-mini td.nil { font-weight: 400; color: var(--pl-faint); }
 .lwl-admin-os .pl-mini-r { cursor: pointer; }
 @media (hover: hover) { .lwl-admin-os .pl-mini-r:hover td { background: var(--t-s2); } }
-.lwl-admin-os .pl-mini td.pl-mini-wait { padding: 8px 14px 10px; text-align: left; font-family: var(--fm); font-size: 0.74rem; font-weight: 500; letter-spacing: 0; color: var(--tp-mute); }
+.lwl-admin-os .pl-mini td.pl-mini-wait { padding: 10px 18px 12px; text-align: left; font-family: var(--fm); font-size: 0.74rem; font-weight: 500; letter-spacing: 0; color: var(--tp-mute); }
 
 /* ── dan: prijedlozi pomoćnih ── */
 .lwl-admin-os .pl-sugs { padding: 12px 18px 14px; border-top: 1px solid var(--tp-line); }
@@ -412,19 +406,31 @@
 
 .lwl-admin-os .pl-print { display: none; }
 
-@media (max-width: 900px) {
-  .lwl-admin-os .pl-vol { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+/* volumen prema širini otvorenog tjedna (ne ekrana): uz oba bočna panela tjedan je uzak i na velikom ekranu */
+@container plweek (max-width: 900px) {
+  .lwl-admin-os .pl-vol { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .lwl-admin-os .pl-vol > .pl-vol-c { grid-column: span 2; }
+  .lwl-admin-os .pl-vol > .pl-vol-c:is(.acc, .total) { grid-column: span 3; }
+}
+@container plweek (max-width: 540px) {
+  .lwl-admin-os .pl-vol > .pl-vol-c { grid-column: span 3; }
+  .lwl-admin-os .pl-vol > .pl-vol-c.total { grid-column: 1 / -1; }
 }
 
 @media (max-width: 640px) {
-  .lwl-admin-os .pl-vol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .lwl-admin-os .pl-grid2, .lwl-admin-os .pl-grid3 { grid-template-columns: 1fr; }
   .lwl-admin-os .pl-cat-item { grid-template-columns: 1fr auto 18px; }
   .lwl-admin-os .pl-cat-mus { grid-column: 1 / -1; grid-row: 2; }
   .lwl-admin-os .pl-cat-item .pl-overlap { grid-column: 1 / -1; grid-row: 3; }
   .lwl-admin-os .pl-cat-plus { grid-column: 3; grid-row: 1; }
   .lwl-admin-os .pl-kpi { width: 100%; }
-  .lwl-admin-os .pl-cols { grid-auto-columns: minmax(84%, 1fr); }
+  .lwl-admin-os .pl-cols {
+    grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(84%, 1fr); gap: 10px;
+    overflow-x: auto; padding-bottom: 16px; scroll-snap-type: x proximity; scrollbar-width: thin;
+    /* klizač ide ispod, odmaknut od zelenog donjeg ruba odrađenog dana, i prigušen da ne izgleda kao oznaka */
+    scrollbar-color: var(--border-strong) transparent;
+  }
+  .lwl-admin-os .pl-col { scroll-snap-align: start; }
   .lwl-admin-os .pl-seg { margin-left: 0; width: 100%; }
   .lwl-admin-os .pl-seg button { flex: 1; }
   .lwl-admin-os .pl-wk-print { width: 100%; }

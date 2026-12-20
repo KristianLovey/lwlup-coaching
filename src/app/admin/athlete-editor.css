@@ -18,10 +18,10 @@
 
 /* ── kartica bloka ── */
 .lwl-admin-os .ae-block {
-  position: relative; margin-bottom: 24px; border: 1px solid var(--border); border-radius: var(--t-r);
+  position: relative; margin-bottom: 28px; border: 1px solid var(--border); border-radius: var(--t-r);
   background: var(--card-bg); box-shadow: var(--card-shadow);
 }
-.lwl-admin-os .ae-block-top { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 18px 24px; padding: 20px 22px; }
+.lwl-admin-os .ae-block-top { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 18px 28px; padding: 24px 26px; }
 .lwl-admin-os .ae-block-id { display: flex; flex-direction: column; min-width: 0; flex: 1 1 320px; }
 .lwl-admin-os .ae-status {
   display: inline-flex; align-items: center; gap: 8px; font-family: var(--font-mono); font-size: 0.6rem; font-weight: 700;
@@ -55,10 +55,10 @@
 .lwl-admin-os .ae-switch small { min-width: 18px; padding: 1px 5px; border-radius: 999px; background: var(--surface-3); color: var(--text); font-size: 0.6rem; letter-spacing: 0; text-align: center; }
 .lwl-admin-os .ae-switch[data-state="open"] { border-color: var(--text); color: var(--text); }
 @media (hover: hover) { .lwl-admin-os .ae-switch:hover { border-color: var(--text); color: var(--text); } }
-.lwl-admin-os .ae-meta { margin-top: 10px; font-size: 0.8rem; color: var(--text-muted); }
+.lwl-admin-os .ae-meta { margin-top: 12px; font-size: 0.82rem; color: var(--text-muted); }
 
 /* ── alati: planiranje · pomoć · upravljanje blokom ── */
-.lwl-admin-os .ae-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 22px; padding: 12px 22px; border-top: 1px solid var(--border); }
+.lwl-admin-os .ae-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 26px; padding: 14px 26px; border-top: 1px solid var(--border); }
 .lwl-admin-os .ae-tool-g { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
 .lwl-admin-os .ae-tool-g.end { margin-left: auto; }
 .lwl-admin-os .ae-tool-l { margin-right: 6px; font-family: var(--font-mono); font-size: 0.56rem; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: var(--text-faint); }
@@ -72,12 +72,18 @@
 .lwl-admin-os .ae-tool[data-state="open"] { border-color: var(--text); color: var(--text); }
 @media (hover: hover) { .lwl-admin-os .ae-tool:hover { border-color: var(--text); color: var(--text); } }
 
+/* tjedni u uređivaču: više zraka između kartica i unutar otvorenog tjedna (traka tjedana, volumen, dani) */
+.lwl-admin-os .tp-week { margin-bottom: 14px; }
+.lwl-admin-os .tp-week-body { gap: 16px; padding: clamp(14px, 1.6vw, 22px); container: plweek / inline-size; }
+
 /* napredak bloka: tanka crta na dnu kartice */
 .lwl-admin-os .ae-progress { height: 3px; overflow: hidden; border-radius: 0 0 var(--t-r) var(--t-r); background: var(--border); }
 .lwl-admin-os .ae-progress > i { display: block; height: 100%; background: var(--t-ok); transition: width 0.4s; }
 
 @media (max-width: 640px) {
   .lwl-admin-os .ae-block-top, .lwl-admin-os .ae-tools { padding-left: 16px; padding-right: 16px; }
+  .lwl-admin-os .ae-block-top { padding-top: 20px; padding-bottom: 20px; }
+  .lwl-admin-os .tp-week-body { gap: 12px; padding: 10px; }
   .lwl-admin-os .ae-tool-l { display: none; }
   .lwl-admin-os .ae-tool-g.end { margin-left: 0; }
 }

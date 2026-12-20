@@ -1,7 +1,7 @@
 'use client'
 // Walterovi dodaci u klasičnom editoru: serije s formulama, opis vježbe,
 // tjedni volumen, prijedlozi pomoćnih, izbornik tjedna i ispis.
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
 import { ArrowUpRight, ChevronLeft, ChevronRight, Copy, Layers, Loader2, Lock, MoreHorizontal, Pencil, Plus, Printer, RotateCcw, SlidersHorizontal, Trash2, X } from 'lucide-react'
 import { Collapse } from '@/components/ui/collapse'
@@ -348,6 +348,31 @@ export function FocusAnchor({ kind, id, ctl }: { kind: AnchorKind; id: string; c
 
 type WeekView = 'pregled' | 'dani'
 
+// useLayoutEffect na serveru samo ispisuje upozorenje
+const useIsoLayout = typeof window === 'undefined' ? useEffect : useLayoutEffect
+const COL_MIN = 340
+const COL_GAP = 14
+
+/** Stupci tjednog pregleda: koliko dana stane (najmanje COL_MIN px), u jednako pune retke (4 dana → 2 + 2, ne 3 + 1). */
+function useDayCols(n: number, on: boolean) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [cols, setCols] = useState(0)
+  useIsoLayout(() => {
+    const el = ref.current
+    if (!on || !el || n === 0) return
+    const fit = () => {
+      const fits = Math.max(1, Math.floor((el.clientWidth + COL_GAP) / (COL_MIN + COL_GAP)))
+      const rows = Math.ceil(n / Math.min(n, fits))
+      setCols(Math.ceil(n / rows))
+    }
+    fit()
+    const ro = new ResizeObserver(fit)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [n, on])
+  return [ref, cols] as const
+}
+
 export function WeekContent({ week, days }: { week: Week; days: React.ReactNode }) {
   const w = useWalterCtx()
   const key = `pl-week-view-${week.id}`
@@ -360,6 +385,7 @@ export function WeekContent({ week, days }: { week: Week; days: React.ReactNode 
   }, [key])
   const workouts = sortedDays(week)
   const dayIds = workouts.map(d => d.id).join(',')
+  const [colsRef, cols] = useDayCols(workouts.length, view === 'pregled')
 
   // skok na dan ovog tjedna: prikaži dane
   useEffect(() => {
@@ -398,7 +424,7 @@ export function WeekContent({ week, days }: { week: Week; days: React.ReactNode 
       </div>
       <WeekVolume week={week} />
       {view === 'pregled' ? (
-        <div className="pl-cols">
+        <div className="pl-cols" ref={colsRef} style={cols ? { '--pl-cols': cols } as React.CSSProperties : undefined}>
           {workouts.map((d, i) => <DayColumn key={d.id} workout={d} index={i} onOpen={exId => w.focus.emit({ day: d.id, ex: exId })} />)}
           {workouts.length === 0 && <p className="pl-col-empty">Tjedan nema dana. Klikni „Dodaj dan treninga”.</p>}
         </div>
