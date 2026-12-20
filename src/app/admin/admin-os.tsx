@@ -15,8 +15,6 @@ import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
-import * as Popover from '@radix-ui/react-popover'
-import { Command } from 'cmdk'
 import { Drawer } from 'vaul'
 import { useMediaQuery } from '@/components/ui/use-media-query'
 import { useRouter } from 'next/navigation'
@@ -307,11 +305,11 @@ export default function AdminOS({ role = 'admin' }: { role?: 'admin' | 'trener' 
                 <button className="nav-coach" title="Izbornik" style={{ width: '100%', cursor: 'pointer' }}>
                   <div className="avatar">{initials(adminName)}</div>
                   <div className="meta"><div className="n">{adminName}</div><div className="r">{isTrener ? 'Trener' : 'Administrator'}</div></div>
-                  <ChevronDown size={14} style={{ marginLeft: 'auto', flexShrink: 0, color: 'var(--text-muted)', transform: profileOpen ? 'none' : 'rotate(180deg)', transition: 'transform 0.2s' }} />
+                  <ChevronDown size={14} style={{ marginLeft: 'auto', flexShrink: 0, color: 'var(--text-muted)', transform: profileOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }} />
                 </button>
               </DropdownMenu.Trigger>
               <DropdownMenu.Portal container={osRoot}>
-                <DropdownMenu.Content className="ui-menu" data-vaul-no-drag="" side="top" align="start" sideOffset={8} collisionPadding={12} style={{ width: 224 }}>
+                <DropdownMenu.Content className="ui-menu" data-vaul-no-drag="" side="bottom" align="start" sideOffset={8} collisionPadding={12} style={{ width: 224 }}>
                   <div style={{ padding: '14px 16px 12px', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'center', gap: 10 }}>
                     <div className="avatar" style={{ width: 36, height: 36 }}>{initials(adminName)}</div>
                     <div>
@@ -332,6 +330,9 @@ export default function AdminOS({ role = 'admin' }: { role?: 'admin' | 'trener' 
                     ))}
                   </div>
                   <div style={{ padding: 6, borderTop: '1px solid var(--border)' }}>
+                    <DropdownMenu.Item className="os-menu-item" onSelect={() => { setSection('dashboard'); setSettingsOpen(true); setNavMobileOpen(false) }}><SlidersHorizontal size={15} /><span>Postavke dashboarda</span></DropdownMenu.Item>
+                  </div>
+                  <div style={{ padding: 6, borderTop: '1px solid var(--border)' }}>
                     <DropdownMenu.Item className="os-menu-item os-menu-logout" onSelect={() => { handleLogout() }}><LogOut size={15} /><span>Odjava</span></DropdownMenu.Item>
                   </div>
                 </DropdownMenu.Content>
@@ -349,15 +350,10 @@ export default function AdminOS({ role = 'admin' }: { role?: 'admin' | 'trener' 
             <div className="nav-word"><b>LWL UP</b><small>{isTrener ? 'Trenerski panel' : 'Admin panel'}</small></div>
             {!mobileNav && <button className="nav-collapse" onClick={() => setNavCollapsed(v => !v)} aria-label={navCollapsed ? 'Proširi izbornik' : 'Skupi izbornik'} title={navCollapsed ? 'Proširi izbornik' : 'Skupi izbornik'}><PanelLeft size={18} /></button>}
           </div>
-          {/* ── Odabir liftera — sve sekcije ispod odnose se na njega ── */}
-          {!navCollapsed && (
-            <div className="nav-lifter">
-              <div className="nav-section">Lifter</div>
-              <LifterPicker athletes={athletes} selectedId={selectedId} container={osRoot}
-                onPick={id => { setSelectedId(id); setNavMobileOpen(false) }} />
-            </div>
-          )}
-          {/* ── Sekcije liftera, grupirane i numerirane kao sekcije naslovnice ── */}
+          {/* ── Profil na vrhu; lifter se bira u desnom panelu ── */}
+          <div className="nav-me">{profileMenu}</div>
+          {/* ── Sekcije, grupirane i numerirane kao sekcije naslovnice; skrolaju samo one ── */}
+          <div className="nav-scroll">
           {LIFTER_NAV.map((g, gi) => (
             <div key={g.group} className="nav-group">
               <div className="nav-section"><span className="ix">{groupNo(gi)}</span>{g.group}</div>
@@ -385,17 +381,7 @@ export default function AdminOS({ role = 'admin' }: { role?: 'admin' | 'trener' 
               ))}
             </nav>
           </div>
-          <div className="nav-group">
-            <div className="nav-section"><span className="ix">{groupNo(LIFTER_NAV.length + 1)}</span>Podešavanje</div>
-            <nav className="nav-items">
-              <button className={'nav-item' + (settingsOpen ? ' active' : '')} onClick={() => { setSection('dashboard'); setSettingsOpen(v => !v) }} title="Postavke dashboarda">
-                <span className="ico"><SlidersHorizontal size={19} /></span>
-                <span className="nav-label">Postavke</span>
-              </button>
-            </nav>
           </div>
-          {/* ── Profil i odjava na dnu ── */}
-          <div className="nav-foot">{profileMenu}</div>
         </>
   )
 
@@ -488,8 +474,8 @@ export default function AdminOS({ role = 'admin' }: { role?: 'admin' | 'trener' 
         <aside className={'rail' + (railOpen ? ' open' : '') + (railHidden ? ' is-hidden' : '')}>
           <div className="rail-head">
             <div className="rail-head-top">
-              <div className="t">Lifteri · odaberi</div>
-              <button className="rail-hide" onClick={() => { if (window.innerWidth > 1180) setRailHidden(true); else setRailOpen(false) }} aria-label="sakrij"><PanelRight size={16} /></button>
+              <div className="rail-title"><b>Lifteri</b><small>{athletes.length} u klubu · odaberi</small></div>
+              <button className="rail-hide" onClick={() => { if (window.innerWidth > 1180) setRailHidden(true); else setRailOpen(false) }} aria-label="Sakrij popis liftera" title="Sakrij popis liftera"><PanelRight size={18} /></button>
             </div>
             <div className="rail-search">
               <span className="ico"><Search size={16} /></span>
@@ -518,50 +504,6 @@ export default function AdminOS({ role = 'admin' }: { role?: 'admin' | 'trener' 
       <SettingsDrawer open={settingsOpen} onClose={() => setSettingsOpen(false)} cards={cards} setCard={setCard} onReset={() => setCards(defaultCards())} />
       <UiHosts />
     </div>
-  )
-}
-
-// ── Odabir liftera u sidebaru: combobox s pretragom (Popover + cmdk), prije nativni <select> ──
-function LifterPicker({ athletes, selectedId, onPick, container }: {
-  athletes: AthleteProfile[]; selectedId: string | null; onPick: (id: string | null) => void; container: HTMLElement | null
-}) {
-  const [open, setOpen] = useState(false)
-  const selected = athletes.find(a => a.id === selectedId) ?? null
-  const pick = (id: string | null) => { onPick(id); setOpen(false) }
-  // pretraga po imenu (podniz), ne po id-u koji je vrijednost stavke
-  const byName = (_value: string, search: string, keywords?: string[]) =>
-    (keywords ?? []).join(' ').toLowerCase().includes(search.trim().toLowerCase()) ? 1 : 0
-  return (
-    <Popover.Root open={open} onOpenChange={setOpen}>
-      <Popover.Trigger asChild>
-        <button className="lifter-pick" aria-label="Odaberi liftera">
-          <span className="lp-av" aria-hidden>{selected ? initials(selected.full_name) : '—'}</span>
-          <span className="lp-val">{selected?.full_name ?? 'Odaberi liftera'}</span>
-          <ChevronDown size={14} className="lp-cr" />
-        </button>
-      </Popover.Trigger>
-      <Popover.Portal container={container}>
-        <Popover.Content className="ui-menu" data-vaul-no-drag="" side="bottom" align="start" sideOffset={6} collisionPadding={12}
-          style={{ width: 'max(var(--radix-popover-trigger-width), 240px)' }}>
-          <Command loop label="Lifteri" filter={byName}>
-            <Command.Input className="lp-input" placeholder="Pretraži liftere…" autoFocus />
-            <Command.List className="lp-list">
-              <Command.Empty className="ui-cmd-empty">Nema liftera s tim imenom.</Command.Empty>
-              <Command.Item value="__bez_liftera__" keywords={['bez liftera']} onSelect={() => pick(null)}
-                className={'ui-cmd-item' + (!selectedId ? ' is-current' : '')}>— bez liftera —</Command.Item>
-              {athletes.map(a => (
-                <Command.Item key={a.id} value={a.id} keywords={[a.full_name ?? '']} onSelect={() => pick(a.id)}
-                  className={'ui-cmd-item' + (a.id === selectedId ? ' is-current' : '')}>
-                  <span className="lp-av">{initials(a.full_name)}</span>
-                  <span className="lp-name">{a.full_name}</span>
-                  {a.id === selectedId && <Check size={13} style={{ marginLeft: 'auto', flexShrink: 0 }} />}
-                </Command.Item>
-              ))}
-            </Command.List>
-          </Command>
-        </Popover.Content>
-      </Popover.Portal>
-    </Popover.Root>
   )
 }
 

@@ -64,8 +64,6 @@ html[data-perf] .lwl-admin-os::before { background:
 @media (hover: hover) { .lwl-admin-os .nav-brand .nav-collapse:hover { background: transparent; border-color: var(--border-strong); color: var(--text); } }
 
 /* odabrani lifter: uvijek vidljiv, sve sekcije ispod odnose se na njega */
-.lwl-admin-os .nav-lifter { padding: 16px 14px 2px; }
-.lwl-admin-os .nav-lifter .nav-section { padding: 0 6px 10px; }
 
 /* grupe: "01 | PREGLED" kao oznake sekcija na naslovnici */
 .lwl-admin-os .nav-group { padding: 0 14px; }
@@ -100,9 +98,19 @@ html[data-perf] .lwl-admin-os::before { background:
 }
 .lwl-admin-os .nav-item.active .count { background: none; color: var(--text); }
 
-/* profil na dnu izbornika */
-.lwl-admin-os .nav-foot { margin-top: auto; padding: 18px 14px 14px; }
-.lwl-admin-os .nav-foot .nav-profile { width: 100%; }
+/* okvir izbornika: znak i profil stoje, skrolaju samo sekcije (bez trake za skrolanje, rub se gasi u tamno) */
+.lwl-admin-os .nav { overflow: hidden; }
+.lwl-admin-os .nav-me { flex-shrink: 0; padding: 14px; border-bottom: 1px solid var(--border); }
+.lwl-admin-os .nav-me .nav-profile { width: 100%; }
+.lwl-admin-os .nav-me .nav-coach .meta { min-width: 0; text-align: left; }
+.lwl-admin-os .nav-me .nav-coach .meta .n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lwl-admin-os .nav-scroll {
+  flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 22px;
+  scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 12px, #000 calc(100% - 36px), transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 12px, #000 calc(100% - 36px), transparent 100%);
+}
+.lwl-admin-os .nav-scroll::-webkit-scrollbar { display: none; }
 .lwl-admin-os .nav-coach { gap: 11px; padding: 10px; border-radius: 0; border: 1px solid var(--border); background: transparent; transition: border-color 0.25s, background 0.25s; }
 @media (hover: hover) { .lwl-admin-os .nav-coach:hover { border-color: var(--border-strong); background: rgba(255,255,255,0.03); } }
 .lwl-admin-os .nav-coach .avatar { width: 34px; height: 34px; border-radius: 0; border: 1px solid var(--border-strong); background: var(--surface-2); font-family: var(--fd); font-size: 13px; }
@@ -118,7 +126,7 @@ html[data-perf] .lwl-admin-os::before { background:
 .lwl-admin-os .nav--collapsed .nav-group + .nav-group { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
 .lwl-admin-os .nav--collapsed .nav-item { padding: 12px 0; }
 .lwl-admin-os .nav--collapsed .nav-item.active::before { left: -12px; }
-.lwl-admin-os .nav--collapsed .nav-foot { padding: 14px 12px; }
+.lwl-admin-os .nav--collapsed .nav-me { padding: 12px; }
 .lwl-admin-os .nav--collapsed .nav-coach { padding: 6px; }
 
 /* ── ZAGLAVLJE (hero sekcije) ─────────────────────────────────────── */
@@ -149,7 +157,7 @@ html[data-perf] .lwl-admin-os::before { background:
 .lwl-admin-os .topbar { flex-wrap: nowrap; }
 .lwl-admin-os .topbar > :first-child { min-width: 0; flex: 1 1 auto; }
 .lwl-admin-os .topbar .topbar-controls { flex: none; }
-.lwl-admin-os .topbar h1 .dim { color: rgba(255,255,255,0.36); -webkit-text-stroke: 0; }
+.lwl-admin-os .topbar h1 .dim { color: rgba(255,255,255,0.36); -webkit-text-stroke: 0; white-space: nowrap; }
 .lwl-admin-os .title-block { animation: os-rise 0.8s var(--os-ease) both; }
 @keyframes os-bar { from { transform: scaleX(0); } to { transform: none; } }
 
@@ -227,13 +235,6 @@ html[data-perf] .lwl-admin-os::before { background:
 .lwl-admin-os .search-box { min-height: 46px; padding: 0 16px; }
 .lwl-admin-os .search-box:focus-within, .lwl-admin-os .rail-search:focus-within { border-color: var(--text); }
 
-/* odabir liftera (izbornik): ploha s inicijalima, kao pločica igrača */
-.lwl-admin-os .lifter-pick { gap: 11px; min-height: 50px; padding: 8px 12px 8px 8px; border-radius: 0; border-color: var(--border-strong); background: var(--surface-1); font-family: var(--fd); font-size: 15px; font-weight: 600; letter-spacing: 0.02em; text-transform: uppercase; transition: border-color 0.25s, background 0.25s; }
-@media (hover: hover) { .lwl-admin-os .lifter-pick:hover { border-color: var(--text); } }
-.lwl-admin-os .lifter-pick:focus-visible, .lwl-admin-os .lifter-pick[data-state="open"] { border-color: var(--text); background: var(--surface-2); }
-.lwl-admin-os .lifter-pick .lp-av { width: 32px; height: 32px; flex: 0 0 32px; font-size: 12px; }
-.lwl-admin-os .lp-av { border-radius: 0; border: 1px solid var(--border-strong); background: var(--surface-2); }
-.lwl-admin-os .lp-list .ui-cmd-item { border-radius: 0; }
 
 /* gumbi: obrubljeni se pune bijelim, glavni (bijeli) ljubičastim — odozdo, kao na naslovnici */
 .lwl-admin-os .btn-a {
@@ -309,10 +310,39 @@ html[data-perf] .lwl-admin-os::before { background:
 .lwl-admin-os .plan-day { border-radius: 0; }
 .lwl-admin-os .plan-month { font-weight: 700; text-transform: uppercase; }
 
-/* desni panel liftera */
-.lwl-admin-os .rail-athlete { border-radius: 0; }
-.lwl-admin-os .rail-athlete .info .n { text-transform: uppercase; letter-spacing: 0.01em; }
-.lwl-admin-os .rail-hide { border-radius: 0; }
+/* desni panel liftera: zrcalo lijevog izbornika (isto zaglavlje, ista oznaka aktivnog) */
+.lwl-admin-os .rail { background: var(--nav-bg); }
+.lwl-admin-os .rail-head { padding: 0; border-bottom: 1px solid var(--border); }
+.lwl-admin-os .rail-head-top { height: 78px; margin: 0; padding: 0 14px 0 22px; border-bottom: 1px solid var(--border); }
+.lwl-admin-os .rail-title { display: flex; flex-direction: column; gap: 6px; min-width: 0; line-height: 1; }
+.lwl-admin-os .rail-title b { font-family: var(--fd); font-size: 21px; font-weight: 700; letter-spacing: 0.02em; text-transform: uppercase; color: var(--text); }
+.lwl-admin-os .rail-title small { font-size: 8.5px; font-weight: 800; letter-spacing: 0.3em; text-transform: uppercase; color: var(--text-muted); white-space: nowrap; }
+.lwl-admin-os .rail-hide { width: 32px; height: 32px; flex: 0 0 32px; border-radius: 0; border: 1px solid transparent; }
+@media (hover: hover) { .lwl-admin-os .rail-hide:hover { background: transparent; border-color: var(--border-strong); color: var(--text); } }
+.lwl-admin-os .rail-search { margin: 14px; height: 42px; padding: 0 13px; }
+.lwl-admin-os .rail-list {
+  padding: 0 0 22px; gap: 0; overscroll-behavior: contain; scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 36px), transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 36px), transparent 100%);
+}
+.lwl-admin-os .rail-list::-webkit-scrollbar { display: none; }
+.lwl-admin-os .rail-athlete, .lwl-admin-os .rail-athlete.active {
+  position: relative; gap: 12px; padding: 11px 16px 11px 20px;
+  border: 0; border-bottom: 1px solid var(--border); border-radius: 0; background: transparent;
+  transition: background 0.25s;
+}
+@media (hover: hover) { .lwl-admin-os .rail-athlete:hover { background: rgba(255,255,255,0.035); } }
+.lwl-admin-os .rail-athlete.active { background: linear-gradient(90deg, rgba(155,92,255,0.16), rgba(155,92,255,0.02) 85%); }
+.lwl-admin-os .rail-athlete.active::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: var(--accent); transform-origin: center; animation: os-ind 0.4s var(--os-ease); }
+.lwl-admin-os .rail-athlete .a-avatar { width: 34px; height: 34px; flex: 0 0 34px; border-radius: 0; border: 1px solid var(--border-strong); background: var(--surface-2); font-family: var(--fd); font-size: 12px; }
+.lwl-admin-os .rail-athlete .a-avatar .sdot { right: -4px; bottom: -4px; width: 9px; height: 9px; border-color: var(--nav-bg); }
+.lwl-admin-os .rail-athlete .info .n { font-family: var(--fd); font-size: 14.5px; font-weight: 600; letter-spacing: 0.02em; text-transform: uppercase; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: color 0.25s; }
+.lwl-admin-os .rail-athlete .info .m { margin-top: 4px; font-size: 8.5px; font-weight: 800; letter-spacing: 0.2em; text-transform: uppercase; color: var(--text-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lwl-admin-os .rail-athlete.active .info .n { color: var(--text); }
+.lwl-admin-os .rail-athlete.active .info .m { color: var(--text-muted); }
+.lwl-admin-os .rail-athlete .chev { display: flex; opacity: 0; transform: translateX(-4px); transition: opacity 0.25s, transform 0.35s var(--os-ease); }
+@media (hover: hover) { .lwl-admin-os .rail-athlete:hover .info .n { color: var(--text); } .lwl-admin-os .rail-athlete:hover .chev { opacity: 1; transform: none; } }
+.lwl-admin-os .rail-athlete.active .chev { opacity: 1; transform: none; color: var(--text-muted); }
 
 /* izbornik profila */
 .lwl-admin-os .os-menu-item { border-radius: 0; }
@@ -348,7 +378,7 @@ html[data-perf] .lwl-admin-os::before { background:
   .lwl-admin-os .nav.mobile-open .nav-item { gap: 12px !important; padding: 12px 10px 12px 12px !important; }
   .lwl-admin-os .nav.mobile-open .nav-group { padding: 0 14px; }
   .lwl-admin-os .nav.mobile-open .nav-group + .nav-group { margin-top: 0; padding-top: 0; border-top: 0; }
-  .lwl-admin-os .nav.mobile-open .nav-foot { padding: 18px 14px 20px; }
+  .lwl-admin-os .nav.mobile-open .nav-me { padding: 12px 14px; }
   .lwl-admin-os .nav .nav-section, .lwl-admin-os .nav.mobile-open .nav-section { display: flex !important; margin-top: 0; padding: 18px 6px 6px; }
 
   .lwl-admin-os .main { padding: 0 var(--os-x) 64px; }
@@ -356,6 +386,7 @@ html[data-perf] .lwl-admin-os::before { background:
   .lwl-admin-os .topbar .title-block .eyebrow { margin-bottom: 8px; font-size: 9px; letter-spacing: 0.26em; gap: 10px; }
   .lwl-admin-os .topbar .title-block .eyebrow::before { width: 14px; }
   .lwl-admin-os .topbar h1 { font-size: clamp(24px, 7vw, 32px); line-height: 1.1; }
+  .lwl-admin-os .topbar h1 .dim { white-space: normal; }
   /* naslov kartice i alati u istom redu dok stanu; lome se tek kad ne stanu */
   .lwl-admin-os .card-head .t { flex: 1 1 auto; }
   .lwl-admin-os .ctrl { height: 40px; }

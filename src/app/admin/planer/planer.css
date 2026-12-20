@@ -196,7 +196,9 @@
 /* ── tjedni pregled: dani jedan do drugog ── */
 .lwl-admin-os .pl-cols {
   display: grid; grid-auto-flow: column; grid-auto-columns: minmax(300px, 1fr); gap: 10px;
-  overflow-x: auto; padding-bottom: 4px; scroll-snap-type: x proximity; scrollbar-width: thin;
+  overflow-x: auto; padding-bottom: 16px; scroll-snap-type: x proximity; scrollbar-width: thin;
+  /* klizač ide ispod, odmaknut od zelenog donjeg ruba odrađenog dana, i prigušen da ne izgleda kao oznaka */
+  scrollbar-color: var(--border-strong) transparent;
 }
 .lwl-admin-os .pl-col {
   display: flex; flex-direction: column; min-width: 0; scroll-snap-align: start;
