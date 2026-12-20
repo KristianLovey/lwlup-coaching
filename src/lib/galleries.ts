@@ -59,13 +59,20 @@ export const MEET_GALLERIES: Record<string, GalleryPhoto[]> = {
   '6ea59dff-b22a-43ef-b86f-1d87cf009f1d': [PHOTO.squatSetup, PHOTO.squat, PHOTO.squatEffort, PHOTO.bench, PHOTO.deadlift, PHOTO.hug],
 }
 
-/**
- * Šest fotografija u galeriji "Tko smo mi" na naslovnici (redoslijed = redoslijed na stranici).
- * Za sada iste kao prije; zamijeni ih odabirom iz galerija natjecanja.
- */
-export const HOME_PHOTOS: GalleryPhoto[] = [
-  PHOTO.squatMeet, PHOTO.portrait, PHOTO.chalk, PHOTO.squatSetup, PHOTO.squatEffort, PHOTO.hug,
+/** Natjecanja čije fotografije naslovnica vrti u galeriji "Tko smo mi" (sva iz 2026.). */
+const HOME_MEETS = [
+  'abef7d4b-e890-4260-b6f6-174de1390136', // Državno za seniore, Zagreb, 11/2026
+  'e22b8c2d-3e42-4449-bb5b-76da2e87e15c', // Bjelovar Record Breakers, 6/2026
+  '6ea59dff-b22a-43ef-b86f-1d87cf009f1d', // Državno za kadete, juniore i veterane, Zadar, 3/2026
 ]
+
+/**
+ * Izbor za galeriju "Tko smo mi" na naslovnici: pri svakom posjetu nasumičnih
+ * HOME_PHOTO_COUNT iz ovih. Okvir galerije je vodoravan (3 : 2), pa uspravne
+ * fotografije ne ulaze (bile bi jako odrezane).
+ */
+export const HOME_PHOTO_POOL: GalleryPhoto[] = HOME_MEETS.flatMap(id => MEET_GALLERIES[id] ?? []).filter(ph => ph.w > ph.h)
+export const HOME_PHOTO_COUNT = 6
 
 /**
  * Podaci s Instagram profila @plk.lwlup za mobitel na naslovnici (prepisano s profila 8. 12. 2026.).

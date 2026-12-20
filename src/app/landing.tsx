@@ -9,7 +9,7 @@ import BigThree from '@/app/components/big_three'
 import LogoMark from '@/app/components/home/LogoMark'
 import Gallery, { type GallerySlide } from '@/app/components/home/Gallery'
 import InstagramPhone from '@/app/components/home/InstagramPhone'
-import { HOME_PHOTOS } from '@/lib/galleries'
+import { HOME_PHOTO_POOL, HOME_PHOTO_COUNT } from '@/lib/galleries'
 import { LEGAL } from '@/lib/legal'
 import StarSky from '@/app/components/site/StarSky'
 import { useReveal } from '@/app/components/site/use-reveal'
@@ -29,18 +29,16 @@ import '@/app/site.css'
  * kao prije, jer na njih vode izbornik, podnožje i vanjske poveznice.
  */
 
-// Citati idu uz fotografije po redoslijedu; same fotografije (i njihov alt) su u
-// HOME_PHOTOS u lib/galleries.ts, pa se izbor mijenja na jednom mjestu.
-const QUOTES: { quote: string; sub: string }[] = [
-  { quote: 'STRENGTH DOES NOT COME FROM THE BODY, BUT FROM THE WILL.', sub: 'Arnold Schwarzenegger' },
-  { quote: 'THE IRON NEVER LIES TO YOU.', sub: 'Henry Rollins' },
-  { quote: "HATE ME OR LOVE ME, YOU WATCHED. THAT'S ALL YOU COULD DO.", sub: 'Russel Orhii' },
-  { quote: 'JUST THE BAR.', sub: 'Crannon' },
-  { quote: 'AKO NE DIGNES P**** SI.', sub: 'Oliver Ozvačić' },
-  { quote: 'STVARAJ REZULTATE, NE ISPRIKE.', sub: 'Tvoj put do pobjedničkog postolja počinje ovdje.' },
-]
-
-const SLIDES: GallerySlide[] = HOME_PHOTOS.map((ph, i) => ({ src: ph.src, alt: ph.alt, ...QUOTES[i % QUOTES.length] }))
+// Galerija "Tko smo mi": nasumične fotografije s natjecanja (izbor je u lib/galleries.ts).
+// Citati su za sada maknuti (vidi povijest u gitu).
+function pickPhotos(): GallerySlide[] {
+  const a = [...HOME_PHOTO_POOL]
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[a[i], a[j]] = [a[j], a[i]]
+  }
+  return a.slice(0, HOME_PHOTO_COUNT).map(ph => ({ src: ph.src, alt: ph.alt }))
+}
 
 const WEIGHT = {
   men:   ['-59', '-66', '-74', '-83', '-93', '-105', '-120', '+120'],
@@ -164,6 +162,10 @@ export default function Landing() {
   const [lit, setLit] = useState(false)
   const L = lang === 'en' ? 'en' : 'hr'
   const offer = OFFER[L]
+  // izbor tek u pregledniku: stranica je statična, a nasumičan izbor na serveru ne bi se
+  // poklopio s onim u pregledniku (greška hidracije). Galerija do tada drži svoje mjesto.
+  const [gallery, setGallery] = useState<GallerySlide[]>([])
+  useEffect(() => { setGallery(pickPhotos()) }, [])
 
   const who = useReveal()
   const stats = useReveal()
@@ -266,7 +268,7 @@ export default function Landing() {
           </div>
 
           <div className="who-gallery">
-            <Gallery slides={SLIDES} labels={{ prev: t('home.gallery.prev'), next: t('home.gallery.next'), hint: t('home.gallery.hint'), of: t('home.gallery.of') }} />
+            <Gallery slides={gallery} autoplay={5000} labels={{ prev: t('home.gallery.prev'), next: t('home.gallery.next'), hint: t('home.gallery.hint'), of: t('home.gallery.of') }} />
             <Link href="/competitions" className="who-gal-link">{t('home.gallery.all')} <ArrowRight size={14} strokeWidth={2.4} /></Link>
           </div>
 
@@ -619,7 +621,7 @@ export default function Landing() {
            Lica su složena u istu ćeliju mreže: kartica je visoka koliko viša
            strana, pa poleđina s uspjesima nikad nije odrezana. */
         .ld-btn {
-          --ld-h: clamp(420px, calc(100svh - 330px), 640px);
+          --ld-h: clamp(400px, calc(100svh - 340px), 580px);
           display: block; width: 100%; flex: 1; padding: 0; margin: 0;
           background: none; border: none; cursor: pointer; text-align: left; color: #fff; font: inherit;
           -webkit-tap-highlight-color: transparent;
@@ -630,32 +632,33 @@ export default function Landing() {
         .ld-inner { position: relative; display: grid; width: 100%; transform-style: preserve-3d; transition: transform 0.8s var(--s-ease); }
         .ld-inner.is-flipped { transform: rotateY(180deg); }
         .ld-face {
-          position: relative; grid-area: 1 / 1; display: block; overflow: hidden; min-height: var(--ld-h);
+          /* border-box: razmak poleđine ulazi u visinu (inače je kartica 70 px viša od --ld-h) */
+          position: relative; grid-area: 1 / 1; display: block; overflow: hidden; min-height: var(--ld-h); box-sizing: border-box;
           -webkit-backface-visibility: hidden; backface-visibility: hidden;
           border: 1px solid var(--s-line-2); box-shadow: var(--s-card-shadow);
         }
         /* lice su u istoj ravnini; mali razmak u Z sprječava treperenje na mobitelu */
         .ld-front { background: #111; transform: translateZ(1px); }
-        .ld-back { background: var(--s-card); transform: rotateY(180deg) translateZ(1px); display: flex; flex-direction: column; padding: clamp(24px, 3.2vw, 44px); }
+        .ld-back { background: var(--s-card); transform: rotateY(180deg) translateZ(1px); display: flex; flex-direction: column; padding: clamp(20px, 2.4vw, 34px); }
         .ld-front img { filter: grayscale(1) contrast(1.06); transition: filter 0.6s ease, transform 1s var(--s-ease); }
         .ld-btn:hover .ld-front img { filter: grayscale(0.1) contrast(1.02); transform: scale(1.03); }
         .ld-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(10,10,10,0.2) 0%, transparent 30%, rgba(10,10,10,0.55) 62%, rgba(10,10,10,0.97) 100%); }
         .ld-idx { position: absolute; top: 16px; left: 18px; font-family: var(--fd); font-weight: 700; font-size: 0.85rem; letter-spacing: 0.14em; padding: 6px 9px; background: #0a0a0a; border: 1px solid var(--s-line-2); }
         .ld-front-body { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; align-items: flex-start; padding: clamp(22px, 3vw, 38px); }
         .ld-role { color: rgba(255,255,255,0.72); }
-        .ld-name { display: block; font-family: var(--fd); font-weight: 700; font-size: clamp(2.3rem, 4.2vw, 3.6rem); line-height: 1; margin-top: 12px; text-transform: uppercase; }
+        .ld-name { display: block; font-family: var(--fd); font-weight: 700; font-size: clamp(2.1rem, 3.6vw, 3.2rem); line-height: 1; margin-top: 10px; text-transform: uppercase; }
         .ld-name span { color: rgba(255,255,255,0.42); }
-        .ld-name--sm { font-size: clamp(1.8rem, 3vw, 2.6rem); }
+        .ld-name--sm { font-size: clamp(1.6rem, 2.4vw, 2.2rem); }
         .ld-nick { margin-top: 8px; font-size: 0.82rem; color: var(--s-mute); letter-spacing: 0.08em; }
-        .ld-hint { display: inline-flex; align-items: center; gap: 8px; margin-top: 20px; padding: 9px 12px; border: 1px solid rgba(255,255,255,0.3); background: rgba(10,10,10,0.6); font-size: 0.6rem; font-weight: 800; letter-spacing: 0.2em; text-transform: uppercase; color: #fff; transition: background 0.25s, color 0.25s, border-color 0.25s; }
+        .ld-hint { display: inline-flex; align-items: center; gap: 8px; margin-top: 16px; padding: 9px 12px; border: 1px solid rgba(255,255,255,0.3); background: rgba(10,10,10,0.6); font-size: 0.6rem; font-weight: 800; letter-spacing: 0.2em; text-transform: uppercase; color: #fff; transition: background 0.25s, color 0.25s, border-color 0.25s; }
         .ld-btn:hover .ld-front .ld-hint { background: #fff; color: #000; border-color: #fff; }
         .ld-ghost { position: absolute; top: -0.12em; right: 14px; font-family: var(--fd); font-weight: 700; font-size: clamp(7rem, 13vw, 12rem); line-height: 1; color: rgba(255,255,255,0.035); pointer-events: none; }
         .ld-back-body { position: relative; display: flex; flex-direction: column; margin: auto 0; }
-        .ld-bio { display: block; margin-top: clamp(12px, 2vh, 18px); font-size: 0.92rem; line-height: 1.7; color: var(--s-dim); }
-        .ld-ach { display: block; margin-top: clamp(14px, 2.4vh, 22px); border-top: 1px solid var(--s-line); }
-        .ld-ach-i { position: relative; display: block; padding: 10px 0 10px 22px; border-bottom: 1px solid var(--s-line); font-size: 0.86rem; color: rgba(255,255,255,0.84); line-height: 1.5; }
-        .ld-ach-i::before { content: ''; position: absolute; left: 0; top: calc(10px + 0.75em); width: 10px; height: 2px; background: var(--s-accent); }
-        .ld-hint--back { align-self: flex-start; margin-top: 22px; flex-shrink: 0; background: transparent; color: var(--s-mute); border-color: var(--s-line-2); }
+        .ld-bio { display: block; margin-top: clamp(10px, 1.6vh, 14px); font-size: 0.88rem; line-height: 1.6; color: var(--s-dim); }
+        .ld-ach { display: block; margin-top: clamp(12px, 2vh, 18px); border-top: 1px solid var(--s-line); }
+        .ld-ach-i { position: relative; display: block; padding: 7px 0 7px 22px; border-bottom: 1px solid var(--s-line); font-size: 0.84rem; color: rgba(255,255,255,0.84); line-height: 1.45; }
+        .ld-ach-i::before { content: ''; position: absolute; left: 0; top: calc(7px + 0.72em); width: 10px; height: 2px; background: var(--s-accent); }
+        .ld-hint--back { align-self: flex-start; margin-top: 16px; flex-shrink: 0; background: transparent; color: var(--s-mute); border-color: var(--s-line-2); }
         .ld-btn:hover .ld-back .ld-hint { color: #fff; border-color: #fff; }
         @media (prefers-reduced-motion: reduce) { .ld-inner { transition: none; } }
         @media (max-width: 860px) {
