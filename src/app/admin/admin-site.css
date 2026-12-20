@@ -414,3 +414,81 @@ html[data-perf] .lwl-admin-os::before { background:
   .lwl-admin-os .ath-e1rm > div { padding: 10px 8px; }
   .lwl-admin-os .ath-e1rm .v { font-size: 24px; }
 }
+/* ── PLAN BLOKOVA (dashboard) ─────────────────────────────────────────
+   Godina u jednom redu: mjeseci kao naizmjenične trake, tjedni tankim crtama,
+   blokovi kao tonirane trake s rubom u boji bloka (boja je podatak, ne ukras).
+   Danas (ljubičasto) i natjecanje (zlatno) su oznake na osi; ispod je popis. */
+.lwl-admin-os .bp-year { display: inline-flex; align-items: center; gap: 2px; height: 32px; border: 1px solid var(--border); }
+.lwl-admin-os .bp-year b { min-width: 52px; text-align: center; font-family: var(--font-display); font-size: 17px; font-weight: 700; letter-spacing: 0.02em; color: var(--text); }
+.lwl-admin-os .bp-year .bp-yb { display: grid; place-items: center; width: 30px; height: 30px; color: var(--text-muted); cursor: pointer; transition: color 0.2s, background 0.2s; }
+@media (hover: hover) { .lwl-admin-os .bp-year .bp-yb:hover { background: var(--surface-3); color: var(--text); } }
+
+.lwl-admin-os .bp { --bp-comp: #fbbf24; display: flex; flex-direction: column; gap: 18px; }
+.lwl-admin-os .bp-tl { position: relative; }
+.lwl-admin-os .bp-months { position: relative; height: 26px; border-bottom: 1px solid var(--border); }
+.lwl-admin-os .bp-m {
+  position: absolute; top: 0; bottom: 0; display: flex; align-items: center; padding-left: 8px; overflow: hidden;
+  border-left: 1px solid var(--border); font-size: 9.5px; font-weight: 800; letter-spacing: 0.18em; text-transform: uppercase; white-space: nowrap; color: var(--text-faint);
+}
+.lwl-admin-os .bp-m:first-child { border-left: 0; }
+.lwl-admin-os .bp-m.now { color: var(--text); box-shadow: inset 0 -2px 0 var(--accent); }
+.lwl-admin-os .bp-body {
+  position: relative; display: flex; flex-direction: column; gap: 6px; min-height: 72px; padding: 14px 0;
+  background: var(--well-bg); box-shadow: var(--well-shadow);
+}
+.lwl-admin-os .bp-band { position: absolute; top: 0; bottom: 0; background: color-mix(in srgb, var(--text) 2.5%, transparent); pointer-events: none; }
+.lwl-admin-os .bp-wk { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--border); opacity: 0.45; pointer-events: none; }
+.lwl-admin-os .bp-today { position: absolute; top: 0; bottom: 0; z-index: 3; width: 2px; margin-left: -1px; background: var(--accent); pointer-events: none; }
+.lwl-admin-os .bp-comp {
+  position: absolute; top: 0; bottom: 0; z-index: 3; width: 0; border-left: 1px dashed var(--bp-comp); pointer-events: none;
+  display: flex; justify-content: center; color: var(--bp-comp);
+}
+.lwl-admin-os .bp-comp svg { flex-shrink: 0; margin-top: -7px; padding: 2px; background: var(--well-bg); }
+.lwl-admin-os .bp-lane { position: relative; height: 46px; }
+.lwl-admin-os .bp-bar {
+  position: absolute; top: 0; bottom: 0; z-index: 2; display: flex; flex-direction: column; justify-content: center; gap: 4px; min-width: 0; padding: 0 10px; overflow: hidden;
+  border-left: 3px solid var(--c); background: color-mix(in srgb, var(--c) 22%, var(--card-bg));
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--c) 40%, transparent);
+  transform-origin: left center; animation: os-bar 0.9s var(--os-ease) both; transition: background 0.25s;
+}
+@media (hover: hover) { .lwl-admin-os .bp-bar:hover { background: color-mix(in srgb, var(--c) 34%, var(--card-bg)); } }
+.lwl-admin-os .bp-bar.now { background: color-mix(in srgb, var(--c) 34%, var(--card-bg)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 70%, transparent); }
+.lwl-admin-os .bp-bar-n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text); }
+.lwl-admin-os .bp-bar-d { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; color: var(--text-dim); }
+.lwl-admin-os .bp-empty { position: relative; z-index: 2; align-self: center; margin: auto 0; padding: 8px 16px; font-size: 13px; color: var(--text-muted); }
+
+.lwl-admin-os .bp-axis { position: relative; height: 26px; }
+.lwl-admin-os .bp-ax {
+  position: absolute; top: 8px; transform: translateX(-50%); white-space: nowrap;
+  font-size: 9.5px; font-weight: 800; letter-spacing: 0.18em; text-transform: uppercase;
+}
+.lwl-admin-os .bp-ax.end { transform: translateX(-100%); }
+.lwl-admin-os .bp-ax.start { transform: none; }
+.lwl-admin-os .bp-ax.today { color: var(--accent); }
+.lwl-admin-os .bp-ax.comp { color: var(--bp-comp); }
+
+.lwl-admin-os .bp-list {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); margin: 0; padding: 0; list-style: none;
+  border-top: 1px solid var(--border); border-left: 1px solid var(--border);
+}
+.lwl-admin-os .bp-list li {
+  display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 12px 14px 13px 16px;
+  border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); box-shadow: inset 3px 0 0 var(--c, var(--border));
+}
+.lwl-admin-os .bp-list li.now { background: color-mix(in srgb, var(--c) 10%, transparent); }
+.lwl-admin-os .bp-list li.comp { box-shadow: inset 3px 0 0 var(--bp-comp); }
+.lwl-admin-os .bp-li-t { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.lwl-admin-os .bp-li-t b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-display); font-size: 15px; font-weight: 700; letter-spacing: 0.01em; text-transform: uppercase; color: var(--text); }
+.lwl-admin-os .bp-li-t em { flex-shrink: 0; padding: 2px 6px; font-style: normal; font-size: 8.5px; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; color: var(--text); background: color-mix(in srgb, var(--c) 45%, transparent); }
+.lwl-admin-os .bp-li-t svg { flex-shrink: 0; color: var(--bp-comp); }
+.lwl-admin-os .bp-li-d { font-size: 12px; color: var(--text-muted); }
+
+/* mobitel: trake su preuske za tekst, pa samo boja; nazivi, datumi i natjecanje su u popisu ispod */
+@media (max-width: 640px) {
+  .lwl-admin-os .bp-m { padding-left: 3px; font-size: 8px; letter-spacing: 0.04em; }
+  .lwl-admin-os .bp-bar { padding: 0; border-left-width: 2px; }
+  .lwl-admin-os .bp-bar-n, .lwl-admin-os .bp-bar-d, .lwl-admin-os .bp-ax.comp { display: none; }
+  .lwl-admin-os .bp-lane { height: 28px; }
+  .lwl-admin-os .bp-body { min-height: 56px; padding: 10px 0; }
+}
+@media (prefers-reduced-motion: reduce) { .lwl-admin-os .bp-bar { animation: none; } }

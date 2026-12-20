@@ -4,7 +4,7 @@ import { Num } from '@/components/ui/num'
 import { Collapse } from '@/components/ui/collapse'
 import { useState, useEffect, useMemo, useCallback } from 'react'
 import { createClient } from '@/lib/supabase/client'
-import { Loader2, Minus, Plus, ChevronDown, X, RotateCcw, Eye, EyeOff } from 'lucide-react'
+import { Loader2, Minus, Plus, ChevronDown, ChevronLeft, ChevronRight, Trophy, X, RotateCcw, Eye, EyeOff } from 'lucide-react'
 import { Spark, LineChart, StackedBarChart, Donut, StrengthRadar } from './admin-os-charts'
 import { estimate1RM } from '../training/training-setplan'
 import { type CardId, type CardState, type DashCards } from './dashboard-settings'
@@ -446,9 +446,14 @@ export function AthleteDashboard({ athleteId, athleteName, cards, setCard, onVie
           </div> : <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>Odaberi natjecanje lifteru u planiranju.</div>} />
       </div>
 
-      {/* Plan blokova — timeline + countdown + kalendar */}
+      {/* Plan blokova: cijela godina u jednom redu, blokovi u trakama, danas i natjecanje na osi, ispod popis */}
       <div className="grid c1">
-        <DashCard cards={cards} setCard={setCard} id="blockplan" title="Plan blokova">
+        <DashCard cards={cards} setCard={setCard} id="blockplan" title="Plan blokova"
+          head={<div className="bp-year">
+            <button type="button" className="bp-yb" onClick={() => setPlanYear((yy) => yy - 1)} aria-label="Prethodna godina"><ChevronLeft size={15} /></button>
+            <b>{planYear}</b>
+            <button type="button" className="bp-yb" onClick={() => setPlanYear((yy) => yy + 1)} aria-label="Sljedeća godina"><ChevronRight size={15} /></button>
+          </div>}>
           {(() => {
             const now = new Date(); const curYear = now.getFullYear()
             // Godišnji timeline: pozicija po DANU u godini (ne po mjesecu) → cijela
@@ -458,15 +463,19 @@ export function AthleteDashboard({ athleteId, athleteName, cards, setCard, onVie
             const span = yEnd - yStart
             const fracOf = (t: number) => Math.max(0, Math.min(1, (t - yStart) / span))
             const monthNames = ['Sij','Velj','Ožu','Tra','Svi','Lip','Srp','Kol','Ruj','Lis','Stu','Pro']
-            const shortDate = (d: string) => { const p = d.split('-'); return p.length === 3 ? `${+p[2]}.${+p[1]}.` : d }
+            const shortDate = (d: string) => { const p = d.split('-'); return p.length === 3 ? `${+p[2]}. ${+p[1]}.` : d }
+            const pad = (x: number) => String(x).padStart(2, '0')
+            const todayIso = `${curYear}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
+            const DAY = 864e5
 
-            type Bar = { id: string; label: string; color: string; l: number; w: number; start: string; end: string }
+            type Bar = { id: string; label: string; color: string; l: number; w: number; start: string; end: string; weeks: number }
             const bars: Bar[] = ((data.phases as any[]).map((ph) => {
               const s = new Date(ph.start_date + 'T12:00:00').getTime(), e = new Date(ph.end_date + 'T12:00:00').getTime()
               if (e < yStart || s > yEnd) return null
-              const l = fracOf(s), r = fracOf(e)
-              return { id: ph.id, label: ph.label, color: ph.color, l, w: Math.max(0.012, r - l), start: ph.start_date, end: ph.end_date }
+              const l = fracOf(s), r = fracOf(e + DAY) // kraj bloka je zadnji dan, uključivo
+              return { id: ph.id, label: ph.label, color: ph.color, l, w: Math.max(0.012, r - l), start: ph.start_date, end: ph.end_date, weeks: Math.max(1, Math.round((e - s + DAY) / (7 * DAY))) }
             }).filter(Boolean) as Bar[]).sort((a, b) => a.l - b.l)
+            const current = bars.find(b => b.start <= todayIso && todayIso <= b.end)
 
             // Greedy raspored u trake (lanes) — blokovi koji se ne preklapaju dijele red
             const lanes: Bar[][] = []
@@ -479,76 +488,76 @@ export function AthleteDashboard({ athleteId, athleteName, cards, setCard, onVie
             }
             const compFrac = data.compSel?.date && Number(data.compSel.date.slice(0, 4)) === planYear
               ? { frac: fracOf(new Date(data.compSel.date + 'T12:00:00').getTime()), name: data.compSel.name as string, date: data.compSel.date as string } : null
+            const compIn = compFrac ? Math.round((new Date(compFrac.date + 'T12:00:00').getTime() - new Date(todayIso + 'T12:00:00').getTime()) / DAY) : null
             const todayFrac = planYear === curYear ? fracOf(now.getTime()) : null
+            // oznaka na osi: uz rub poravnata prema unutra, da ne izađe iz kartice
+            const edge = (f: number) => (f > 0.88 ? ' end' : f < 0.12 ? ' start' : '')
+
+            // tjedne crte (svaki ponedjeljak)
+            const weekLines: React.ReactNode[] = []
+            const d = new Date(planYear, 0, 1)
+            d.setDate(d.getDate() + ((8 - d.getDay()) % 7)) // prvi ponedjeljak
+            for (let k = 0; d.getFullYear() === planYear; k++, d.setDate(d.getDate() + 7)) {
+              weekLines.push(<i key={k} className="bp-wk" style={{ left: `${fracOf(d.getTime()) * 100}%` }} />)
+            }
 
             return (
-              <div>
-                {/* Year navigator */}
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 18, marginBottom: 16 }}>
-                  <button className="ctrl icon" style={{ padding: 6 }} onClick={() => setPlanYear((yy) => yy - 1)} aria-label="Prethodna godina"><ChevronDown size={16} style={{ transform: 'rotate(90deg)' }} /></button>
-                  <div style={{ textAlign: 'center', minWidth: 76 }}>
-                    <div style={{ fontFamily: 'var(--font-mono)', fontSize: 9, letterSpacing: '0.2em', textTransform: 'uppercase', color: 'var(--text-muted)' }}>Godina</div>
-                    <div style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 24, letterSpacing: '-0.02em', lineHeight: 1.1 }}>{planYear}</div>
+              <div className="bp">
+                <div className="bp-tl">
+                  <div className="bp-months" aria-hidden>
+                    {monthNames.map((mn, mi) => {
+                      const l = fracOf(new Date(planYear, mi, 1).getTime()), r = fracOf(new Date(planYear, mi + 1, 1).getTime())
+                      return <span key={mi} className={'bp-m' + (planYear === curYear && mi === now.getMonth() ? ' now' : '')} style={{ left: `${l * 100}%`, width: `${(r - l) * 100}%` }}>{mn}</span>
+                    })}
                   </div>
-                  <button className="ctrl icon" style={{ padding: 6 }} onClick={() => setPlanYear((yy) => yy + 1)} aria-label="Sljedeća godina"><ChevronDown size={16} style={{ transform: 'rotate(-90deg)' }} /></button>
-                </div>
 
-                <div style={{ position: 'relative' }}>
-                  {/* Mjeseci */}
-                  <div style={{ position: 'relative', height: 16, marginBottom: 4 }}>
-                    {monthNames.map((mn, mi) => (
-                      <div key={mi} style={{ position: 'absolute', left: `${fracOf(new Date(planYear, mi, 1).getTime()) * 100}%`, fontFamily: 'var(--font-mono)', fontSize: 8.5, fontWeight: 700, color: mi === now.getMonth() && planYear === curYear ? 'var(--accent)' : 'var(--text-muted)', paddingLeft: 3 }}>{mn}</div>
+                  <div className="bp-body">
+                    {monthNames.map((_, mi) => mi % 2 === 1 && (
+                      <i key={mi} className="bp-band" style={{ left: `${fracOf(new Date(planYear, mi, 1).getTime()) * 100}%`, width: `${(fracOf(new Date(planYear, mi + 1, 1).getTime()) - fracOf(new Date(planYear, mi, 1).getTime())) * 100}%` }} />
+                    ))}
+                    {weekLines}
+                    {todayFrac != null && <i className="bp-today" style={{ left: `${todayFrac * 100}%` }} />}
+                    {compFrac && <i className="bp-comp" style={{ left: `${compFrac.frac * 100}%` }}><Trophy size={13} /></i>}
+
+                    {bars.length === 0 ? (
+                      <div className="bp-empty">Nema blokova u {planYear}. Dodaj ih u „Planiranju blokova”.</div>
+                    ) : lanes.map((lane, li) => (
+                      <div key={li} className="bp-lane">
+                        {lane.map(b => (
+                          <div key={b.id} className={'bp-bar' + (b === current ? ' now' : '')}
+                            title={`${b.label} · ${shortDate(b.start)} – ${shortDate(b.end)} · ${b.weeks} tj.`}
+                            style={{ left: `${b.l * 100}%`, width: `calc(${b.w * 100}% - 2px)`, '--c': b.color } as React.CSSProperties}>
+                            <span className="bp-bar-n">{b.label}</span>
+                            <span className="bp-bar-d">{shortDate(b.start)} – {shortDate(b.end)}</span>
+                          </div>
+                        ))}
+                      </div>
                     ))}
                   </div>
 
-                  {/* Timeline tijelo s tjednim crtama */}
-                  <div style={{ position: 'relative', borderTop: '1px solid var(--border)', borderBottom: '1px solid var(--border)', padding: '6px 0' }}>
-                    {/* tjedne crte (svaki ponedjeljak) */}
-                    {(() => {
-                      const lines: React.ReactNode[] = []
-                      const d = new Date(planYear, 0, 1)
-                      d.setDate(d.getDate() + ((8 - d.getDay()) % 7)) // prvi ponedjeljak
-                      let k = 0
-                      while (d.getFullYear() === planYear) {
-                        const isMonthStart = d.getDate() <= 7
-                        lines.push(<div key={k++} style={{ position: 'absolute', top: 0, bottom: 0, left: `${fracOf(d.getTime()) * 100}%`, width: 1, background: isMonthStart ? 'var(--border-strong)' : 'var(--border)', opacity: isMonthStart ? 0.9 : 0.5 }} />)
-                        d.setDate(d.getDate() + 7)
-                      }
-                      return lines
-                    })()}
-                    {todayFrac != null && <div style={{ position: 'absolute', top: 0, bottom: 0, left: `${todayFrac * 100}%`, width: 2, background: 'var(--accent)', opacity: 0.7, zIndex: 3 }} />}
-
-                    {bars.length === 0 && !compFrac ? (
-                      <div className="os-empty" style={{ padding: 18 }}>Nema blokova u {planYear}.</div>
-                    ) : (
-                      <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', gap: 2 }}>
-                        {lanes.map((lane, li) => (
-                          <div key={li} style={{ position: 'relative', height: 40 }}>
-                            {lane.map(b => (
-                              <div key={b.id} title={`${b.label} · ${shortDate(b.start)} – ${shortDate(b.end)}`}
-                                style={{ position: 'absolute', left: `${b.l * 100}%`, width: `${b.w * 100}%`, top: 0, height: 26, background: b.color, borderRadius: 'var(--t-r-sm)', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.18)', display: 'flex', alignItems: 'center', overflow: 'hidden', zIndex: 2 }}>
-                                <span style={{ fontFamily: 'var(--font-mono)', fontSize: 8.5, fontWeight: 800, letterSpacing: '0.06em', textTransform: 'uppercase', color: '#fff', textShadow: '0 1px 2px rgba(0,0,0,0.7)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', padding: '0 6px' }}>{b.label}</span>
-                              </div>
-                            ))}
-                            {/* datum početka i kraja — inside the 40px lane height */}
-                            {lane.map(b => (
-                              <div key={b.id + '-d'} style={{ position: 'absolute', left: `${b.l * 100}%`, width: `${b.w * 100}%`, top: 28, display: 'flex', justifyContent: 'space-between', fontFamily: 'var(--font-mono)', fontSize: 8, color: 'var(--text-muted)', pointerEvents: 'none', overflow: 'hidden' }}>
-                                <span style={{ whiteSpace: 'nowrap' }}>{shortDate(b.start)}</span>
-                                {b.w > 0.07 && <span style={{ whiteSpace: 'nowrap' }}>{shortDate(b.end)}</span>}
-                              </div>
-                            ))}
-                          </div>
-                        ))}
-                        {compFrac && (
-                          <div style={{ position: 'absolute', left: `calc(${compFrac.frac * 100}% - 7px)`, top: -2, fontSize: 13, zIndex: 4 }} title={`${compFrac.name} · ${shortDate(compFrac.date)}`}>🏆</div>
-                        )}
-                      </div>
-                    )}
-                  </div>
+                  {(todayFrac != null || compFrac) && (
+                    <div className="bp-axis" aria-hidden>
+                      {todayFrac != null && <span className={'bp-ax today' + edge(todayFrac)} style={{ left: `${todayFrac * 100}%` }}>Danas</span>}
+                      {compFrac && <span className={'bp-ax comp' + edge(compFrac.frac)} style={{ left: `${compFrac.frac * 100}%` }}>{shortDate(compFrac.date)}</span>}
+                    </div>
+                  )}
                 </div>
 
-                {compFrac && (
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 16, fontFamily: 'var(--font-mono)', fontSize: 11, color: '#f59e0b' }}>🏆 {compFrac.name} · {shortDate(compFrac.date)}</div>
+                {(bars.length > 0 || compFrac) && (
+                  <ul className="bp-list">
+                    {bars.map(b => (
+                      <li key={b.id} className={b === current ? 'now' : ''} style={{ '--c': b.color } as React.CSSProperties}>
+                        <span className="bp-li-t"><b>{b.label}</b>{b === current && <em>Trenutni</em>}</span>
+                        <span className="bp-li-d">{shortDate(b.start)} – {shortDate(b.end)} · {b.weeks} tj.</span>
+                      </li>
+                    ))}
+                    {compFrac && (
+                      <li className="comp">
+                        <span className="bp-li-t"><Trophy size={13} /><b>{compFrac.name}</b></span>
+                        <span className="bp-li-d">{shortDate(compFrac.date)}{compIn != null && compIn >= 0 ? ` · za ${compIn} ${compIn === 1 ? 'dan' : 'dana'}` : ''}</span>
+                      </li>
+                    )}
+                  </ul>
                 )}
               </div>
             )
