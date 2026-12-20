@@ -318,7 +318,7 @@ export function AthleteOverview({ athlete, onGoTraining, fixedTab }: {
 
 
   return (
-    <div style={{ padding: '20px 28px', maxWidth: '1140px', margin: '0 auto', paddingBottom: '60px' }}>
+    <div style={{ paddingBottom: '60px' }}>
 
       {/* ── Hero header ── (brojevi bijeli kao KPI; boja samo za ulogu) */}
       <div className="os-panel ath-hero">
@@ -1465,16 +1465,16 @@ export function AthletePanel({
     <div ref={walter.rootRef} style={{ animation: 'fadeUp 0.3s ease' }}>
       <WalterProvider walter={walter}>
 
-      {/* ── zaglavlje: natrag i lifter (kad ga naslov stranice već ne pokazuje) ── */}
-      <div className="ae-head">
-        <button onClick={onBack} className="btn-a"><ChevronLeft size={14} /> Nazad</button>
-        {showIdentity && (
+      {/* ── zaglavlje: natrag i lifter, samo kad ga naslov stranice i izbornik već ne pokazuju ── */}
+      {showIdentity && (
+        <div className="ae-head">
+          <button onClick={onBack} className="btn-a"><ChevronLeft size={14} /> Nazad</button>
           <div className="ae-who">
             <span className="ae-ava" aria-hidden>{initials}</span>
             <span><b>{athlete.full_name}</b><small>{[athlete.email, athlete.role ?? 'lifter'].filter(Boolean).join(' · ')}</small></span>
           </div>
-        )}
-      </div>
+        </div>
+      )}
 
       {/* ── blok: koji je otvoren i njegove brojke; ispod alati, grupirani po namjeni ── */}
       <section className="ae-block" aria-label="Blok">

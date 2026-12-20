@@ -408,7 +408,7 @@ export function AthleteDashboard({ athleteId, athleteName, cards, setCard, onVie
   return (
     <div>
       {/* KPI strip — klik otvara detalje unutar kartice (ne u zasebnom panelu) */}
-      <div className="kpi-strip" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(168px, 1fr))', alignItems: 'start' }}>
+      <div className="kpi-strip">
         <KpiCard label="Trenutni total" num={data.curTotal || '—'} unit={data.curTotal ? 'kg' : ''} sub="zbroj e1RM · čučanj, bench, dl" data={totalSpark} open={exp === 'total'} onClick={() => toggleExp('total')}
           detail={<>
             {(['sq', 'bp', 'dl'] as LiftK[]).map(lk => { const b = data.bestSrc[lk]; return (

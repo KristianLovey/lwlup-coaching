@@ -9,6 +9,8 @@ import { confirmDialog } from '@/components/ui/confirm'
 import { UiHosts } from '@/components/ui/ui-hosts'
 import '../training/training.css'
 import './admin-os.css'
+import './admin-site.css'
+import LogoMark from '@/app/components/home/LogoMark'
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import dynamic from 'next/dynamic'
 import Link from 'next/link'
@@ -87,6 +89,13 @@ const ADMIN_NAV: { id: Section; label: string; icon: React.ReactNode }[] = [
   { id: 'obavijesti', label: 'Obavijesti', icon: <Bell size={19} /> },
 ]
 
+// grupa sekcije za oznaku u zaglavlju ("02 | TRENING"), isti redoslijed kao izbornik
+const SECTION_GROUP: Record<Section, { ix: string; name: string }> = Object.fromEntries([
+  ...LIFTER_NAV.flatMap((g, gi) => g.items.map(it => [it.id, { ix: String(gi + 1).padStart(2, '0'), name: g.group }])),
+  ...ADMIN_NAV.map(n => [n.id, { ix: String(LIFTER_NAV.length + 1).padStart(2, '0'), name: 'Upravljanje' }]),
+]) as Record<Section, { ix: string; name: string }>
+const groupNo = (i: number) => String(i + 1).padStart(2, '0')
+
 const initials = (name?: string) => (name?.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase() || '??')
 
 const ATHLETES_CACHE_KEY = 'adminos:athletes:v2'
@@ -118,7 +127,7 @@ export default function AdminOS({ role = 'admin' }: { role?: 'admin' | 'trener' 
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [lifteriManaging, setLifteriManaging] = useState(false)
   const [view, setView] = useState<'overview' | 'training'>('overview')
-  const [navCollapsed, setNavCollapsed] = useState(true)
+  const [navCollapsed, setNavCollapsed] = useState(false)
   const [navMobileOpen, setNavMobileOpen] = useState(false)
   const [railOpen, setRailOpen] = useState(false)
   const [railHidden, setRailHidden] = useState(true)
@@ -133,11 +142,11 @@ export default function AdminOS({ role = 'admin' }: { role?: 'admin' | 'trener' 
   useEffect(() => {
     const saved = localStorage.getItem('adminos:cards')
     if (saved) { try { setCards(prev => ({ ...prev, ...JSON.parse(saved) })) } catch { /* ignore */ } }
-    const nc = localStorage.getItem('adminos:navCollapsed'); if (nc != null) setNavCollapsed(nc === '1')
+    const nc = localStorage.getItem('adminos:navCollapsed:v2'); if (nc != null) setNavCollapsed(nc === '1')
     const rh = localStorage.getItem('adminos:railHidden'); if (rh != null) setRailHidden(rh === '1')
   }, [])
   useEffect(() => { localStorage.setItem('adminos:cards', JSON.stringify(cards)) }, [cards])
-  useEffect(() => { localStorage.setItem('adminos:navCollapsed', navCollapsed ? '1' : '0') }, [navCollapsed])
+  useEffect(() => { localStorage.setItem('adminos:navCollapsed:v2', navCollapsed ? '1' : '0') }, [navCollapsed])
   useEffect(() => { localStorage.setItem('adminos:railHidden', railHidden ? '1' : '0') }, [railHidden])
 
 
@@ -284,28 +293,25 @@ export default function AdminOS({ role = 'admin' }: { role?: 'admin' | 'trener' 
     planiranje: 'Planiranje blokova', biljeske: 'Bilješke', upis: 'Upisivanje treninga',
     pregled: 'Pregled treninga', prioriteti: 'Prioriteti', meet: 'Meet attempts',
     bw: 'Tjelesna težina', tekucina: 'Unos tekućine', prehrana: 'Prehrana i kalorije', wellbeing: 'Wellbeing',
-    lifteri: 'Upravljanje liferima', tim: 'Statistika tima',
+    lifteri: 'Upravljanje lifterima', tim: 'Statistika tima',
     treneri: 'Treneri & role', natjecanja: 'Natjecanja', obavijesti: 'Obavijesti',
     predlosci: 'Predlošci blokova',
   }
   const isLifterSection = LIFTER_SECTIONS.includes(section)
 
   // Sadržaj sidebara: isti JSX za desktop <aside> i mobilni Vaul drawer (renderira se samo na jednom mjestu)
-  const navBody = (
-        <>
-          {/* ── Profil + izbornik na vrhu (umjesto loga); gumb za sklapanje ostaje desno. ── */}
-          <div className="nav-logo nav-top">
+  const profileMenu = (
             <DropdownMenu.Root open={profileOpen} onOpenChange={setProfileOpen} modal={false}>
             <div className="nav-profile">
               <DropdownMenu.Trigger asChild>
                 <button className="nav-coach" title="Izbornik" style={{ width: '100%', cursor: 'pointer' }}>
                   <div className="avatar">{initials(adminName)}</div>
                   <div className="meta"><div className="n">{adminName}</div><div className="r">{isTrener ? 'Trener' : 'Administrator'}</div></div>
-                  <ChevronDown size={14} style={{ marginLeft: 'auto', flexShrink: 0, color: 'var(--text-muted)', transform: profileOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }} />
+                  <ChevronDown size={14} style={{ marginLeft: 'auto', flexShrink: 0, color: 'var(--text-muted)', transform: profileOpen ? 'none' : 'rotate(180deg)', transition: 'transform 0.2s' }} />
                 </button>
               </DropdownMenu.Trigger>
               <DropdownMenu.Portal container={osRoot}>
-                <DropdownMenu.Content className="ui-menu" data-vaul-no-drag="" side="bottom" align="start" sideOffset={8} collisionPadding={12} style={{ width: 224 }}>
+                <DropdownMenu.Content className="ui-menu" data-vaul-no-drag="" side="top" align="start" sideOffset={8} collisionPadding={12} style={{ width: 224 }}>
                   <div style={{ padding: '14px 16px 12px', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'center', gap: 10 }}>
                     <div className="avatar" style={{ width: 36, height: 36 }}>{initials(adminName)}</div>
                     <div>
@@ -332,20 +338,29 @@ export default function AdminOS({ role = 'admin' }: { role?: 'admin' | 'trener' 
               </DropdownMenu.Portal>
             </div>
             </DropdownMenu.Root>
-            <button className="nav-collapse" onClick={() => setNavCollapsed(v => !v)} aria-label="Skupi izbornik"><PanelLeft size={18} /></button>
+  )
+
+  // Sadržaj sidebara: isti JSX za desktop <aside> i mobilni Vaul drawer (renderira se samo na jednom mjestu)
+  const navBody = (
+        <>
+          {/* ── Znak kluba (kao na naslovnici); gumb za sklapanje desno ── */}
+          <div className="nav-brand">
+            <Link href="/" className="nav-mark" aria-label="LWL UP, početna"><LogoMark /></Link>
+            <div className="nav-word"><b>LWL UP</b><small>{isTrener ? 'Trenerski panel' : 'Admin panel'}</small></div>
+            {!mobileNav && <button className="nav-collapse" onClick={() => setNavCollapsed(v => !v)} aria-label={navCollapsed ? 'Proširi izbornik' : 'Skupi izbornik'} title={navCollapsed ? 'Proširi izbornik' : 'Skupi izbornik'}><PanelLeft size={18} /></button>}
           </div>
           {/* ── Odabir liftera — sve sekcije ispod odnose se na njega ── */}
           {!navCollapsed && (
-            <div style={{ padding: '2px 14px 6px' }}>
-              <div className="nav-section" style={{ paddingLeft: 0 }}>Lifter</div>
+            <div className="nav-lifter">
+              <div className="nav-section">Lifter</div>
               <LifterPicker athletes={athletes} selectedId={selectedId} container={osRoot}
                 onPick={id => { setSelectedId(id); setNavMobileOpen(false) }} />
             </div>
           )}
-          {/* ── Sekcije liftera, grupirane (razdjelnice = kategorije) ── */}
-          {LIFTER_NAV.map(g => (
-            <div key={g.group}>
-              <div className="nav-section">{g.group}</div>
+          {/* ── Sekcije liftera, grupirane i numerirane kao sekcije naslovnice ── */}
+          {LIFTER_NAV.map((g, gi) => (
+            <div key={g.group} className="nav-group">
+              <div className="nav-section"><span className="ix">{groupNo(gi)}</span>{g.group}</div>
               <nav className="nav-items">
                 {g.items.map(n => (
                   <button key={n.id} className={'nav-item' + (section === n.id && !settingsOpen ? ' active' : '')} onClick={() => { setSection(n.id); setSettingsOpen(false); setNavMobileOpen(false) }} title={n.label}>
@@ -356,25 +371,31 @@ export default function AdminOS({ role = 'admin' }: { role?: 'admin' | 'trener' 
               </nav>
             </div>
           ))}
-          <div className="nav-section">Upravljanje</div>
-          <nav className="nav-items">
-            {(isTrener ? ADMIN_NAV.filter(n => n.id === 'lifteri' || n.id === 'obavijesti') : ADMIN_NAV).map(n => (
-              <button key={n.id} className={'nav-item' + (section === n.id && !settingsOpen ? ' active' : '')} onClick={() => { setSection(n.id); setSettingsOpen(false); setNavMobileOpen(false); if (n.id === 'lifteri') setLifteriManaging(false) }} title={n.label}>
-                <span className="ico">{n.icon}</span>
-                <span className="nav-label">{n.label}</span>
-                {n.id === 'lifteri' && <span className="count">{athletes.length}</span>}
-                {n.id === 'treneri' && <span className="count">{coachCount}</span>}
-                {n.id === 'natjecanja' && <span className="count">{compCount}</span>}
+          <div className="nav-group">
+            <div className="nav-section"><span className="ix">{groupNo(LIFTER_NAV.length)}</span>Upravljanje</div>
+            <nav className="nav-items">
+              {(isTrener ? ADMIN_NAV.filter(n => n.id === 'lifteri' || n.id === 'obavijesti') : ADMIN_NAV).map(n => (
+                <button key={n.id} className={'nav-item' + (section === n.id && !settingsOpen ? ' active' : '')} onClick={() => { setSection(n.id); setSettingsOpen(false); setNavMobileOpen(false); if (n.id === 'lifteri') setLifteriManaging(false) }} title={n.label}>
+                  <span className="ico">{n.icon}</span>
+                  <span className="nav-label">{n.label}</span>
+                  {n.id === 'lifteri' && <span className="count">{athletes.length}</span>}
+                  {n.id === 'treneri' && <span className="count">{coachCount}</span>}
+                  {n.id === 'natjecanja' && <span className="count">{compCount}</span>}
+                </button>
+              ))}
+            </nav>
+          </div>
+          <div className="nav-group">
+            <div className="nav-section"><span className="ix">{groupNo(LIFTER_NAV.length + 1)}</span>Podešavanje</div>
+            <nav className="nav-items">
+              <button className={'nav-item' + (settingsOpen ? ' active' : '')} onClick={() => { setSection('dashboard'); setSettingsOpen(v => !v) }} title="Postavke dashboarda">
+                <span className="ico"><SlidersHorizontal size={19} /></span>
+                <span className="nav-label">Postavke</span>
               </button>
-            ))}
-          </nav>
-          <div className="nav-section">Podešavanje</div>
-          <nav className="nav-items">
-            <button className={'nav-item' + (settingsOpen ? ' active' : '')} onClick={() => { setSection('dashboard'); setSettingsOpen(v => !v) }} title="Postavke dashboarda">
-              <span className="ico"><SlidersHorizontal size={19} /></span>
-              <span className="nav-label">Postavke</span>
-            </button>
-          </nav>
+            </nav>
+          </div>
+          {/* ── Profil i odjava na dnu ── */}
+          <div className="nav-foot">{profileMenu}</div>
         </>
   )
 
@@ -402,8 +423,8 @@ export default function AdminOS({ role = 'admin' }: { role?: 'admin' | 'trener' 
           <div className="topbar">
            <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
             <button className="ctrl icon mobile-nav-btn" onClick={() => setNavMobileOpen(true)} aria-label="Izbornik"><Menu size={18} /></button>
-            <div className="title-block">
-              <div className="eyebrow">LWL UP · {section === 'dashboard' ? 'PREGLED' : (section === 'lifteri' && lifteriManaging) ? 'UREĐIVANJE' : 'ADMIN PANEL'}</div>
+            <div className="title-block" key={`${section}-${lifteriManaging}-${selectedId ?? ''}`}>
+              <div className="eyebrow"><span className="ix">{SECTION_GROUP[section].ix}</span><span className="sep" />{SECTION_GROUP[section].name}{section === 'lifteri' && lifteriManaging ? ' · Uređivanje' : ''}</div>
               <h1>
                 {section === 'dashboard' && selected
                   ? <>{selected.full_name} <span className="dim">{(selected.role ?? 'lifter').toUpperCase()}</span></>
@@ -419,7 +440,7 @@ export default function AdminOS({ role = 'admin' }: { role?: 'admin' | 'trener' 
               {section === 'dashboard' && selected && (
                 <button className={'ctrl icon' + (settingsOpen ? ' on' : '')} onClick={() => setSettingsOpen(v => !v)} aria-label="Postavke" title="Postavke dashboarda"><SlidersHorizontal size={16} /></button>
               )}
-              <button className={'ctrl icon' + (railHidden ? '' : ' on')} onClick={toggleRail} aria-label="Panel liftera" title="Panel liftera"><Users size={16} /></button>
+              <button className={'ctrl labeled' + (railHidden ? '' : ' on')} onClick={toggleRail} aria-label="Panel liftera" title="Panel liftera"><Users size={16} /><span className="ctrl-l">Lifteri</span></button>
             </div>
           </div>
 
@@ -514,7 +535,8 @@ function LifterPicker({ athletes, selectedId, onPick, container }: {
     <Popover.Root open={open} onOpenChange={setOpen}>
       <Popover.Trigger asChild>
         <button className="lifter-pick" aria-label="Odaberi liftera">
-          <span className="lp-val">{selected?.full_name ?? '— odaberi liftera —'}</span>
+          <span className="lp-av" aria-hidden>{selected ? initials(selected.full_name) : '—'}</span>
+          <span className="lp-val">{selected?.full_name ?? 'Odaberi liftera'}</span>
           <ChevronDown size={14} className="lp-cr" />
         </button>
       </Popover.Trigger>
@@ -1053,7 +1075,7 @@ function ObavijestiSection({ athletes, adminId }: { athletes: AthleteProfile[]; 
     <div className="notif-layout">
       <div className="card compose">
         <div className="card-head"><span className="t">Nova obavijest</span></div>
-        <textarea placeholder="Napiši poruku liferima…" value={msg} onChange={e => setMsg(e.target.value)} />
+        <textarea placeholder="Napiši poruku lifterima…" value={msg} onChange={e => setMsg(e.target.value)} />
         <div className="compose-foot">
           <span className="eyebrow">{sel.size} odabrano</span>
           <button className="btn-a accent" disabled={!msg.trim() || sel.size === 0 || sending} onClick={send}><Send size={14} /> {sending ? 'Šaljem…' : 'Pošalji'}</button>

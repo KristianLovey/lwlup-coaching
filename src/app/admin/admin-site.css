@@ -1,0 +1,385 @@
+/* ═══════════════════════════════════════════════════════════════════
+   LWL UP · ADMIN — izgled naslovnice
+   Sloj preko admin-os.css (učitava se odmah nakon njega). Isti jezik kao
+   javne stranice (site.css): crna podloga, neutralne sive plohe, oštri
+   rubovi, mreže s tankim linijama, numerirane oznake (02 | TRENING), veliki
+   Oswald, bijeli gumbi koji se pune odozdo. Ljubičasta samo kao signal.
+   Klase i logika ostaju iz admin-os.css; ovdje su oblik, ritam i pokret.
+   Svijetla tema ([data-theme="light"]) i dalje nadjačava boje (jača je).
+   ═══════════════════════════════════════════════════════════════════ */
+
+.lwl-admin-os {
+  --bg:            #0a0a0a;
+  --surface-1:     #111111;
+  --surface-2:     #161616;
+  --surface-3:     #1d1d1d;
+  --surface-hi:    #262626;
+  --border:        rgba(255,255,255,0.1);
+  --border-strong: rgba(255,255,255,0.2);
+  --line-3:        rgba(255,255,255,0.38);
+  --card-bg:       #131313;
+  --card-shadow:   inset 0 1px 0 rgba(255,255,255,0.05), 0 1px 0 rgba(0,0,0,0.6), 0 24px 48px -24px rgba(0,0,0,0.9);
+  --card-shadow-hi:inset 0 1px 0 rgba(255,255,255,0.07), 0 1px 0 rgba(0,0,0,0.6), 0 30px 60px -26px rgba(0,0,0,1);
+  --well-bg:       #0d0d0d;
+  --well-shadow:   inset 0 0 0 1px rgba(255,255,255,0.06);
+  --nav-bg:        #0b0b0b;
+  --os-ease:       cubic-bezier(0.16, 1, 0.3, 1);
+  --os-x:          clamp(20px, 3vw, 44px);
+  /* oštri rubovi kao na naslovnici: sve što ide kroz --t-r / --radius-* */
+  --t-r: 0px;
+  --t-r-sm: 0px;
+  /* editor treninga i meet card u adminu: iste neutralne plohe */
+  --tp-raise:    #131313;
+  --tp-raise-hi: linear-gradient(100deg, rgba(155,92,255,0.15), rgba(155,92,255,0.04) 46%, transparent 78%), #161616;
+  --tp-well:     #0d0d0d;
+  --tp-shadow:   var(--card-shadow);
+}
+
+/* pozadina: crna, ljubičasto svjetlo iza naslova (kao hero naslovnice), rub zatamnjen, zrno */
+.lwl-admin-os::before { background:
+  radial-gradient(ellipse 46% 50% at 26% -8%, rgba(155,92,255,0.15), transparent 70%),
+  radial-gradient(ellipse 34% 46% at 98% 6%, rgba(155,92,255,0.06), transparent 70%),
+  radial-gradient(ellipse 120% 100% at 50% 30%, transparent 58%, rgba(0,0,0,0.55) 100%),
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)' opacity='0.05'/%3E%3C/svg%3E") 0 0 / 180px 180px; }
+html[data-perf] .lwl-admin-os::before { background:
+  radial-gradient(ellipse 46% 50% at 26% -8%, rgba(155,92,255,0.15), transparent 70%); }
+
+/* ── IZBORNIK ─────────────────────────────────────────────────────── */
+.lwl-admin-os .admin-shell { grid-template-columns: 264px minmax(0, 1fr) 312px; }
+@media (min-width: 1181px) {
+  .lwl-admin-os.os-rail-hidden .admin-shell { grid-template-columns: 264px minmax(0, 1fr); }
+  .lwl-admin-os.os-nav-collapsed .admin-shell { grid-template-columns: 76px minmax(0, 1fr) 312px; }
+  .lwl-admin-os.os-nav-collapsed.os-rail-hidden .admin-shell { grid-template-columns: 76px minmax(0, 1fr); }
+}
+.lwl-admin-os .nav { padding: 0; background: var(--nav-bg); border-right: 1px solid var(--border); scrollbar-width: thin; scrollbar-color: var(--surface-hi) transparent; }
+
+/* znak i natpis kluba */
+.lwl-admin-os .nav-brand { display: flex; align-items: center; gap: 12px; flex-shrink: 0; height: 78px; padding: 0 14px 0 20px; border-bottom: 1px solid var(--border); }
+.lwl-admin-os .nav-mark { display: block; flex: 0 0 30px; width: 30px; color: var(--text); }
+.lwl-admin-os .nav-mark svg { display: block; width: 100%; height: auto; }
+.lwl-admin-os .nav-word { display: flex; flex-direction: column; gap: 6px; min-width: 0; line-height: 1; }
+.lwl-admin-os .nav-word b { font-family: var(--fd); font-size: 21px; font-weight: 700; letter-spacing: 0.02em; text-transform: uppercase; color: var(--text); white-space: nowrap; }
+.lwl-admin-os .nav-word small { font-size: 8.5px; font-weight: 800; letter-spacing: 0.3em; text-transform: uppercase; color: var(--text-muted); white-space: nowrap; }
+.lwl-admin-os .nav-brand .nav-collapse { margin-left: auto; width: 32px; height: 32px; flex: 0 0 32px; border: 1px solid transparent; }
+@media (hover: hover) { .lwl-admin-os .nav-brand .nav-collapse:hover { background: transparent; border-color: var(--border-strong); color: var(--text); } }
+
+/* odabrani lifter: uvijek vidljiv, sve sekcije ispod odnose se na njega */
+.lwl-admin-os .nav-lifter { padding: 16px 14px 2px; }
+.lwl-admin-os .nav-lifter .nav-section { padding: 0 6px 10px; }
+
+/* grupe: "01 | PREGLED" kao oznake sekcija na naslovnici */
+.lwl-admin-os .nav-group { padding: 0 14px; }
+.lwl-admin-os .nav-section {
+  display: flex; align-items: center; gap: 10px; padding: 18px 6px 6px;
+  font-family: var(--font-body); font-size: 9px; font-weight: 800; letter-spacing: 0.3em; text-transform: uppercase; color: var(--text-faint);
+}
+.lwl-admin-os .nav-section .ix { color: var(--text); letter-spacing: 0.12em; }
+.lwl-admin-os .nav-section .ix::after { content: ''; display: inline-block; width: 1px; height: 9px; margin-left: 10px; vertical-align: -1px; background: var(--border-strong); }
+.lwl-admin-os .nav-items { gap: 1px; }
+.lwl-admin-os .nav-item {
+  gap: 12px; padding: 8px 10px 8px 12px; border-radius: 0;
+  font-family: var(--font-body); font-size: 10.5px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--text-muted); transition: color 0.25s, background 0.25s;
+}
+.lwl-admin-os .nav-item .ico { width: 17px; height: 17px; flex: 0 0 17px; opacity: 1; transition: transform 0.35s var(--os-ease); }
+.lwl-admin-os .nav-item .ico svg { width: 17px; height: 17px; }
+.lwl-admin-os .nav-item .nav-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (hover: hover) {
+  .lwl-admin-os .nav-item:hover { background: rgba(255,255,255,0.035); color: var(--text); }
+  .lwl-admin-os .nav-item:hover .ico { transform: translateX(2px); }
+}
+.lwl-admin-os .nav-item.active { background: linear-gradient(90deg, rgba(155,92,255,0.16), rgba(155,92,255,0.02) 85%); color: var(--text); font-weight: 800; }
+.lwl-admin-os .nav-item.active::before {
+  left: 0; top: 0; bottom: 0; height: auto; width: 2px; border-radius: 0; transform: none; background: var(--accent);
+  transform-origin: center; animation: os-ind 0.4s var(--os-ease);
+}
+@keyframes os-ind { from { transform: scaleY(0); } to { transform: none; } }
+.lwl-admin-os .nav-item .count {
+  padding: 1px 6px; border: 1px solid var(--border-strong); border-radius: 0; background: none;
+  font-family: var(--fd); font-size: 11px; font-weight: 600; letter-spacing: 0.04em; color: var(--text-dim);
+}
+.lwl-admin-os .nav-item.active .count { background: none; color: var(--text); }
+
+/* profil na dnu izbornika */
+.lwl-admin-os .nav-foot { margin-top: auto; padding: 18px 14px 14px; }
+.lwl-admin-os .nav-foot .nav-profile { width: 100%; }
+.lwl-admin-os .nav-coach { gap: 11px; padding: 10px; border-radius: 0; border: 1px solid var(--border); background: transparent; transition: border-color 0.25s, background 0.25s; }
+@media (hover: hover) { .lwl-admin-os .nav-coach:hover { border-color: var(--border-strong); background: rgba(255,255,255,0.03); } }
+.lwl-admin-os .nav-coach .avatar { width: 34px; height: 34px; border-radius: 0; border: 1px solid var(--border-strong); background: var(--surface-2); font-family: var(--fd); font-size: 13px; }
+.lwl-admin-os .nav-coach .meta .n { font-family: var(--fd); font-size: 14px; font-weight: 600; letter-spacing: 0.02em; text-transform: uppercase; }
+.lwl-admin-os .nav-coach .meta .r { margin-top: 3px; font-size: 8.5px; font-weight: 800; letter-spacing: 0.26em; }
+
+/* skupljeni izbornik: samo znak i ikone */
+.lwl-admin-os .nav--collapsed { padding: 0; }
+.lwl-admin-os .nav--collapsed .nav-brand { flex-direction: column; justify-content: center; gap: 14px; height: auto; padding: 20px 0 16px; }
+.lwl-admin-os .nav--collapsed .nav-word { display: none; }
+.lwl-admin-os .nav--collapsed .nav-brand .nav-collapse { margin-left: 0; }
+.lwl-admin-os .nav--collapsed .nav-group { padding: 0 12px; }
+.lwl-admin-os .nav--collapsed .nav-group + .nav-group { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+.lwl-admin-os .nav--collapsed .nav-item { padding: 12px 0; }
+.lwl-admin-os .nav--collapsed .nav-item.active::before { left: -12px; }
+.lwl-admin-os .nav--collapsed .nav-foot { padding: 14px 12px; }
+.lwl-admin-os .nav--collapsed .nav-coach { padding: 6px; }
+
+/* ── ZAGLAVLJE (hero sekcije) ─────────────────────────────────────── */
+.lwl-admin-os .main { padding: 0 var(--os-x) 80px; }
+.lwl-admin-os .topbar {
+  position: relative; isolation: isolate; align-items: flex-end; gap: 24px;
+  margin: 0 calc(var(--os-x) * -1) 28px; padding: 38px var(--os-x) 26px; border-bottom: 1px solid var(--border);
+}
+/* zvijezde iza naslova, kao nebo na naslovnici; blijede prema dolje */
+.lwl-admin-os .topbar::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: 0.75;
+  background:
+    radial-gradient(1px 1px at 32px 44px, rgba(255,255,255,0.7), transparent 70%) 0 0 / 260px 150px,
+    radial-gradient(1px 1px at 190px 98px, rgba(255,255,255,0.45), transparent 70%) 0 0 / 260px 150px,
+    radial-gradient(1.5px 1.5px at 120px 20px, rgba(205,180,255,0.6), transparent 70%) 0 0 / 410px 170px,
+    radial-gradient(1px 1px at 330px 130px, rgba(255,255,255,0.35), transparent 70%) 0 0 / 410px 170px;
+  -webkit-mask-image: linear-gradient(to bottom, #000 20%, transparent 100%); mask-image: linear-gradient(to bottom, #000 20%, transparent 100%); }
+/* ljubičasti potez na crti ispod naslova; iscrta se pri svakoj promjeni sekcije */
+.lwl-admin-os .topbar::after { content: ''; position: absolute; left: var(--os-x); bottom: -1px; width: 72px; height: 2px; background: var(--accent); transform-origin: left; animation: os-bar 0.9s var(--os-ease) both; }
+.lwl-admin-os .topbar .title-block .eyebrow {
+  display: flex; align-items: center; gap: 12px; margin-bottom: 14px;
+  font-family: var(--font-body); font-size: 10px; font-weight: 700; letter-spacing: 0.32em; color: var(--text-muted);
+}
+.lwl-admin-os .topbar .title-block .eyebrow::before { width: 22px; }
+.lwl-admin-os .topbar .eyebrow .ix { color: var(--text); font-weight: 800; letter-spacing: 0.12em; }
+.lwl-admin-os .topbar .eyebrow .sep { width: 1px; height: 10px; background: var(--border-strong); }
+.lwl-admin-os .topbar h1 { font-size: clamp(32px, 3.7vw, 58px); line-height: 1.06; letter-spacing: -0.012em; }
+/* dugi naslov (sekcija + ime liftera) lomi se u sebi, gumbi desno ostaju u istom redu */
+.lwl-admin-os .topbar { flex-wrap: nowrap; }
+.lwl-admin-os .topbar > :first-child { min-width: 0; flex: 1 1 auto; }
+.lwl-admin-os .topbar .topbar-controls { flex: none; }
+.lwl-admin-os .topbar h1 .dim { color: rgba(255,255,255,0.36); -webkit-text-stroke: 0; }
+.lwl-admin-os .title-block { animation: os-rise 0.8s var(--os-ease) both; }
+@keyframes os-bar { from { transform: scaleX(0); } to { transform: none; } }
+
+/* gumbi u zaglavlju: kvadratni obrub, s natpisom kad ima mjesta */
+.lwl-admin-os .ctrl {
+  height: 42px; padding: 0 16px; gap: 10px; border-radius: 0; border: 1px solid var(--border-strong); background: rgba(10,10,10,0.6);
+  font-size: 10px; font-weight: 800; letter-spacing: 0.2em; text-transform: uppercase; color: var(--text-dim);
+}
+.lwl-admin-os .ctrl.icon { width: 42px; padding: 0; justify-content: center; }
+@media (hover: hover) { .lwl-admin-os .ctrl:hover { border-color: var(--text); color: var(--text); background: rgba(10,10,10,0.6); } }
+.lwl-admin-os .ctrl.on { border-color: var(--text); color: var(--text); background: rgba(255,255,255,0.06); }
+.lwl-admin-os .ctrl-av { display: grid; place-items: center; width: 24px; height: 24px; margin-left: -6px; border: 1px solid var(--border-strong); font-family: var(--fd); font-size: 11px; font-weight: 700; letter-spacing: 0; color: var(--text); }
+.lwl-admin-os .ctrl .ctrl-n { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ── KARTICE ──────────────────────────────────────────────────────── */
+.lwl-admin-os .card { padding: 24px 26px; }
+.lwl-admin-os .card-head { margin-bottom: 20px; }
+.lwl-admin-os .card-head .t, .lwl-admin-os .os-panel-t, .lwl-admin-os .rail-head .t {
+  font-family: var(--font-body); font-size: 9.5px; font-weight: 800; letter-spacing: 0.24em; color: var(--text-dim);
+}
+.lwl-admin-os .card-min, .lwl-admin-os .icon-sm { border-radius: 0; border-color: var(--border-strong); transition: border-color 0.25s, color 0.25s, background 0.25s; }
+@media (hover: hover) { .lwl-admin-os .card-min:hover, .lwl-admin-os .icon-sm:hover { border-color: var(--text); color: var(--text); background: transparent; } }
+
+/* KPI: jedna mreža s tankim linijama (kao brojke u zaglavlju naslovnice) */
+.lwl-admin-os .kpi-strip { container-type: inline-size; gap: 0; grid-template-columns: repeat(30, minmax(0, 1fr)); align-items: stretch !important; margin-bottom: 18px; border-top: 1px solid var(--border); border-left: 1px solid var(--border); background: var(--card-bg); box-shadow: var(--card-shadow); }
+.lwl-admin-os .kpi { border: 0; border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); border-radius: 0; box-shadow: none; background: transparent; padding: 20px 22px 18px; }
+@media (hover: hover) { .lwl-admin-os .kpi:hover { border-color: var(--border); box-shadow: none; background: rgba(255,255,255,0.025); } }
+.lwl-admin-os .kpi .top { margin-bottom: 16px; }
+/* pet KPI-ja: 5 u redu, 3 + 2 kad je uže, 2 + 2 + 1 na mobitelu; red se nikad ne lomi u 4 + 1 s praznim prostorom */
+.lwl-admin-os .kpi-strip > .kpi { grid-column: span 6; }
+@container (max-width: 900px) {
+  .lwl-admin-os .kpi-strip > .kpi { grid-column: span 10; }
+  .lwl-admin-os .kpi-strip > .kpi:nth-child(n+4) { grid-column: span 15; }
+}
+@container (max-width: 520px) {
+  .lwl-admin-os .kpi-strip > .kpi, .lwl-admin-os .kpi-strip > .kpi:nth-child(n+4) { grid-column: span 15; }
+  .lwl-admin-os .kpi-strip > .kpi:last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+.lwl-admin-os .kpi .label { font-size: 9px; font-weight: 800; letter-spacing: 0.26em; }
+.lwl-admin-os .kpi .num { font-weight: 700; font-size: clamp(36px, 3.2vw, 48px); line-height: 0.92; }
+.lwl-admin-os .kpi .num .unit { font-family: var(--font-body); font-size: 11px; font-weight: 800; letter-spacing: 0.18em; text-transform: uppercase; color: var(--text-muted); margin-left: 8px; }
+.lwl-admin-os .kpi .delta { font-size: 11.5px; color: var(--text-muted); min-height: 0; -webkit-line-clamp: 1; line-clamp: 1; }
+.lwl-admin-os .kpi .delta.up { color: var(--accent); }
+.lwl-admin-os .kpi .spark-slot { height: 34px; margin-top: 14px; }
+
+/* mreža kartica */
+.lwl-admin-os .grid { gap: 18px; margin-bottom: 18px; }
+
+/* očitanja unutar kartica: mreže s linijama */
+.lwl-admin-os .readout .cell .k, .lwl-admin-os .macro-foot .cell .k { font-size: 9px; font-weight: 800; letter-spacing: 0.22em; }
+.lwl-admin-os .readout .cell .v { font-size: 22px; }
+.lwl-admin-os .readout .cell, .lwl-admin-os .macro-foot .cell { background: var(--well-bg); }
+
+/* ── KONTROLE ─────────────────────────────────────────────────────── */
+/* segmenti (SQUAT / BENCH / DEADLIFT, sortiranje): linije između, odabrano bijelo */
+.lwl-admin-os .seg { gap: 0; padding: 0; border-radius: 0; background: transparent; border: 1px solid var(--border-strong); }
+.lwl-admin-os .seg button {
+  min-height: 34px; padding: 0 16px; border-radius: 0; border-left: 1px solid var(--border-strong);
+  font-family: var(--font-body); font-size: 10px; font-weight: 800; letter-spacing: 0.18em; color: var(--text-muted);
+  transition: background 0.25s, color 0.25s;
+}
+.lwl-admin-os .seg button:first-child { border-left: 0; }
+@media (hover: hover) { .lwl-admin-os .seg button:not(.on):hover { background: rgba(255,255,255,0.05); color: var(--text); } }
+.lwl-admin-os .seg button.on { background: var(--text); color: var(--bg); }
+
+/* polja: kao na naslovnici, rub se na fokusu zabijeli */
+.lwl-admin-os .field label { font-size: 9px; font-weight: 800; letter-spacing: 0.24em; }
+.lwl-admin-os .field input, .lwl-admin-os .field select,
+.lwl-admin-os .os-select select, .lwl-admin-os .range-select select,
+.lwl-admin-os .compose textarea { border-radius: 0; border-color: var(--border-strong); background: var(--surface-1); transition: border-color 0.2s, background 0.2s; }
+.lwl-admin-os .field input:focus, .lwl-admin-os .field select:focus,
+.lwl-admin-os .os-select select:focus, .lwl-admin-os .compose textarea:focus { border-color: var(--text); background: var(--surface-2); }
+.lwl-admin-os .range-select select { padding: 7px 28px 7px 12px; font-size: 10.5px; font-weight: 700; letter-spacing: 0.1em; }
+.lwl-admin-os .search-box, .lwl-admin-os .rail-search { border-radius: 0; border-color: var(--border-strong); background: var(--surface-1); transition: border-color 0.2s; }
+.lwl-admin-os .search-box { min-height: 46px; padding: 0 16px; }
+.lwl-admin-os .search-box:focus-within, .lwl-admin-os .rail-search:focus-within { border-color: var(--text); }
+
+/* odabir liftera (izbornik): ploha s inicijalima, kao pločica igrača */
+.lwl-admin-os .lifter-pick { gap: 11px; min-height: 50px; padding: 8px 12px 8px 8px; border-radius: 0; border-color: var(--border-strong); background: var(--surface-1); font-family: var(--fd); font-size: 15px; font-weight: 600; letter-spacing: 0.02em; text-transform: uppercase; transition: border-color 0.25s, background 0.25s; }
+@media (hover: hover) { .lwl-admin-os .lifter-pick:hover { border-color: var(--text); } }
+.lwl-admin-os .lifter-pick:focus-visible, .lwl-admin-os .lifter-pick[data-state="open"] { border-color: var(--text); background: var(--surface-2); }
+.lwl-admin-os .lifter-pick .lp-av { width: 32px; height: 32px; flex: 0 0 32px; font-size: 12px; }
+.lwl-admin-os .lp-av { border-radius: 0; border: 1px solid var(--border-strong); background: var(--surface-2); }
+.lwl-admin-os .lp-list .ui-cmd-item { border-radius: 0; }
+
+/* gumbi: obrubljeni se pune bijelim, glavni (bijeli) ljubičastim — odozdo, kao na naslovnici */
+.lwl-admin-os .btn-a {
+  position: relative; isolation: isolate; overflow: hidden; justify-content: center;
+  min-height: 42px; padding: 0 20px; gap: 10px; border-radius: 0; border: 1px solid var(--line-3); background: transparent;
+  font-family: var(--font-body); font-size: 10.5px; font-weight: 800; letter-spacing: 0.2em; color: var(--text);
+  transition: color 0.35s var(--os-ease), border-color 0.35s var(--os-ease), transform 0.2s;
+}
+.lwl-admin-os .btn-a::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--text); transform: scaleY(0); transform-origin: bottom; transition: transform 0.45s var(--os-ease); }
+@media (hover: hover) {
+  .lwl-admin-os .btn-a:hover { background: transparent; border-color: var(--text); color: var(--bg); }
+  .lwl-admin-os .btn-a:not(:disabled):hover::before { transform: scaleY(1); }
+}
+.lwl-admin-os .btn-a:active { transform: translateY(1px); }
+.lwl-admin-os .btn-a.primary, .lwl-admin-os .btn-a.accent { background: var(--text); border-color: var(--text); color: var(--bg); }
+.lwl-admin-os .btn-a.primary::before, .lwl-admin-os .btn-a.accent::before { background: var(--accent); }
+@media (hover: hover) { .lwl-admin-os .btn-a.primary:hover, .lwl-admin-os .btn-a.accent:hover { background: var(--text); border-color: var(--accent); color: #fff; } }
+.lwl-admin-os .btn-a:disabled:hover { color: var(--text); border-color: var(--line-3); }
+.lwl-admin-os .btn-a.primary:disabled:hover, .lwl-admin-os .btn-a.accent:disabled:hover { color: var(--bg); border-color: var(--text); }
+.lwl-admin-os .btn-a.danger, .lwl-admin-os .btn-a.danger:hover { background: var(--danger); border-color: var(--danger); color: #fff; }
+.lwl-admin-os .btn-a.danger::before { display: none; }
+.lwl-admin-os .rail-cta, .lwl-admin-os .sd-reset { border-radius: 0; font-family: var(--font-body); font-size: 10.5px; font-weight: 800; letter-spacing: 0.2em; }
+
+/* oznake i statusi: pravokutnici, ne pilule */
+.lwl-admin-os .tag, .lwl-admin-os .comp-status { border-radius: 0; font-family: var(--font-body); font-size: 9px; font-weight: 800; letter-spacing: 0.2em; }
+.lwl-admin-os .checkbox { border-radius: 0; }
+
+/* tablice */
+.lwl-admin-os .a-table thead th { font-family: var(--font-body); font-size: 9px; font-weight: 800; letter-spacing: 0.24em; background: transparent; }
+.lwl-admin-os .a-table tbody td { padding: 14px 24px; }
+.lwl-admin-os .attempt-table th { font-size: 9px; font-weight: 800; letter-spacing: 0.2em; }
+
+/* inicijali: kvadratna pločica s Oswaldom (status ostaje okrugla točka) */
+.lwl-admin-os .a-avatar { border-radius: 0; border: 1px solid var(--border-strong); background: var(--surface-2); }
+
+/* prazno stanje sekcije: isprekidani okvir kao na naslovnici */
+.lwl-admin-os .os-section > .os-empty, .lwl-admin-os .os-section > div > .os-empty:only-child {
+  padding: clamp(40px, 7vh, 72px) 24px; border: 1px dashed var(--border-strong); color: var(--text-muted);
+  font-size: 11px; font-weight: 800; letter-spacing: 0.2em; text-transform: uppercase; line-height: 1.8;
+}
+
+/* ── LIFTERI: pločice s rednim brojem ─────────────────────────────── */
+.lwl-admin-os .lifter-grid { counter-reset: lf; grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); gap: 18px; }
+.lwl-admin-os .lifter-cell { position: relative; counter-increment: lf; padding: 30px 18px 18px; transition: border-color 0.3s, transform 0.4s var(--os-ease), background 0.3s, box-shadow 0.3s; }
+.lwl-admin-os .lifter-cell::before { content: counter(lf, decimal-leading-zero); position: absolute; top: 12px; left: 14px; font-family: var(--fd); font-size: 13px; font-weight: 600; color: var(--text-faint); letter-spacing: 0.04em; }
+@media (hover: hover) { .lwl-admin-os .lifter-cell:hover { transform: translateY(-3px); border-color: var(--line-3); background: #171717; box-shadow: var(--card-shadow-hi); } }
+.lwl-admin-os .lifter-cell .circle { width: 72px; height: 72px; border-radius: 0; border: 1px solid var(--border-strong); background: var(--surface-2); font-size: 26px; }
+.lwl-admin-os .lifter-cell .circle .sdot { right: -6px; bottom: -6px; border-color: var(--card-bg); }
+.lwl-admin-os .lifter-cell .n { font-size: 17px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.01em; }
+.lwl-admin-os .lifter-cell .c { font-size: 9px; font-weight: 800; letter-spacing: 0.26em; text-transform: uppercase; }
+.lwl-admin-os .lifter-cell .tot { font-size: 12px; }
+
+/* predlošci, natjecanja, kartice za uređivanje */
+.lwl-admin-os .tmpl-ic { border-radius: 0; }
+.lwl-admin-os .tmpl-cell, .lwl-admin-os .comp-card { transition: border-color 0.3s, transform 0.4s var(--os-ease), box-shadow 0.3s; box-shadow: var(--card-shadow); }
+@media (hover: hover) { .lwl-admin-os .tmpl-cell:hover, .lwl-admin-os .comp-card:hover { transform: translateY(-3px); border-color: var(--line-3); box-shadow: var(--card-shadow-hi); } }
+.lwl-admin-os .comp-date { border-radius: 0; background: var(--well-bg); }
+.lwl-admin-os .tmpl-name, .lwl-admin-os .comp-info .nm, .lwl-admin-os .edit-card .ec-head .nm { text-transform: uppercase; letter-spacing: 0.01em; }
+
+/* ── ZAGLAVLJE LIFTERA (planiranje, meet, pregled): tanka traka s mrežom brojki ── */
+.lwl-admin-os .ath-hero { gap: 0; padding: 0; margin-bottom: 18px; background: var(--card-bg); border-color: var(--border); flex-wrap: nowrap; }
+.lwl-admin-os .ath-hero .av { width: 52px; height: 52px; flex: 0 0 52px; margin: 0 16px 0 18px; border-radius: 0; background: var(--surface-2); border: 1px solid var(--border-strong); font-size: 19px; }
+.lwl-admin-os .ath-hero .who { padding: 16px 16px 16px 0; }
+.lwl-admin-os .ath-hero .nm { font-size: 24px; font-weight: 700; }
+.lwl-admin-os .ath-hero .role { border-radius: 0; font-size: 8.5px; font-weight: 800; letter-spacing: 0.26em; }
+.lwl-admin-os .ath-e1rm { align-self: stretch; background: transparent; box-shadow: none; border-left: 1px solid var(--border); border-radius: 0; }
+.lwl-admin-os .ath-e1rm > div { display: flex; flex-direction: column; justify-content: center; padding: 12px 22px; }
+.lwl-admin-os .ath-e1rm .k { font-size: 8.5px; font-weight: 800; letter-spacing: 0.28em; }
+.lwl-admin-os .ath-e1rm .v { font-size: 30px; font-weight: 700; }
+
+/* planiranje: dani kalendara oštri, gumbi u navigaciji kalendara iste visine */
+.lwl-admin-os .plan-today { min-height: 32px; padding: 0 12px; }
+.lwl-admin-os .plan-day { border-radius: 0; }
+.lwl-admin-os .plan-month { font-weight: 700; text-transform: uppercase; }
+
+/* desni panel liftera */
+.lwl-admin-os .rail-athlete { border-radius: 0; }
+.lwl-admin-os .rail-athlete .info .n { text-transform: uppercase; letter-spacing: 0.01em; }
+.lwl-admin-os .rail-hide { border-radius: 0; }
+
+/* izbornik profila */
+.lwl-admin-os .os-menu-item { border-radius: 0; }
+
+/* drawer postavki */
+.lwl-admin-os .settings-drawer.sd-sheet { border-radius: 0; }
+.lwl-admin-os .sd-title { font-weight: 700; text-transform: uppercase; }
+
+/* ── POKRET ───────────────────────────────────────────────────────── */
+/* ulaz sekcije i kartica: kao reveal na naslovnici, samo brži (alat mora biti brz) */
+.lwl-admin-os .os-section { animation: os-sectionIn 0.6s var(--os-ease) both; }
+@keyframes os-sectionIn { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+.lwl-admin-os .lifter-grid > *, .lwl-admin-os .kpi-strip > *, .lwl-admin-os .edit-grid > *, .lwl-admin-os .grid > * { animation-duration: 0.7s; animation-timing-function: var(--os-ease); }
+@keyframes os-rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .lwl-admin-os .title-block, .lwl-admin-os .topbar::after, .lwl-admin-os .nav-item.active::before { animation: none; }
+  .lwl-admin-os .btn-a::before, .lwl-admin-os .lifter-cell, .lwl-admin-os .tmpl-cell, .lwl-admin-os .comp-card { transition: none; }
+}
+
+/* ── ŠIRINE ───────────────────────────────────────────────────────── */
+@media (max-width: 1180px) {
+  /* zatvoreni panel liftera ne smije bacati sjenu preko desnog ruba ekrana */
+  .lwl-admin-os .rail:not(.open) { box-shadow: none; }
+  .lwl-admin-os .admin-shell { grid-template-columns: 236px minmax(0, 1fr); }
+  .lwl-admin-os.os-nav-collapsed .admin-shell { grid-template-columns: 76px minmax(0, 1fr); }
+}
+@media (max-width: 900px) {
+  .lwl-admin-os { --os-x: 16px; }
+  .lwl-admin-os .nav { padding: 0; width: 280px; }
+  .lwl-admin-os .nav .nav-logo, .lwl-admin-os .nav .nav-brand { flex-direction: row; justify-content: flex-start; height: 70px; padding: 0 16px; }
+  .lwl-admin-os .nav .nav-word { display: flex; }
+  .lwl-admin-os .nav.mobile-open .nav-item { gap: 12px !important; padding: 12px 10px 12px 12px !important; }
+  .lwl-admin-os .nav.mobile-open .nav-group { padding: 0 14px; }
+  .lwl-admin-os .nav.mobile-open .nav-group + .nav-group { margin-top: 0; padding-top: 0; border-top: 0; }
+  .lwl-admin-os .nav.mobile-open .nav-foot { padding: 18px 14px 20px; }
+  .lwl-admin-os .nav .nav-section, .lwl-admin-os .nav.mobile-open .nav-section { display: flex !important; margin-top: 0; padding: 18px 6px 6px; }
+
+  .lwl-admin-os .main { padding: 0 var(--os-x) 64px; }
+  .lwl-admin-os .topbar { margin-bottom: 18px; padding-top: 18px; padding-bottom: 18px; gap: 12px; align-items: center; }
+  .lwl-admin-os .topbar .title-block .eyebrow { margin-bottom: 8px; font-size: 9px; letter-spacing: 0.26em; gap: 10px; }
+  .lwl-admin-os .topbar .title-block .eyebrow::before { width: 14px; }
+  .lwl-admin-os .topbar h1 { font-size: clamp(24px, 7vw, 32px); line-height: 1.1; }
+  /* naslov kartice i alati u istom redu dok stanu; lome se tek kad ne stanu */
+  .lwl-admin-os .card-head .t { flex: 1 1 auto; }
+  .lwl-admin-os .ctrl { height: 40px; }
+  .lwl-admin-os .ctrl.icon { width: 40px; }
+  .lwl-admin-os .ctrl .ctrl-n, .lwl-admin-os .ctrl .ctrl-l { display: none; }
+  .lwl-admin-os .ctrl.labeled { width: 40px; padding: 0; justify-content: center; }
+  .lwl-admin-os .ctrl.labeled .ctrl-av { margin: 0; }
+
+  /* KPI: dva stupca, bez grafa, sve brojke na jednom ekranu */
+  .lwl-admin-os .kpi { padding: 14px 14px 12px; }
+  .lwl-admin-os .kpi .top { margin-bottom: 10px; }
+  .lwl-admin-os .kpi .num { font-size: 32px; }
+  .lwl-admin-os .kpi .spark-slot { display: none; }
+  .lwl-admin-os .kpi .delta { font-size: 10.5px; margin-top: 6px; }
+
+  .lwl-admin-os .grid { gap: 12px; margin-bottom: 12px; }
+  .lwl-admin-os .card { padding: 18px 16px; }
+  .lwl-admin-os .lifter-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  .lwl-admin-os .ath-hero { flex-wrap: wrap; }
+  .lwl-admin-os .ath-hero .av { width: 44px; height: 44px; flex-basis: 44px; margin: 14px 12px 14px 14px; font-size: 16px; }
+  .lwl-admin-os .ath-hero .who { min-width: 0; padding: 14px 14px 14px 0; }
+  .lwl-admin-os .ath-hero .nm { font-size: 20px; }
+  .lwl-admin-os .ath-e1rm { width: 100%; border-left: 0; border-top: 1px solid var(--border); }
+  .lwl-admin-os .ath-e1rm > div { padding: 10px 8px; }
+  .lwl-admin-os .ath-e1rm .v { font-size: 24px; }
+}
