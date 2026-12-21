@@ -663,7 +663,8 @@ button.tp-card { cursor: pointer; text-align: left; transition: border-color 0.2
   .tp-coach { grid-area: c; margin: 0; }
   .tp-ex-r { grid-area: r; gap: 8px; }
   .tp-ticks { display: none; }
-  .tp-ex-n > b { white-space: normal; }
+  /* naziv ostaje uz kvačicu odrađene vježbe, gumbi desno */
+  .tp-ex-n > b { white-space: normal; margin-right: auto; }
   .tp-panel, .tp-foot, .tp-wo-f > div { padding: 11px 14px; }
   .tp-tool-b { min-height: 64px; padding: 11px 14px; gap: 12px; }
   .tp-search .tp-btn { width: 44px; padding: 0; font-size: 0; gap: 0; }
