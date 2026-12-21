@@ -242,8 +242,10 @@ button.tp-card { cursor: pointer; text-align: left; transition: border-color 0.2
 .tp-ex-n > b { font-size: 0.95rem; font-weight: 700; line-height: 1.3; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tp-ex-ok { display: grid; place-items: center; flex: 0 0 18px; width: 18px; height: 18px; border-radius: 50%; background: var(--t-ok); color: #04120a; animation: tp-ok-in 0.35s var(--tp-ease) both; }
 @keyframes tp-ok-in { from { transform: scale(0.4); opacity: 0; } to { transform: none; opacity: 1; } }
-/* odrađena vježba: zelena kao odrađena serija (traka lijevo, tonirano zaglavlje, zeleni broj serija) */
-.tp-ex.done > .tp-ex-h, .tp-ex.done .te-ex { background: rgba(34,197,94,0.08); box-shadow: inset 3px 0 0 var(--t-ok); transition: background 0.3s; }
+/* odrađena vježba izgleda kao odrađena serija: zeleni okvir i zelena ploha zaglavlja.
+   Outline se crta iznad pozadina djece, pa okvir obuhvaća i otvorene serije. */
+.tp-ex.done { outline: 1px solid rgba(34,197,94,0.5); outline-offset: -1px; }
+.tp-ex.done > .tp-ex-h, .tp-ex.done .te-ex { background: rgba(34,197,94,0.08); transition: background 0.3s; }
 .tp-ex.done.open > .tp-ex-h { background: rgba(34,197,94,0.12); }
 @media (hover: hover) { .tp-ex.done > .tp-ex-h:hover { background: rgba(34,197,94,0.12); } }
 .tp-ex.done .tp-ticks i { background: var(--t-ok); }
