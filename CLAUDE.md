@@ -9,37 +9,51 @@ Ovdje su pravila koja vrijede uvijek.
 
 - Stil je **ručno pisani CSS**, bez Tailwinda i bez shadcn/ui. Tailwind je u `package.json`, ali nije uključen
   (nema `@tailwind` direktiva). **Ne uključuj ga**: njegov globalni reset promijenio bi i javne stranice.
-- Dva vizualna svijeta, nikad ih ne miješaj (detalji u skillu `design`):
-  - **javne stranice** (`/`, `/team`, `/records`…): oštri rubovi, Inter + Oswald;
-  - **paneli**: admin/trener (`.lwl-admin-os`, `src/app/admin/admin-os.css`) i lifterov trening panel
-    (`/training`, omotan u `.lwl-panel`, tokeni `--t-*` iz `src/app/globals.css`).
+- **Jedan vizualni jezik: jezik naslovnice.** Ima tri područja s vlastitim klasama i tokenima. Klase i tokene ne
+  miješaj između područja (detalji u skillu `design`):
+  - **javne stranice** (`/`, `/team`, `/records`…): `src/app/site.css`, klase `.s-*`, tokeni `--s-*`;
+  - **admin/trener**: `.lwl-admin-os`, `src/app/admin/admin-os.css` (baza) + `admin-site.css` (izgled naslovnice,
+    učitava se nakon baze, pa promjena izgleda postojeće klase ide u njega);
+  - **lifterov trening panel** (`/training`): omotan u `.lwl-panel` > `.tp`, `src/app/training/training.css`,
+    tokeni `--t-*` (`globals.css`) i `--tp-*`.
 - U panelima koristi **tokene, ne hex vrijednosti**. Nove boje, radiusi i fontovi idu u tokene, ne u komponentu.
 
 ### Brand tokeni
 
 | Što | Token | Vrijednost |
 |---|---|---|
-| Pozadina i plohe | `--t-bg`, `--t-s1` … `--t-hi` (admin: `--bg`, `--surface-*`) | `#0a0a0a` → `#2a2a2a` |
-| Rubovi | `--t-border`, `--t-border-hi` | `#232323`, `#3a3a3a` |
-| Akcent | `--accent` (meet card `--acc`) | `#ef3535`, štedljivo: signal, glavna akcija, ključni broj |
-| Naslovi, veliki brojevi | `--fd`, `--font-display` | Oswald |
-| Tekst i podaci u panelima | `--fb`, `--font-body`, `--fm` (u adminu i `.lwl-panel`) | Archivo, brojke tablične |
-| Male oznake velikim slovima (eyebrow, KPI oznaka, oznaka polja) | `--font-mono` | JetBrains Mono |
-| Radius: kartice, sekcije, modali | `--t-r` (admin `--radius-md/lg/xl`) | 6px |
-| Radius: polja, gumbi, chipovi | `--t-r-sm` (admin `--radius-xs/sm`) | 4px |
+| Pozadina i plohe | javno `--s-bg`, `--s-card*`; admin `--bg`, `--surface-*`, `--card-bg`, `--well-bg`; trening `--t-bg`, `--t-s1…3`, `--tp-raise`, `--tp-well` | crna `#0a0a0a` (trening `#08070a`), plohe `#111` → `#262626` |
+| Linije | javno `--s-line(-2/-3)`; admin `--border`, `--border-strong`, `--line-3`; trening `--t-border(-hi)`, `--tp-edge*` | bijela 10 / 20 / 38 % |
+| Akcent | `--s-accent`, admin `--accent`, trening `--tp-vio` | `#9b5cff` ljubičasta, štedljivo: aktivno, "gdje si sada", danas, ključni broj |
+| Greška, brisanje, nepročitano | admin `--danger`, trening `--accent` (u `.tp` je `--accent` crven!) | `#ef3535` |
+| Odrađeno | `--t-ok`, ploha `--t-done` | `#22c55e`, `#142b1d` |
+| Naslovi, imena, veliki brojevi | `--fd`, `--font-display` | Oswald |
+| Tekst i podaci | javno `--fm`; paneli `--fb`, `--font-body`, `--fm` (u adminu i `.lwl-panel`) | javno Inter, paneli Archivo, brojke tablične |
+| Male oznake velikim slovima (eyebrow, oznaka polja, KPI oznaka, gumb) | tekstni font; u adminu `--font-mono` (= Archivo) | `font-weight: 800`, 8.5–10.5px, razmak slova 0.18–0.32em |
+| Radius | `--t-r`, `--t-r-sm` (admin `--radius-*`) | javno i admin `0` (oštro); trening panel 6px / 4px |
 
-- **Ništa u panelima nema veći radius od `--t-r`.** Iznimke su samo krugovi (`50%`) i pilule (`999px`).
+- **Radius samo kroz tokene**, nikad broj u komponenti.
+  - U adminu je sve oštro: oznake i statusi su pravokutnici, avatari kvadratne pločice; okrugla je samo status točka.
+  - U trening panelu ništa nema veći radius od `--t-r`; iznimke su krugovi (`50%`) i pilule (`999px`).
 - **Dubina u adminu** (tokeni u `admin-os.css`, tamna i svijetla tema): kartica = `.os-panel` ili
   `background: var(--card-bg); box-shadow: var(--card-shadow)` (hover `--card-shadow-hi`); udubljenje unutar
   kartice (kalendar, polja, statistike) = `.os-well` / `var(--well-bg)` + `var(--well-shadow)`.
-  Dubinu nose svijetli gornji rub i razine svjetline, ne obojeni sjaj. Zrno postoji samo na pozadini ljuske
-  (`.lwl-admin-os::before`) i gasi se u `html[data-perf]`. Ne dodaji nove inline kartice sa `surface-1` + `border`.
-- Monospace **samo** za male oznake velikim slovima i gumbe; tekst, vrijednosti i tablice idu u Archivo
-  (`font-variant-numeric: tabular-nums` je već uključen na korijenu panela).
-- Bez ljubičasto-indigo gradijenata i bez novih fontova. Plava i ljubičasta postoje samo kao boje blokova
-  (`BLOCK_COLORS`), tj. kao podatkovne boje, ne kao ukras.
-- Dojam: **snažno, sportski, ozbiljno, powerlifting klub.** Mono eyebrow labele velikim slovima, veliki Oswald brojevi,
-  tanke linije, crvena samo kao signal.
+  Dubinu nose razine svjetline i tanke linije, ne obojeni sjaj. Ljubičasto svjetlo i zrno postoje samo na pozadini
+  ljuske (`.lwl-admin-os::before`, `.tp::before`) i gase se u `html[data-perf]`. Ne dodaji nove inline kartice sa
+  `surface-1` + `border`.
+- Svijetla tema admina (`[data-theme="light"]`, `admin-os.css`) redefinira samo boje; akcent je ondje crven. Nova
+  boja treba vrijednost u obje teme.
+- Tekst, vrijednosti i tablice idu u Archivo (`font-variant-numeric: tabular-nums` je već uključen na korijenu
+  panela). JetBrains Mono (`--font-jb`) ne koristi za nove stvari i ne dodaji nove fontove.
+- Ljubičasta je jedini ukrasni ton: svjetlo ljuske, aktivna stavka izbornika, `--tp-raise-hi`. Bez novih višebojnih
+  ljubičasto-plavih gradijenata i bez sjaja na pojedinim karticama. Ostale boje (`BLOCK_COLORS`, zlatna za natjecanje)
+  su podatkovne, ne ukras.
+- Dojam: **snažno, sportski, ozbiljno, powerlifting klub, kao naslovnica.** Elementi tog dojma:
+  - numerirane oznake sekcija (`01 | PREGLED`);
+  - veliki Oswald naslovi i brojevi;
+  - mreže s tankim linijama i oštri rubovi;
+  - bijeli gumbi koji se pune odozdo;
+  - ljubičasta samo kao signal.
 
 ### Koja biblioteka za koji problem
 
@@ -75,6 +89,8 @@ Zamke koje su se već dogodile:
 - `globals.css` boji sve `h1–h5` u bijelo. Radix/Vaul `Title` je `<h2>`: daj mu `margin: 0; color: …` (svijetla tema).
 - Popover/izbornik unutar Vaul drawera dobiva `data-vaul-no-drag=""`, inače povlačenje liste pomiče drawer.
 - Sidebar admina na ≤900px ima `transform` i `overflow`: popoveri iz njega idu kroz `Portal container={osRoot}`.
+- `.lwl-admin-os .plan` ima `container-type`: unutarnji element s klasom `plan` dobije širinu 0. Nove admin klase
+  prefiksiraj (`bp-`, `pl-`, `tov-`…). Za novi container query daj containeru ime (postoji `plweek`).
 - Radix izbornik bez portala ostaje u slojevima roditelja: ako mu je predak `position` + `z-index` (ili `transform`,
   `isolation`), izbornik ne može iznad elemenata koji slijede. Ne stavljaj `z-index` na omotače oko mreža s izbornicima.
 - Globalni `:focus-visible` prsten (`globals.css`, `!important`) uokviruje i sam Radix kontejner kad dobije fokus;

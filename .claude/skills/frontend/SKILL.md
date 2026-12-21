@@ -9,7 +9,7 @@ description: Frontend development for this project (Next.js App Router, React, T
 
 - **Next.js 16 App Router** + React 18 + TypeScript. Sve stranice su `'use client'` (osim layouta); server komponente se ne koriste za feature stranice.
 - **Nema Tailwinda u praksi** (postoji u devDeps, ali se ne koristi) — stilovi su inline `style={{}}` + scoped CSS fajlovi (`admin-os.css`) + `<style>{``}</style>` blokovi na dnu stranice. Vidi skill `design`.
-- Ikone: `lucide-react`. Fontovi: `next/font/google` u `layout.tsx` (Space Grotesk `--font-sg`, Bricolage `--font-bg`, JetBrains Mono `--font-jb`).
+- Ikone: `lucide-react`. Fontovi: `next/font/google` u `layout.tsx` (Oswald `--font-os`, Inter `--font-in`, s hrvatskim podskupovima `--font-os-hr` / `--font-in-hr`; Archivo `--font-ar`; JetBrains Mono `--font-jb`, samo za stari kod). U CSS-u koristi `--fd`, `--fm`, `--fb`.
 - Mobilna aplikacija: **Capacitor iOS wrapper** oko istog weba (`CapacitorDetect` u layoutu) — ne koristi API-je koji ne rade u WebViewu bez provjere.
 
 ```
