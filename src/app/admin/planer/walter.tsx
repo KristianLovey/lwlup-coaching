@@ -220,7 +220,7 @@ export function useWalter({ athlete, block, setBlock, allBlocks, exercises, relo
     const pb = await loadCurrent()
     if (!pb) return
     pb.settings = next
-    const payload = savePayload(pb)
+    const payload = savePayload(pb, { settings: true })
     if (hasChanges(payload)) {
       const res = await postApi('/api/admin/planer', { action: 'save', ...payload })
       if (res?.error) { toast.error(`Greška pri spremanju: ${res.error}`); return }

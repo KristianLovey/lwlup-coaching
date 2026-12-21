@@ -268,7 +268,9 @@ export type SavePayload = {
   deletes: string[]
 }
 
-export function savePayload(b: PBlock): SavePayload {
+/** `settings: true` = trener je izričito potvrdio postavke (Postavke bloka): spremaju se i kad su iste kao
+ *  1RM-ovi liftera, inače bi kasnija promjena 1RM-a tiho promijenila e1RM bloka. */
+export function savePayload(b: PBlock, opts?: { settings?: boolean }): SavePayload {
   const upserts: SaveUpsert[] = []
   for (const w of b.weeks) for (const d of w.days) d.exercises.forEach((e, i) => {
     if (e.locked) return
@@ -282,7 +284,7 @@ export function savePayload(b: PBlock): SavePayload {
   })
   // postavke idu kad se promijene, a i uz prvo spremanje vježbi: automatske kilaže
   // tada ostaju vezane uz e1RM s kojim su izračunate, ne uz kasnije 1RM-ove liftera
-  const settingsChanged = JSON.stringify(b.settings) !== b.savedSettings || (!b.storedSettings && upserts.length > 0)
+  const settingsChanged = !!opts?.settings || JSON.stringify(b.settings) !== b.savedSettings || (!b.storedSettings && upserts.length > 0)
   return {
     blockId: b.id,
     name: b.name.trim() && b.name !== b.savedName ? b.name.trim() : null,
