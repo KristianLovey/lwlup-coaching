@@ -1156,8 +1156,8 @@ export function SetLogSection({ we, userId, isAdmin, weekNumber, onAggregateUpda
             {setRole && (
               <div aria-hidden style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: '3px', background: roleColor, opacity: log.completed ? 0.45 : 0.9, zIndex: 2, pointerEvents: 'none' }} />
             )}
-            {/* Row content — blurred when locked */}
-            <div className={`set-log-row ${gridClass}`} style={{ display: 'grid', alignItems: 'stretch', background: log.completed ? 'var(--t-done)' : i % 2 === 0 ? 'transparent' : 'var(--t-s2)', borderBottom: '1px solid var(--t-border)', transition: 'background 0.15s, filter 0.35s', minHeight: '52px', filter: isLocked ? 'blur(5px)' : 'none', pointerEvents: isLocked ? 'none' : 'auto', userSelect: isLocked ? 'none' : 'auto' }}>
+            {/* Sadržaj reda; kad je serija zaključana, sve što piše je zamućeno (training.css .tp-set.locked) */}
+            <div className={`set-log-row ${gridClass}`} style={{ display: 'grid', alignItems: 'stretch', background: log.completed ? 'var(--t-done)' : i % 2 === 0 ? 'transparent' : 'var(--t-s2)', borderBottom: '1px solid var(--t-border)', transition: 'background 0.15s', minHeight: '52px', pointerEvents: isLocked ? 'none' : 'auto', userSelect: isLocked ? 'none' : 'auto' }}>
 
               {/* Set label */}
               <div style={{ ...cellStyle, justifyContent: 'center', padding: '12px 8px', gap: '6px', flexDirection: 'column' as const }}>
@@ -1307,13 +1307,10 @@ export function SetLogSection({ we, userId, isAdmin, weekNumber, onAggregateUpda
               </div>
             )}
 
-            {/* Lock overlay — shown when previous set not completed */}
+            {/* Zaključano dok prethodna serija nije odrađena: lokot i natpis preko zamućenog reda */}
             {isLocked && (
-              <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', background: 'rgba(9,9,9,0.55)', animation: 'fadeIn 0.2s ease', pointerEvents: 'none' }}>
-                <Lock size={12} color="rgba(255,255,255,0.3)" strokeWidth={2} />
-                <span style={{ fontSize: '0.52rem', color: 'rgba(255,255,255,0.55)', letterSpacing: '0.22em', fontFamily: 'var(--fm)', fontWeight: 700 }}>
-                  ZAVRŠI PRETHODNI SET
-                </span>
+              <div className="tp-lock">
+                <span><Lock size={12} strokeWidth={2.5} aria-hidden /> Završi prethodni set</span>
               </div>
             )}
           </div>
@@ -1529,6 +1526,7 @@ export function ExerciseRow({ we, isAdmin, userId, weekNumber, dayName, blockId,
         <div className="te-box"><div className="te-ex">
           <div className="te-ex-l">
             <div className="tp-ex-n">
+              {we.completed && <span className="tp-ex-ok" title="Odrađeno" aria-label="Odrađeno"><Check size={11} strokeWidth={3.5} /></span>}
               <b {...clickable(() => setSetsOpen(v => !v))} aria-expanded={setsOpen}>{we.exercise?.name ?? '—'}</b>
               <div className="tp-pair">
                 <button onClick={toggleHistory} className={'tp-mini' + (showHistory ? ' on' : '')} title="Usporedi s prošlim tjednima" aria-label="Povijest vježbe" aria-expanded={showHistory}><Info size={15} strokeWidth={2.2} /></button>
@@ -1575,6 +1573,7 @@ export function ExerciseRow({ we, isAdmin, userId, weekNumber, dayName, blockId,
         <div className="tp-ex-h" {...clickable(() => setSetsOpen(v => !v))} aria-expanded={setsOpen}>
           <div className="tp-ex-l">
             <div className="tp-ex-n">
+              {we.completed && <span className="tp-ex-ok" title="Odrađeno" aria-label="Odrađeno"><Check size={11} strokeWidth={3.5} /></span>}
               <b>{we.exercise?.name ?? '—'}</b>
               <div className="tp-pair">
                 <button onClick={toggleHistory} className={'tp-mini' + (showHistory ? ' on' : '')} title="Usporedi s prošlim tjednima" aria-label="Povijest vježbe" aria-expanded={showHistory}><Info size={15} strokeWidth={2.2} /></button>

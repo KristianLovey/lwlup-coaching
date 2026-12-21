@@ -240,7 +240,13 @@ button.tp-card { cursor: pointer; text-align: left; transition: border-color 0.2
 .tp-ex-l { flex: 1; min-width: 0; }
 .tp-ex-n { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .tp-ex-n > b { font-size: 0.95rem; font-weight: 700; line-height: 1.3; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tp-ex.done .tp-ex-n > b { color: var(--tp-dim); }
+.tp-ex-ok { display: grid; place-items: center; flex: 0 0 18px; width: 18px; height: 18px; border-radius: 50%; background: var(--t-ok); color: #04120a; animation: tp-ok-in 0.35s var(--tp-ease) both; }
+@keyframes tp-ok-in { from { transform: scale(0.4); opacity: 0; } to { transform: none; opacity: 1; } }
+/* odrađena vježba: zelena kao odrađena serija (traka lijevo, tonirano zaglavlje, zeleni broj serija) */
+.tp-ex.done > .tp-ex-h, .tp-ex.done .te-ex { background: rgba(34,197,94,0.08); box-shadow: inset 3px 0 0 var(--t-ok); transition: background 0.3s; }
+.tp-ex.done.open > .tp-ex-h { background: rgba(34,197,94,0.12); }
+@media (hover: hover) { .tp-ex.done > .tp-ex-h:hover { background: rgba(34,197,94,0.12); } }
+.tp-ex.done .tp-ticks i { background: var(--t-ok); }
 .tp-plan { display: flex; align-items: baseline; flex-wrap: wrap; gap: 3px 14px; margin-top: 5px; font-size: 0.74rem; color: var(--tp-mute); }
 .tp-plan b { font-family: var(--fd); font-weight: 600; font-size: 1.02rem; letter-spacing: 0.01em; color: #fff; }
 .tp-plan b small { margin-left: 2px; font-size: 0.68em; font-weight: 500; color: var(--tp-mute); }
@@ -250,6 +256,7 @@ button.tp-card { cursor: pointer; text-align: left; transition: border-color 0.2
 .tp-ticks i { width: 10px; height: 3px; background: var(--t-border-hi); transition: background 0.2s; }
 .tp-ticks i.on { background: var(--t-ok); }
 .tp-ex-r > b { font-family: var(--fd); font-weight: 600; font-size: 0.88rem; color: var(--tp-dim); min-width: 2em; text-align: right; }
+.tp-ex.done .tp-ex-r > b { color: var(--t-ok); }
 /* povijest i 1RM: jedan spojeni par gumba */
 .tp-pair { display: inline-flex; flex-shrink: 0; border: 1px solid var(--tp-edge-hi); border-radius: var(--t-r-sm); background: var(--tp-well); overflow: hidden; }
 .tp-mini { display: inline-flex; align-items: center; justify-content: center; min-width: 30px; height: 26px; padding: 0 9px; box-sizing: border-box; border: 0; background: transparent; color: var(--tp-dim); font-size: 0.66rem; font-weight: 800; line-height: 1; letter-spacing: 0.04em; cursor: pointer; transition: background 0.15s, color 0.15s; -webkit-tap-highlight-color: transparent; }
@@ -299,11 +306,13 @@ button.tp-card { cursor: pointer; text-align: left; transition: border-color 0.2
 .tp-set .set-log-row input { border-bottom-color: transparent !important; font-family: var(--fd) !important; font-weight: 600 !important; font-size: 1.2rem !important; color: #fff; }
 .tp-set .set-log-row input::placeholder { font-family: var(--fm); font-style: normal; font-weight: 500; font-size: 0.82rem; letter-spacing: 0; color: rgba(255,255,255,0.45); }
 .tp-set:not(.done) .set-done-btn > div { border-color: rgba(255,255,255,0.34) !important; }
-/* zaključana serija: prigušena, ne zamućena, da red i dalje ima jasne rubove */
-.tp-set.locked .set-log-row { filter: none !important; opacity: 0.3; }
-.tp-set.locked > div:last-child { background: none !important; }
-.tp-set.locked > div:last-child > span { padding: 6px 10px; border: 1px solid var(--tp-line); border-radius: var(--t-r-sm); background: var(--tp-raise); }
-.tp-set.locked > div:last-child > svg { display: none; }
+/* zaključana serija: rubovi i stupci reda ostaju oštri, a sve što u ćelijama piše je zamućeno;
+   preko je pločica s lokotom (bez z-indexa: crta se iznad reda jer je zadnja, a ispod trake s tabovima) */
+.tp-set.locked .set-log-row > div > * { filter: blur(7px); opacity: 0.6; }
+.tp-lock { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 0 10px; pointer-events: none; animation: fadeIn 0.2s ease; }
+.tp-lock > span { display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px; border: 1px solid var(--tp-edge-hi); border-radius: var(--t-r-sm); background: var(--tp-raise); box-shadow: var(--tp-shadow); font-size: 0.6rem; font-weight: 800; letter-spacing: 0.2em; text-transform: uppercase; white-space: nowrap; color: var(--tp-dim); }
+.tp-lock svg { flex-shrink: 0; color: #fff; }
+@media (prefers-reduced-motion: reduce) { .tp-lock, .tp-ex-ok { animation: none; } }
 
 /* ── Trenerov editor (.te-) ──────────────────────────────────────── */
 .tp-icon.on { background: var(--tp-vio); border-color: var(--tp-vio); color: #fff; }
@@ -583,9 +592,6 @@ button.tp-card { cursor: pointer; text-align: left; transition: border-color 0.2
 @media (max-width: 768px) {
   .tp-sets { padding: 8px; }
   .tp-set .set-role-tag { font-size: 0.44rem !important; letter-spacing: 0.02em !important; padding: 2px !important; }
-  /* uzak red: natpis bi pao preko brojeva */
-  .tp-set.locked .set-log-row > div:not(:first-child) { color: transparent; }
-  .tp-set.locked .set-log-row > div:not(:first-child) > * { visibility: hidden; }
   /* 64px: toliko globals.css daje svakoj <nav> na mobitelu */
   .tp-wrap { padding-top: 64px !important; }
   /* Traka pri dnu, odvojena od rubova. .tp-tabbar je bez z-indexa da traka bude iznad sadržaja,
