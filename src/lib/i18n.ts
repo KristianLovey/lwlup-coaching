@@ -142,7 +142,7 @@ const translations = {
     'home.cats.weight':           'TEŽINSKE KATEGORIJE',
     // Founders data
     'home.f.role0':   'GLAVNI TRENER & SUOSNIVAČ',
-    'home.f.role1':   'PODPREDSJEDNIK & SUOSNIVAČ',
+    'home.f.role1':   'SUOSNIVAČ',
     'home.f.bio0':    'Walter Smajlović izgradio je LWL UP na temeljima beskompromisnog rada. Zahvaljujući svom višegodišnjem iskustvu u kompetitivnom powerliftingu, razvio je sustav koji uklanja pogreške i maksimizira snagu svakog pojedinca.',
     'home.f.bio1':    'Luka Grežina jedan je od stupova LWL UP-a. Uz ulogu podpredsjednika, aktivni je natjecatelj i trener koji svakodnevno prenosi znanje i iskustvo na mlađe generacije liftera u klubu.',
     'home.f.ach0.0':  'Powerlifting trener & višestruki državni prvak',
@@ -151,8 +151,8 @@ const translations = {
     'home.f.ach0.3':  'Mentor za 10+ aktivnih natjecatelja',
     'home.f.ach1.0':  '2x Državni prvak u M-120kg kategoriji',
     'home.f.ach1.1':  'Aktivni natjecatelj i trener',
-    'home.f.ach1.2':  'Total: 747.5kg | GLP: 87.21',
-    'home.f.ach1.3':  'Suosnivač LWL UP-a 2023. godine',
+    'home.f.ach1.2':  'Total: 782.5kg | GLP: 91.26',
+    'home.f.ach1.3':  'Suosnivač LWL UP-a 2026. godine',
     // Age categories
     'home.cat.cadets':   'KADETI',
     'home.cat.juniors':  'JUNIORI',
