@@ -10,6 +10,7 @@ import { useState, useEffect, useRef, useMemo } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import Link from 'next/link'
 import Image from 'next/image'
+import LogoMark from '../components/home/LogoMark'
 import {
   Plus, Trash2, ChevronDown, ChevronRight, Check, Search, MoreHorizontal,
   GripVertical, Loader2, LogOut, Lock, TrendingDown, TrendingUp,
@@ -300,11 +301,10 @@ export function AppNav({ athleteName, isAdmin, role, onLogout, avatarIcon, userI
       transition: 'background 0.4s, border-color 0.4s',
     }}>
 
-      {/* Logo */}
-      <Link href="/" style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', flexShrink: 0 }}>
-        <div className="nav-logo" style={{ height: '36px' }}>
-          <Image src="/slike/logopng.png" alt="LWL UP" width={49} height={36} style={{ height: '36px', width: 'auto' }} />
-        </div>
+      {/* Logo: znak + LWL UP, kao na naslovnici i u adminu */}
+      <Link href="/" className="appnav-logo" aria-label="LWL UP, početna">
+        <LogoMark static className="appnav-logo-mark" />
+        <b>LWL UP</b>
       </Link>
 
       {/* Push avatar to right */}
@@ -421,6 +421,10 @@ export function AppNav({ athleteName, isAdmin, role, onLogout, avatarIcon, userI
       </div>
 
       <style>{`
+        .appnav-logo { display:flex; align-items:center; gap:10px; flex-shrink:0; color:#fff; text-decoration:none; }
+        .appnav-logo-mark { flex-shrink:0; width:28px; height:auto; }
+        .appnav-logo b { font-family:var(--fd); font-size:20px; font-weight:700; letter-spacing:0.02em; line-height:1; text-transform:uppercase; white-space:nowrap; color:#fff; }
+        @media (max-width:768px) { .appnav-logo { gap:8px; } .appnav-logo-mark { width:24px; } .appnav-logo b { font-size:17px; } }
         .appnav-btn { position:relative; display:flex; align-items:center; gap:9px; height:40px; padding:0 11px; background:transparent; border:1px solid var(--t-border); border-radius:var(--t-r-sm); color:rgba(255,255,255,0.6); cursor:pointer; transition:background 0.2s, border-color 0.2s, color 0.2s; }
         .appnav-btn[data-state="open"] { background:var(--t-s3); border-color:var(--t-border-hi); color:#fff; }
         @media (hover: hover) { .appnav-btn:hover { background:var(--t-s3); border-color:var(--t-border-hi); color:#fff; } }

@@ -426,7 +426,9 @@ export default function ProfilePage() {
       <main className="tp-wrap tp-wrap--page">
         {/* na mobitelu plutajuća traka s ikonama, isto kao na treningu */}
         <div className="tp-tabbar">
-          <div className="tp-tabs tp-tabs--4" role="tablist" aria-label="Dijelovi profila">
+          <div className="tp-tabs tp-tabs--4" role="tablist" aria-label="Dijelovi profila"
+            style={{ '--n': 4, '--i': Math.max(0, ['progress', 'prs', 'leaderboard', 'settings'].indexOf(activeTab)) } as React.CSSProperties}>
+            <span className="tp-tabs-thumb" aria-hidden />
             {([['progress', 'Napredak', ProgressIcon], ['prs', 'Osobni rekordi', RecordIcon], ['leaderboard', 'Leaderboard', RankIcon], ['settings', 'Postavke', SettingsIcon]] as const).map(([tab, label, Icon]) => (
               <button key={tab} role="tab" aria-selected={activeTab === tab} className="tp-tab" onClick={() => openTab(tab)}><Icon /><span>{label}</span></button>
             ))}

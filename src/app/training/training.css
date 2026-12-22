@@ -69,13 +69,17 @@
 
 /* ── Tabovi ──────────────────────────────────────────────────────── */
 .tp-tabbar { position: relative; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 24px; }
-.tp-tabs { display: flex; border: 1px solid var(--tp-edge-hi); border-radius: var(--t-r-sm); overflow: hidden; background: var(--tp-well); box-shadow: var(--tp-well-shadow); }
-.tp-tab { height: 40px; padding: 0 22px; border: 0; border-left: 1px solid var(--t-border-hi); background: transparent; color: var(--tp-dim); font-size: 0.66rem; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; white-space: nowrap; cursor: pointer; transition: background 0.2s, color 0.2s; }
-.tp-tab:first-child { border-left: 0; }
-@media (hover: hover) { .tp-tab:hover { background: var(--t-s3); color: #fff; } }
-.tp-tab[aria-selected="true"] { background: #fff; color: #000; }
-.tp-tab .tp-ic { display: none; }
+/* Tabovi: traka-pilula kao na mobitelu; ljubičasta pilula (.tp-tabs-thumb) klizi na odabrani tab.
+   --n = broj tabova, --i = indeks odabranog (inline na .tp-tabs). */
+.tp-tabs { --pad: 4px; --gap: 4px; position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--gap); padding: var(--pad); border: 1px solid var(--tp-edge-hi); border-radius: 999px; background: #17151d; box-shadow: var(--tp-well-shadow); }
+.tp-tabs-thumb { position: absolute; top: var(--pad); bottom: var(--pad); left: var(--pad); width: calc((100% - 2 * var(--pad) - (var(--n, 3) - 1) * var(--gap)) / var(--n, 3)); border-radius: 999px; background: rgba(155,92,255,0.26); box-shadow: inset 0 0 0 1px rgba(155,92,255,0.35); transform: translateX(calc(var(--i, 0) * (100% + var(--gap)))); transition: transform 0.38s var(--tp-ease); pointer-events: none; }
+.tp-tab { position: relative; z-index: 1; display: inline-flex; align-items: center; justify-content: center; gap: 9px; height: 40px; padding: 0 20px; border: 0; border-radius: 999px; background: transparent; color: var(--tp-mute); font-size: 0.66rem; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; white-space: nowrap; cursor: pointer; transition: color 0.2s; }
+@media (hover: hover) { .tp-tab:hover { color: #fff; } }
+.tp-tab[aria-selected="true"] { color: #fff; }
+.tp-tab .tp-ic { width: 17px; height: 17px; flex-shrink: 0; }
+.tp-tab[aria-selected="true"] .f { fill: currentColor; }
 .tp-tab:focus-visible { outline-offset: -3px !important; }
+@media (prefers-reduced-motion: reduce) { .tp-tabs-thumb { transition: none; } }
 .tp-sync { display: inline-flex; align-items: center; gap: 8px; font-size: 0.6rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--tp-mute); white-space: nowrap; }
 
 /* ── Zaglavlje: ime, blok, brojke ────────────────────────────────── */
@@ -601,12 +605,10 @@ button.tp-card { cursor: pointer; text-align: left; transition: border-color 0.2
   .tp { --tp-dock: calc(58px + max(14px, env(safe-area-inset-bottom))); }
   .tp-wrap { padding-bottom: calc(var(--tp-dock) + 32px) !important; }
   .tp-tabbar { z-index: auto; display: block; height: 0; padding: 0; }
-  .tp-tabs { position: fixed; z-index: 150; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); width: min(300px, calc(100vw - 48px)); height: 58px; box-sizing: border-box; padding: 5px; gap: 4px; transform: translateX(-50%); border-radius: 999px; background: #17151d; box-shadow: 0 10px 34px rgba(0,0,0,0.65), 0 2px 8px rgba(0,0,0,0.5); transition: transform 0.25s var(--tp-ease), opacity 0.2s; }
-  .tp-tab { flex: 1; display: grid; place-items: center; height: 100%; padding: 0; border: 0; border-radius: 999px; color: var(--tp-mute); -webkit-tap-highlight-color: transparent; transition: background 0.25s, color 0.2s; }
-  .tp-tab[aria-selected="true"] { background: rgba(155,92,255,0.26); color: #fff; }
-  .tp-tab .tp-ic { display: block; transition: transform 0.2s var(--tp-ease); }
+  .tp-tabs { --pad: 5px; position: fixed; z-index: 150; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); width: min(300px, calc(100vw - 48px)); height: 58px; box-sizing: border-box; transform: translateX(-50%); box-shadow: 0 10px 34px rgba(0,0,0,0.65), 0 2px 8px rgba(0,0,0,0.5); transition: transform 0.25s var(--tp-ease), opacity 0.2s; }
+  .tp-tab { display: grid; place-items: center; height: 100%; padding: 0; -webkit-tap-highlight-color: transparent; }
+  .tp-tab .tp-ic { display: block; width: 25px; height: 25px; transition: transform 0.2s var(--tp-ease); }
   .tp-tab:active .tp-ic { transform: scale(0.88); }
-  .tp-tab[aria-selected="true"] .f { fill: currentColor; }
   /* ikona bez teksta; naziv ostaje čitačima ekrana */
   .tp-tab > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   /* dok se tipka, traka se makne da ne stoji iznad tipkovnice preko serija */

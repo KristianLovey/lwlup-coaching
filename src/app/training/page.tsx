@@ -517,7 +517,10 @@ export default function TrainingPage() {
       <main className="tp-wrap" style={{ paddingTop: '56px', paddingBottom: '80px' }}>
         {/* ── TABOVI (+ indikator osvježavanja sa strane); na mobitelu su ikone u plutajućoj traci pri dnu ── */}
         <div className="tp-tabbar">
-          <div className="tp-tabs" role="tablist" aria-label="Dijelovi treninga">
+          <div className="tp-tabs" role="tablist" aria-label="Dijelovi treninga"
+            style={{ '--n': 3, '--i': Math.max(0, ['program', 'hub', 'meet'].indexOf(activeTab)) } as React.CSSProperties}>
+            {/* pilula odabranog taba klizi ispod gumba */}
+            <span className="tp-tabs-thumb" aria-hidden />
             {([['program', 'Program', ProgramIcon], ['hub', 'Hub i alati', HubIcon], ['meet', 'Meet Day', MeetIcon]] as const).map(([tab, label, Icon]) => (
               <button key={tab} role="tab" aria-selected={activeTab === tab} className="tp-tab" onClick={() => openTab(tab)}><Icon /><span>{label}</span></button>
             ))}
