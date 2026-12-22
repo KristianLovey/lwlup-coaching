@@ -56,7 +56,7 @@ export const sigOf = (ex: PExercise, s: Settings, order: number) => JSON.stringi
 /** Novi red: ravne serije kopiraju zadnji, inače back-off s ponavljanjima zadnjeg. */
 export function addRow(e: PExercise): void {
   const last = e.rows[e.rows.length - 1]
-  if (e.method === 'flat') e.rows.push(last ? { ...last, f: null } : { kind: 'top', reps: 10, rpe: 8, kg: null, manual: true, f: null })
+  if (e.method === 'flat') e.rows.push(last ? { ...last, f: null } : { kind: 'top', reps: 10, rpe: 8, kg: null, manual: false, f: null })
   else e.rows.push({ kind: 'backoff', reps: last?.reps ?? 5, rpe: null, kg: null, manual: false, f: null })
 }
 
@@ -95,7 +95,7 @@ export function applyCell(e: PExercise, field: PlanField, raw: string): boolean 
       const v = n != null && n > 0 ? n : null
       if (e.method === 'flat') {
         const old = first?.kg ?? null
-        e.rows.forEach((r, i) => { if (i === 0 || (r.kg ?? null) === old) { r.kg = v; r.manual = true } })
+        e.rows.forEach((r, i) => { if (i === 0 || (r.kg ?? null) === old) { r.kg = v; r.manual = v != null } })
       } else if (first) {
         e.rows[0] = v == null ? { ...first, kg: null, manual: false, f: null } : { ...first, kg: v, manual: true }
       }

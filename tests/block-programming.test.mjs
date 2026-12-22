@@ -20,10 +20,20 @@ test('RPE tablica: cijeli RPE iz priručnika, polovice su sredina', () => {
   assert.equal(rpePct(5, 7.5), 79.85)
 })
 
-test('RPE tablica: izvan 1–6 ponavljanja i RPE 7–10 nema automatike', () => {
-  assert.equal(rpePct(7, 8), null)
+test('RPE tablica: RPE 5–6 i 7 ponavljanja iz RTS tablice lifterovog ekrana', () => {
+  assert.equal(rpePct(7, 10), 81.1)
+  assert.equal(rpePct(7, 8), 76.2)
+  assert.equal(rpePct(7, 5), 68)
+  assert.equal(rpePct(1, 6), 86.3)
+  assert.equal(rpePct(5, 5), 73.9)
+  assert.equal(rpePct(5, 6.5), 77.4)
+  assert.equal(rpePct(3, 5.5), 79.85)
+})
+
+test('RPE tablica: izvan 1–7 ponavljanja i RPE 5–10 nema automatike', () => {
+  assert.equal(rpePct(8, 8), null)
   assert.equal(rpePct(0, 8), null)
-  assert.equal(rpePct(5, 6.5), null)
+  assert.equal(rpePct(5, 4.5), null)
   assert.equal(rpePct(5, 8.25), null)
   assert.equal(rpePct(5, null), null)
 })
@@ -40,6 +50,7 @@ test('top set iz e1RM-a: 5 @7 s 200 kg → 157,5 (priručnik), 5 @8 → 162,5 (p
   assert.equal(topSetKg(200, 5, 8), 162.5)
   assert.equal(topSetKg(null, 5, 8), null)
   assert.equal(topSetKg(200, 10, 8), null)
+  assert.equal(topSetKg(200, 7, 6), 142.5) // 200 × 0,707
 })
 
 test('e1RM reda na 0,1 kg', () => {
@@ -135,6 +146,22 @@ test('ravne serije: ručni unos, redni brojevi, e1RM samo unutar tablice', () =>
   assert.equal(u[0].e1rm, 104.8)
 })
 
+test('ravne serije varijacije: e1RM varijacije × RPE tablica, ručna kilaža ima prednost', () => {
+  // bench s pauzom 3 s: e1RM bencha 120 × 95 % = 114
+  const v = { e1rm: 114, method: 'flat', k: 0.96, flatAuto: true }
+  const flatRow = (reps, rpe, kg = null) => ({ kind: 'top', reps, rpe, kg, manual: kg != null, f: null })
+  const s = resolveSets([flatRow(5, 7), flatRow(5, 7), flatRow(5, 7, 85)], v)
+  assert.deepEqual(pick(s, 'kg'), [90, 90, 85]) // 114 × 0,786 = 89,6 → 90
+  assert.deepEqual(pick(s, 'auto'), [true, true, false])
+  assert.equal(s[0].formula, 'e1RM × 78,6 %')
+  assert.equal(resolveSets([flatRow(8, 7)], v)[0].formula, 'Upiši kg · tablica do 7 pon.')
+  assert.equal(resolveSets([flatRow(5, null)], v)[0].formula, 'Upiši kg ili RPE 5–10')
+  assert.equal(resolveSets([flatRow(5, 7)], { ...v, e1rm: null })[0].formula, 'Nema e1RM-a')
+  // pomoćna vježba (bez postotka): ravne serije ostaju ručni unos
+  const acc = resolveSets([flatRow(10, 8)], { e1rm: null, method: 'flat', k: 0.93 })
+  assert.equal(acc[0].kg, null); assert.equal(acc[0].formula, '—')
+})
+
 test('bez e1RM-a nema automatskih kilaža', () => {
   const s = resolveSets([top(5, 8), bo(5)], { ...squat, e1rm: null })
   assert.deepEqual(pick(s, 'kg'), [null, null])
@@ -209,7 +236,7 @@ test('formule serije: fiksni pad od T1, pad od prethodne, postotak e1RM-a, RPE t
   const pct = resolveSets([...base, bo(5, { f: { kind: 'pct', pct: 80 } })], squat)[2]
   assert.equal(pct.formula, 'e1RM × 0,8'); assert.equal(pct.kg, 160)
   const rpeEmpty = resolveSets([...base, bo(5, { f: { kind: 'rpe' } })], squat)[2]
-  assert.equal(rpeEmpty.formula, 'Upiši kg ili RPE 7–10'); assert.equal(rpeEmpty.kg, null)
+  assert.equal(rpeEmpty.formula, 'Upiši kg ili RPE 5–10'); assert.equal(rpeEmpty.kg, null)
   const rpe = resolveSets([...base, { kind: 'backoff', reps: 5, rpe: 7, kg: null, f: { kind: 'rpe' } }], squat)[2]
   assert.equal(rpe.kg, 157.5)
 })

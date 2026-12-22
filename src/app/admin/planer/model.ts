@@ -35,7 +35,7 @@ export const METHOD_LABEL: Record<ExerciseMethod, string> = {
 export const METHOD_LONG: Record<ExerciseMethod, string> = {
   fatigue: 'Top set + back-off prema zamoru',
   fixed: 'Top set + fiksni pad od top seta',
-  flat: 'Ravne serije · ručni unos',
+  flat: 'Ravne serije · iz e1RM-a ili ručno',
 }
 export const LEVEL_LABEL: Record<Level, string> = { 1: 'nizak', 2: 'umjeren', 3: 'visok' }
 
@@ -108,7 +108,9 @@ export function exerciseE1rm(ex: PExercise, s: Settings): number | null {
   return base ? Math.round(base * ex.item.pct / 100 * 10) / 10 : null
 }
 
-export const calcOf = (ex: PExercise, s: Settings): ExerciseCalc => ({ e1rm: exerciseE1rm(ex, s), method: ex.method, k: ex.k, drop: ex.drop })
+/** Varijacija SBD-a (ima postotak): i ravne serije računa iz e1RM-a i RPE tablice, kao Projekcije. */
+export const hasLiftPct = (ex: PExercise): boolean => liftOf(ex) != null && ex.item.pct != null
+export const calcOf = (ex: PExercise, s: Settings): ExerciseCalc => ({ e1rm: exerciseE1rm(ex, s), method: ex.method, k: ex.k, drop: ex.drop, flatAuto: hasLiftPct(ex) })
 export const resolveExercise = (ex: PExercise, s: Settings): ResolvedSet[] => resolveSets(ex.rows, calcOf(ex, s))
 
 export const isDeload = (b: PBlock, weekNumber: number) => b.settings.deload.includes(weekNumber)
@@ -317,7 +319,8 @@ export type NewExerciseForm = {
 export function rowsFromForm(f: NewExerciseForm): SetRow[] {
   const n = Math.max(1, Math.min(12, Math.round(f.sets) || 1))
   if (f.method === 'flat') {
-    return Array.from({ length: n }, () => ({ kind: 'top' as const, reps: f.reps, rpe: f.rpe, kg: f.kg && f.kg > 0 ? f.kg : null, manual: true, f: null }))
+    const kg = f.kg && f.kg > 0 ? f.kg : null
+    return Array.from({ length: n }, () => ({ kind: 'top' as const, reps: f.reps, rpe: f.rpe, kg, manual: kg != null, f: null }))
   }
   const top: SetRow = { kind: 'top', reps: f.reps, rpe: f.rpe, kg: f.kg && f.kg > 0 ? f.kg : null, manual: !!(f.kg && f.kg > 0), f: null }
   return [top, ...Array.from({ length: n - 1 }, () => ({ kind: 'backoff' as const, reps: f.boReps ?? f.reps, rpe: null, kg: null, manual: false, f: null }))]

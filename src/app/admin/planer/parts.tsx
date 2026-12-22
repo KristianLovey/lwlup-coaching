@@ -77,7 +77,7 @@ export function PlanSets({ we, workout, fallback }: { we: WorkoutExercise; worko
   const setRow = (i: number, patch: Partial<SetRow>) => edit(e => { e.rows[i] = { ...e.rows[i], ...patch } })
   const commitKg = (i: number, text: string) => {
     const v = parseNum(text)
-    if (v == null) setRow(i, { kg: null, manual: flat })
+    if (v == null) setRow(i, { kg: null, manual: false })
     else if (v !== res[i]?.kg || !res[i]?.auto) setRow(i, { kg: v, manual: true })
   }
   const canRemove = (i: number) => ex.rows.length > 1 && (flat || ex.rows[i].kind !== 'top' || ex.rows.filter(r => r.kind === 'top').length > 1)
@@ -134,8 +134,7 @@ export function PlanSets({ we, workout, fallback }: { we: WorkoutExercise; worko
             {ex.rows.map((r, i) => {
               const rs = res[i]
               const isTop = r.kind === 'top'
-              // ravne serije su ručni unos: ↺ tamo samo makne vlastitu formulu
-              const custom = flat ? !!r.f : (isManual(r) || !!r.f)
+              const custom = isManual(r) || !!r.f
               const role = flat ? `Radna ${i + 1}` : `${isTop ? 'Top set' : 'Back-off'} ${nth(labels[i])}`
               return (
                 <tr key={i} className={!flat && isTop ? 'is-top' : undefined}>
@@ -172,7 +171,7 @@ export function PlanSets({ we, workout, fallback }: { we: WorkoutExercise; worko
                   </td>
                   <td>
                     <button type="button" className="pl-x" disabled={!custom} title="Vrati izračun (makni ručnu kilažu i formulu)" aria-label={`Vrati izračun serije ${i + 1}`}
-                      onClick={() => setRow(i, flat ? { f: null, manual: true } : { kg: null, manual: false, f: null })}><RotateCcw size={12} /></button>
+                      onClick={() => setRow(i, { kg: null, manual: false, f: null })}><RotateCcw size={12} /></button>
                   </td>
                   <td className="pl-e1">{rs?.e1rm != null ? kgText(rs.e1rm) : '–'}</td>
                   <td>
@@ -198,7 +197,9 @@ export function PlanSets({ we, workout, fallback }: { we: WorkoutExercise; worko
         </button>
         <span>
           {lift && e1 != null ? `e1RM ${kgText(e1)} kg · ` : ''}
-          {flat ? 'Ravne serije · kilaže upisuješ ručno' : 'Prekidač: back-off / top set · ljubičasto = izračunato'} · formula u redu mijenja samo tu seriju
+          {flat
+            ? (e1 != null ? 'Ravne serije · ljubičasto = iz e1RM-a i RPE tablice, upisana kilaža ima prednost' : 'Ravne serije · kilaže upisuješ ručno')
+            : 'Prekidač: back-off / top set · ljubičasto = izračunato'} · formula u redu mijenja samo tu seriju
         </span>
       </div>
     </div>

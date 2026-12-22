@@ -65,7 +65,18 @@ test('vježba iz baze: katalog po nazivu i kategoriji, inače skupina po kategor
   assert.equal(describeExercise({ id: '2', name: 'Paused Squat', category: 'Squat Variation' }).pct, 93)
   const rdlHam = describeExercise({ id: '3', name: 'RDL', category: 'Hamstring' })
   assert.equal(rdlHam.group, 'straznja')
+  // varijacije koje su već u bazi (stari sustav) sad imaju postotak
+  assert.equal(describeExercise({ id: '6', name: 'Bench 2cnt', category: 'Bench Variation' }).pct, 97)
+  assert.equal(describeExercise({ id: '7', name: 'Tempo Deadlift', category: 'Deadlift Variation' }).pct, 87.5)
+  assert.equal(describeExercise({ id: '8', name: 'Box Squat', category: 'Squat Variation' }).pct, 90)
   const unknownComp = describeExercise({ id: '4', name: 'Sumo Deadlift', category: 'Deadlift' })
   assert.equal(unknownComp.group, 'DL'); assert.equal(unknownComp.pct, 100)
   assert.equal(describeExercise({ id: '5', name: 'Pallof', category: 'Nešto' }).group, 'ostalo')
+})
+
+test('postotci varijacija u planeru jednaki su Projekcijama (lift-variations.ts)', async () => {
+  const { pctForExercise } = await import('../src/app/training/lift-variations.ts')
+  for (const i of CATALOG.filter(c => (c.group === 'SQ' || c.group === 'BP' || c.group === 'DL') && c.pct !== 100)) {
+    assert.equal(pctForExercise(i.db ?? i.name), i.pct, i.name)
+  }
 })

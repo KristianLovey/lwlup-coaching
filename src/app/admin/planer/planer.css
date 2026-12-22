@@ -357,9 +357,9 @@
 
 .lwl-admin-os .pl-research { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding-top: 14px; border-top: 1px solid var(--tp-line); }
 .lwl-admin-os .pl-research .pl-link { font-size: 0.8rem; }
-.lwl-admin-os .pl-hb-rpe { margin-top: 12px; }
-.lwl-admin-os .pl-hb-rpe table { width: 100%; max-width: 360px; margin-top: 8px; border-collapse: collapse; font-size: 0.8rem; }
-.lwl-admin-os .pl-hb-rpe th, .lwl-admin-os .pl-hb-rpe td { padding: 6px 10px; border-bottom: 1px solid var(--tp-line); text-align: right; }
+.lwl-admin-os .pl-hb-rpe { margin-top: 12px; overflow-x: auto; }
+.lwl-admin-os .pl-hb-rpe table { width: 100%; max-width: 480px; margin-top: 8px; border-collapse: collapse; font-size: 0.8rem; }
+.lwl-admin-os .pl-hb-rpe th, .lwl-admin-os .pl-hb-rpe td { padding: 6px 8px; border-bottom: 1px solid var(--tp-line); text-align: right; }
 .lwl-admin-os .pl-hb-rpe thead th { font-family: var(--font-mono); font-size: 0.6rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--tp-mute); }
 .lwl-admin-os .pl-hb-rpe thead th:first-child { text-align: left; }
 .lwl-admin-os .pl-hb-rpe tbody th { text-align: left; font-weight: 700; color: #fff; }

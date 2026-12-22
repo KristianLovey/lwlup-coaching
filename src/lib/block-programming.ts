@@ -7,12 +7,13 @@
  * prati se planer, a razlika je navedena uz funkciju.
  *
  * Pravila:
- *   • top set      = e1RM × udio iz RPE tablice (1–6 ponavljanja, RPE 7–10 s polovicama)
+ *   • top set      = e1RM × udio iz RPE tablice (1–7 ponavljanja, RPE 5–10 s polovicama)
  *   • e1RM reda    = kg / udio iz tablice, na 0,1 kg (bez RPE-a ili izvan tablice: prazno)
  *   • back-off     = top set × K × 0,97^n × 0,97^m   (prema zamoru)
  *                    n = redni broj back-offa − 1, m = ponavljanja iznad top seta (najmanje 0)
  *   • svaka serija može imati vlastitu formulu: prema zamoru, fiksni pad od top seta,
  *     pad od prethodne serije, postotak e1RM-a, RPE tablica ili ručna kilaža
+ *   • ravne serije varijacije SBD-a: e1RM varijacije × udio iz RPE tablice (kao Projekcije)
  *   • ručno upisana kilaža uvijek ima prednost pred izračunom
  *   • sve kilaže na 2,5 kg
  *
@@ -22,21 +23,27 @@
 
 // ── RPE tablica ───────────────────────────────────────────────────
 
-/** Udio e1RM-a u postotcima za 1–6 ponavljanja, po cijelom RPE-u (priručnik, str. 5). */
-export const RPE_TABLE: Record<'7' | '8' | '9' | '10', readonly number[]> = {
-  '10': [100, 95.5, 92.2, 89.2, 86.3, 83.7],
-  '9': [95.5, 92.2, 89.2, 86.3, 83.7, 81.1],
-  '8': [92.2, 89.2, 86.3, 83.7, 81.1, 78.6],
-  '7': [89.2, 86.3, 83.7, 81.1, 78.6, 76.2],
+/**
+ * Udio e1RM-a u postotcima za 1–7 ponavljanja, po cijelom RPE-u. RPE 7–10 i 1–6
+ * ponavljanja su iz priručnika (str. 5); RPE 5–6 i 7. ponavljanje iz iste (RTS)
+ * tablice kojom računa lifterov ekran (training-setplan.tsx).
+ */
+export const RPE_TABLE: Record<'5' | '6' | '7' | '8' | '9' | '10', readonly number[]> = {
+  '10': [100, 95.5, 92.2, 89.2, 86.3, 83.7, 81.1],
+  '9': [95.5, 92.2, 89.2, 86.3, 83.7, 81.1, 78.6],
+  '8': [92.2, 89.2, 86.3, 83.7, 81.1, 78.6, 76.2],
+  '7': [89.2, 86.3, 83.7, 81.1, 78.6, 76.2, 73.9],
+  '6': [86.3, 83.7, 81.1, 78.6, 76.2, 73.9, 70.7],
+  '5': [83.7, 81.1, 78.6, 76.2, 73.9, 70.7, 68],
 }
 
-export const RPE_MIN = 7
+export const RPE_MIN = 5
 export const RPE_MAX = 10
-export const TABLE_MAX_REPS = 6
+export const TABLE_MAX_REPS = 7
 
 /**
- * Udio e1RM-a (%) za broj ponavljanja i RPE. Polovice (7,5 / 8,5 / 9,5) su sredina
- * susjednih stupaca. Izvan tablice (više od 6 ponavljanja, RPE ispod 7, korak
+ * Udio e1RM-a (%) za broj ponavljanja i RPE. Polovice (5,5 … 9,5) su sredina
+ * susjednih stupaca. Izvan tablice (više od 7 ponavljanja, RPE ispod 5, korak
  * koji nije pola) vraća null: tu trener upisuje kilažu ručno.
  */
 export function rpePct(reps: number | null | undefined, rpe: number | null | undefined): number | null {
@@ -107,7 +114,7 @@ export function fatigueFactor(k: number, index: number, extraReps = 0, step = BA
  * Metoda vježbe:
  *   fatigue — top set + back-off prema zamoru
  *   fixed   — top set + back-off s fiksnim padom od top seta
- *   flat    — ravne serije, ručni unos
+ *   flat    — ravne serije; varijacije SBD-a računaju kg iz RPE tablice, ostalo je ručni unos
  */
 export type ExerciseMethod = 'fatigue' | 'fixed' | 'flat'
 
@@ -129,6 +136,8 @@ export type ExerciseCalc = {
   step?: number
   /** fiksni pad u postotcima, zadano 10 */
   drop?: number
+  /** ravne serije bez ručne kilaže računaju se iz e1RM-a i RPE tablice (varijacije SBD-a) */
+  flatAuto?: boolean
 }
 
 export type SetRow = {
@@ -168,10 +177,16 @@ export const fmtNum = (n: number, decimals = 2): string =>
 export const fmtFactor = (n: number): string => fmtNum(n, 2)
 
 /** Formula koju serija koristi kad nema vlastite. */
-export function defaultFormula(r: SetRow, method: ExerciseMethod): Formula | null {
-  if (method === 'flat') return null
+export function defaultFormula(r: SetRow, method: ExerciseMethod, flatAuto = false): Formula | null {
+  if (method === 'flat') return flatAuto ? { kind: 'rpe' } : null
   if (r.kind === 'top') return { kind: 'rpe' }
   return method === 'fixed' ? { kind: 'fixed' } : { kind: 'fatigue' }
+}
+
+/** Zašto RPE tablica nema udio za red: upute za trenera. */
+export function rpeHint(reps: number | null | undefined): string {
+  if (reps != null && (reps < 1 || reps > TABLE_MAX_REPS)) return `Upiši kg · tablica do ${TABLE_MAX_REPS} pon.`
+  return `Upiši kg ili RPE ${RPE_MIN}–${RPE_MAX}`
 }
 
 /** Indeksi top setova i oznake redova (T1, BO1 ili redni broj). */
@@ -185,8 +200,9 @@ export function rowLabels(rows: SetRow[], method: ExerciseMethod): string[] {
  * Kilaže, e1RM i formule za sve serije jedne vježbe, redom kojim stoje u tablici.
  *
  * Top set bez ručne kilaže računa se iz e1RM-a; back-off računa od odabranog top
- * seta (zadano: zadnji top set prije njega, inače prvi). Ravne serije su ručni
- * unos, osim ako serija ima vlastitu formulu.
+ * seta (zadano: zadnji top set prije njega, inače prvi). Ravne serije varijacije
+ * SBD-a bez ručne kilaže računaju se iz RPE tablice (`flatAuto`); ostale ravne
+ * serije su ručni unos, osim ako serija ima vlastitu formulu.
  */
 export function resolveSets(rows: SetRow[], ex: ExerciseCalc): ResolvedSet[] {
   const labels = rowLabels(rows, ex.method)
@@ -217,7 +233,7 @@ export function resolveSets(rows: SetRow[], ex: ExerciseCalc): ResolvedSet[] {
     if (pending.has(i)) return done(null, 'Kružna formula', null, null, false)
     pending.add(i)
 
-    const f = r.f ?? defaultFormula(r, ex.method)
+    const f = r.f ?? defaultFormula(r, ex.method, ex.flatAuto)
     if (isManual(r) || !f) {
       const kg = r.kg ?? null
       return done(kg, kg != null ? `Ručno · ${fmtNum(kg)} kg` : '—', null, null, false)
@@ -226,7 +242,7 @@ export function resolveSets(rows: SetRow[], ex: ExerciseCalc): ResolvedSet[] {
     switch (f.kind) {
       case 'rpe': {
         const pct = rpePct(r.reps, r.rpe)
-        if (pct == null) return done(null, 'Upiši kg ili RPE 7–10')
+        if (pct == null) return done(null, rpeHint(r.reps))
         if (!ex.e1rm) return done(null, 'Nema e1RM-a')
         return done(plate(ex.e1rm * pct / 100), `e1RM × ${fmtNum(pct)} %`)
       }

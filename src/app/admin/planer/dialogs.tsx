@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react'
 import { Check, ChevronLeft, ChevronRight, ExternalLink, Plus, ArrowUpRight } from 'lucide-react'
 import { Collapse } from '@/components/ui/collapse'
 import {
-  resolveSets, rowLabels, isManual, fmtFactor, fmtNum, BACKOFF_STEP, K_RANGE, RPE_MIN, RPE_MAX, RPE_TABLE, TABLE_MAX_REPS,
+  resolveSets, rowLabels, isManual, fmtFactor, fmtNum, rpePct, BACKOFF_STEP, K_RANGE, RPE_MIN, RPE_MAX, RPE_TABLE, TABLE_MAX_REPS,
   type SetRow, type Formula, type ExerciseMethod, type Lift,
 } from '@/lib/block-programming'
 import {
@@ -12,7 +12,7 @@ import {
   type CatalogItem, type GroupId, type Level, type DbExercise,
 } from './catalog'
 import {
-  PRIORITIES, METHOD_LONG, METHOD_LABEL, LEVEL_LABEL, calcOf, resolveExercise, exerciseFromForm, defaultK, daySets, dayLocked, isDeload,
+  PRIORITIES, METHOD_LONG, METHOD_LABEL, LEVEL_LABEL, calcOf, resolveExercise, exerciseFromForm, defaultK, daySets, dayLocked, isDeload, hasLiftPct,
   type PExercise, type PBlock, type Settings, type Priority, type BlockListItem, type NewExerciseForm,
 } from './model'
 import { CHAPTERS } from './prirucnik'
@@ -113,7 +113,12 @@ export function ExerciseSettingsDialog({ ex, settings, dbExercises, onApply, onR
     if (method !== ex.method) {
       const resolved = resolveExercise(ex, settings)
       if (method === 'flat') {
-        rows = ex.rows.map((r, i) => ({ kind: 'top' as const, reps: r.reps, rpe: r.rpe, kg: resolved[i]?.kg ?? null, manual: true, f: null }))
+        const auto = hasLiftPct({ ...ex, item })
+        rows = ex.rows.map((r, i) => {
+          const keep = isManual(r) || !auto || rpePct(r.reps, r.rpe) == null
+          const kg = keep ? resolved[i]?.kg ?? null : null
+          return { kind: 'top' as const, reps: r.reps, rpe: r.rpe, kg, manual: kg != null, f: null }
+        })
       } else if (ex.method === 'flat') {
         rows = ex.rows.map((r, i) => (i === 0
           ? { kind: 'top' as const, reps: r.reps, rpe: r.rpe ?? 8, kg: null, manual: false, f: null }
@@ -259,14 +264,14 @@ export function FormulaDialog({ ex, index, settings, onApply, onClose }: {
           <Field label="Pad (%)"><input className="pl-input" inputMode="decimal" value={drop} onChange={e => setDrop(e.target.value)} /></Field>
         )}
         {mode === 'pct' && <Field label="% e1RM-a"><input className="pl-input" inputMode="decimal" value={pct} onChange={e => setPct(e.target.value)} /></Field>}
-        {mode === 'rpe' && <Field label="RPE"><input className="pl-input" inputMode="decimal" value={rpe} onChange={e => setRpe(e.target.value)} placeholder="7–10" /></Field>}
+        {mode === 'rpe' && <Field label="RPE"><input className="pl-input" inputMode="decimal" value={rpe} onChange={e => setRpe(e.target.value)} placeholder={`${RPE_MIN}–${RPE_MAX}`} /></Field>}
         {mode === 'manual' && <Field label="Kg"><input className="pl-input" inputMode="decimal" value={kg} onChange={e => setKg(e.target.value)} /></Field>}
       </div>
       {mode === 'pct' && <p className="pl-note">Prati e1RM bloka; promjene top setova ne utječu na ovu seriju.</p>}
       {mode === 'rpe' && <p className="pl-note">Koristi ponavljanja ({row.reps ?? '–'}) i RPE ove serije.</p>}
       <div className="pl-preview">
         <span className="pl-eyebrow">Pregled</span>
-        <strong>{!rpeOk ? 'Upiši kg ili RPE 7–10' : `${preview.formula}${preview.kg != null ? ` → ${kgText(preview.kg)} kg` : ''}`}</strong>
+        <strong>{!rpeOk ? `Upiši kg ili RPE ${RPE_MIN}–${RPE_MAX}` : `${preview.formula}${preview.kg != null ? ` → ${kgText(preview.kg)} kg` : ''}`}</strong>
       </div>
       <p className="pl-note">Izmjena vrijedi za ovu seriju. Serije koje se računaju iz nje automatski će se ažurirati.</p>
       <button type="button" className="tp-btn tp-btn--fill pl-wide" onClick={() => onApply(next)}>Primijeni na seriju</button>
@@ -439,7 +444,7 @@ export function AddExerciseDialog({ dayLabel, initial, nextLifts, nextWhen, dbEx
               {numField('sets', 'Ukupno serija')}
               {numField('reps', 'Ponavljanja')}
               {numField('rpe', 'Ciljani RPE')}
-              {numField('kg', form.method === 'flat' ? 'Kg' : 'Kg · 0 za auto top set')}
+              {numField('kg', form.method !== 'flat' ? 'Kg · 0 za auto top set' : hasLiftPct(ex) ? 'Kg · prazno za izračun' : 'Kg')}
               {form.method !== 'flat' && numField('boReps', 'Back-off ponavljanja')}
               {form.method === 'fatigue' && numField('k', 'Koeficijent zamora', lift ? `Raspon ${fmtFactor(K_RANGE[groupId as Lift].min)}–${fmtFactor(K_RANGE[groupId as Lift].max)}` : undefined)}
               {form.method === 'fixed' && numField('drop', 'Pad (%)')}
@@ -455,7 +460,13 @@ export function AddExerciseDialog({ dayLabel, initial, nextLifts, nextWhen, dbEx
               {form.method === 'flat'
                 ? <>
                     <strong>{ex.rows.length} × {form.reps ?? '–'}{form.rpe != null ? ` @${numText(form.rpe)}` : ''} · {res[0]?.kg != null ? `${kgText(res[0].kg)} kg` : 'bez kilaže'}</strong>
-                    <span className="pl-muted">Ista težina u svim serijama</span>
+                    <span className="pl-muted">
+                      Ista težina u svim serijama
+                      {!hasLiftPct(ex) ? ''
+                        : form.kg ? ' · ručna kilaža'
+                        : e1 ? ` · iz e1RM-a varijacije ${kgText(e1)} kg (${fmtNum(ex.item.pct ?? 100, 1)} %) i RPE tablice`
+                        : ' · nema e1RM-a: upiši kg ili e1RM u postavkama bloka'}
+                    </span>
                   </>
                 : <>
                     <ul className="pl-preview-list">
@@ -683,13 +694,13 @@ export function AccDialog({ weekNumber, days, rows, onClose }: {
 
 // ── Priručnik ─────────────────────────────────────────────────────
 
-const RPES = ['7', '8', '9', '10'] as const
+const RPES = ['5', '6', '7', '8', '9', '10'] as const
 
-/** Postotak e1RM-a za top set (pon. 1–6, RPE 7–10), ista tablica kojom planer računa. */
+/** Postotak e1RM-a (pon. 1–7, RPE 5–10), ista tablica kojom planer računa. */
 function RpeTable() {
   return (
     <div className="pl-hb-rpe">
-      <span className="tp-label">Postotak e1RM-a za top set</span>
+      <span className="tp-label">Postotak e1RM-a · top set i ravne serije varijacija</span>
       <table>
         <thead><tr><th scope="col">Pon.</th>{RPES.map(r => <th key={r} scope="col">@{r}</th>)}</tr></thead>
         <tbody>
