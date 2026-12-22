@@ -2,7 +2,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import dynamic from 'next/dynamic'
 import Link from 'next/link'
-import Image from 'next/image'
+import LogoMark from './home/LogoMark'
 import { usePathname } from 'next/navigation'
 import { ArrowRight, X } from 'lucide-react'
 import { useLanguage } from '@/context/LanguageContext'
@@ -171,13 +171,12 @@ export default function Navbar({ variant = 'transparent', backLink, simple }: Na
       }}>
         {/* Logo (+ najava natjecanja na naslovnici) */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '14px', zIndex: 1 }}>
-          <Link href="/" onClick={() => setMenuOpen(false)}
-            style={{ display: 'flex', alignItems: 'center', textDecoration: 'none', color: '#fff' }}>
-            {/* Atributi moraju pratiti omjer datoteke (1481×1080 ≈ 1.3713): 73 px → 100.1 px,
-                pa je širina 100 i kad preglednik zaokružuje i kad odsijeca. Kod 72 px (98.7)
-                ispadne 99 ≠ 98 i Next javlja "width or height modified, but not the other". */}
-            <Image src="/slike/logopng.png" alt="LWL UP" width={100} height={73} priority
-              className="nav-logo-img" style={{ height: '73px', width: 'auto' }} />
+          {/* Logo kao u adminu: znak (dva romba) i natpis LWL UP u Oswaldu. Znak je statičan:
+              iscrtavanje je showpiece naslovnice, a navigacija se montira na svakoj stranici. */}
+          <Link href="/" onClick={() => setMenuOpen(false)} className="nav-logo" aria-label="LWL UP, početna"
+            style={{ textDecoration: 'none', color: '#fff' }}>
+            <LogoMark static className="nav-logo-mark" />
+            <b>LWL UP</b>
           </Link>
           {pathname === '/' && <MeetAnnouncement />}
         </div>
@@ -343,15 +342,19 @@ export default function Navbar({ variant = 'transparent', backLink, simple }: Na
       </div>
 
       <style>{`
+        .nav-logo { display:flex; align-items:center; gap:12px; }
+        .nav-logo-mark { flex-shrink:0; width:32px; height:auto; }
+        .nav-logo b { font-family:var(--fd); font-size:23px; font-weight:700; letter-spacing:0.02em; line-height:1; text-transform:uppercase; white-space:nowrap; color:#fff; }
         .nav-cta-primary:hover  { background:var(--s-accent, #9b5cff) !important; color:#fff !important; border-color:var(--s-accent, #9b5cff) !important; }
         .nav-cta-secondary:hover { background:rgba(255,255,255,0.08) !important; border-color:rgba(255,255,255,0.6) !important; }
         /* puni izbornik (logo + stavke + jezik + prijava) treba ~970 px; ispod toga gumb Prijava bježi preko ruba */
         @media (min-width: 1024px) { .nav-desktop { display:flex !important; } .nav-hamburger { display:none !important; } }
         @media (max-width: 1023px) { .nav-desktop { display:none !important; } .nav-hamburger { display:flex !important; } }
-        @media (max-width: 768px) { nav { padding:0 20px !important; height:64px !important; } .nav-mobile-menu { top:64px !important; } .nav-logo-img { height:52px !important; } }
+        @media (max-width: 768px) { nav { padding:0 20px !important; height:64px !important; } .nav-mobile-menu { top:64px !important; } .nav-logo { gap:10px; } .nav-logo-mark { width:26px !important; } .nav-logo b { font-size:19px; } }
         :root.is-native nav { top: 0 !important; height: calc(56px + env(safe-area-inset-top)) !important; padding-top: env(safe-area-inset-top) !important; background: #0a0a0a !important; backdrop-filter: none !important; }
         :root.is-native .nav-mobile-menu { top: calc(56px + env(safe-area-inset-top)) !important; }
-        :root.is-native .nav-logo-img { height: 44px !important; }
+        :root.is-native .nav-logo-mark { width: 24px !important; }
+        :root.is-native .nav-logo b { font-size: 18px; }
       `}</style>
     </>
   )
