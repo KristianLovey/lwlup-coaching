@@ -54,7 +54,7 @@ export type LifterProfile = {
   oplUrl: string | null
   /** od najnovijeg prema najstarijem */
   entries: LifterEntry[]
-  /** svi državni rekordi kroz karijeru, od najnovijeg; standing = još vrijedi */
+  /** svi državni rekordi kroz karijeru, jedan po kategoriji (dob, težina, disciplina), od najnovijeg */
   records: NationalRecord[]
   best: Record<LiftKey | 'total', LifterBest>
   prev: { name: string; slug: string } | null
@@ -129,11 +129,13 @@ function markRecords(asc: LifterEntry[]) {
 function markNational(asc: LifterEntry[], records: NationalRecord[]) {
   for (const r of records) {
     // rekord samostalnog bencha ide na bench nastup, ostali na powerlifting; ako takvog nema, na bilo koji
-    const want = r.lift === 'bench' && !r.events.includes('pl') ? 'B' : 'SBD'
+    const want = r.lift === 'bench' && r.event === 'bp' ? 'B' : 'SBD'
     const near = (e: LifterEntry) => Math.abs(Date.parse(e.date) - Date.parse(r.date)) / 86_400_000
     const pick = (list: LifterEntry[]) => list.filter(e => near(e) <= 14).sort((x, y) => near(x) - near(y))[0] ?? null
     const at = pick(asc.filter(e => e.event === want)) ?? pick(asc)
-    if (at && !at.nr.some(x => x.lift === r.lift)) at.nr.push({ lift: r.lift, standing: r.standing })
+    const had = at?.nr.find(x => x.lift === r.lift)
+    if (had) had.standing ||= r.standing
+    else if (at) at.nr.push({ lift: r.lift, standing: r.standing })
   }
 }
 
@@ -159,7 +161,7 @@ export async function loadLifter(slug: string): Promise<LifterProfile | null> {
     fetchOplLifter(member.name, AbortSignal.timeout(8000), { next: { revalidate: 86400 } })
       .catch(err => { console.error('lifter: OPL', member.name, err); return null }),
     clubResults(member.id),
-    fetchHplsRecords(member.name, AbortSignal.timeout(8000), { next: { revalidate: 86400 } })
+    fetchHplsRecords(member.name, { next: { revalidate: 86400 } })
       .catch(err => { console.error('lifter: HPLS', member.name, err); return [] as NationalRecord[] }),
   ])
 
