@@ -753,10 +753,10 @@ export default function RecordsClient({ clubMembers }: { clubMembers: string[] }
         .rc-seg button[aria-pressed="true"]:hover { background: var(--s-accent); color: #fff; }
         .rc-chips { gap: 6px; }
         .rc-chips .s-chip { height: 34px; padding: 0 12px; font-size: 0.6rem; letter-spacing: 0.14em; }
-        .rc-row2 { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; flex: 1 1 100%; }
+        .rc-row2 { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; flex: 1 1 100%; min-width: 0; }
         .rc-search { display: flex; align-items: center; gap: 10px; height: 38px; padding: 0 14px; margin-left: auto; min-width: 240px; border: 1px solid var(--s-line-2); background: var(--s-card); color: var(--s-mute); transition: border-color 0.2s; }
         .rc-search:focus-within { border-color: #fff; color: #fff; }
-        .rc-search input { flex: 1; min-width: 0; background: transparent; border: none; outline: none; color: #fff; font: inherit; font-size: 0.85rem; }
+        .rc-search input { flex: 1; width: 100%; min-width: 0; background: transparent; border: none; outline: none; color: #fff; font: inherit; font-size: 0.85rem; }
         .rc-search input::placeholder { color: var(--s-faint); }
 
         .rc-class { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: clamp(16px, 3vw, 40px); padding: clamp(28px, 4vh, 44px) 0; border-top: 1px solid var(--s-line); animation: rcIn 0.7s var(--s-ease) both; animation-delay: var(--d, 0ms); }
@@ -790,15 +790,15 @@ export default function RecordsClient({ clubMembers }: { clubMembers: string[] }
           .rc-class { grid-template-columns: minmax(0, 1fr); gap: 14px; }
           .rc-class-h { position: static; display: flex; align-items: center; gap: 16px; }
           .rc-class-h i { display: block; flex: 1; height: 1px; background: var(--s-line); }
-          .rc-search { margin-left: 0; flex: 1 1 100%; }
+          .rc-search { margin-left: 0; flex: 1 1 100%; min-width: 0; }
         }
         @media (max-width: 640px) {
           .rc-bar { position: static; padding: 14px 20px; }
           .rc-age { grid-template-columns: minmax(0, 1fr); gap: 8px; }
           .rc-age-l { padding: 2px 0 2px 10px; }
           .rc-cells { grid-template-columns: repeat(min(var(--n), 2), minmax(0, 1fr)); }
-          .rc-chips { flex-wrap: nowrap; overflow-x: auto; margin: 0 -20px; padding: 0 20px; scrollbar-width: none; }
-          .rc-chips::-webkit-scrollbar { display: none; }
+          .rc-chips { flex-wrap: wrap; }
+          .rc-chips .s-chip { padding: 0 10px; }
         }
         @media (prefers-reduced-motion: reduce) { .rc-class { animation: none; } }
       `}</style>
