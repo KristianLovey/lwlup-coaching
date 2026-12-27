@@ -3,6 +3,9 @@ import { createPublicClient } from '@/lib/supabase/public'
 import { loadTeam } from '@/lib/public-data'
 import { fetchOplLifter, matchCompetition, oplUsername, type Comp, type OplRow } from '@/lib/opl'
 import { lifterSlug, type AthleteStat } from '@/lib/team-member'
+import { fetchHplsRecords, type NationalRecord, type RecordLift } from '@/lib/hpls-records'
+
+export type { NationalRecord, RecordLift }
 
 /**
  * Profil liftera: svi nastupi s OpenPowerliftinga (isti izvor kao dnevni sync),
@@ -40,6 +43,8 @@ export type LifterEntry = {
   url: string | null
   /** disciplina u kojoj je ovdje oboren dotadašnji osobni rekord */
   prs: (LiftKey | 'total')[]
+  /** državni rekordi postavljeni na ovom nastupu (HPLS) */
+  nr: { lift: RecordLift; standing: boolean }[]
 }
 
 export type LifterBest = { kg: number; meet: string | null; date: string | null; made: number; tried: number }
@@ -49,6 +54,8 @@ export type LifterProfile = {
   oplUrl: string | null
   /** od najnovijeg prema najstarijem */
   entries: LifterEntry[]
+  /** svi državni rekordi kroz karijeru, od najnovijeg; standing = još vrijedi */
+  records: NationalRecord[]
   best: Record<LiftKey | 'total', LifterBest>
   prev: { name: string; slug: string } | null
   next: { name: string; slug: string } | null
@@ -74,7 +81,7 @@ function fromOpl(r: OplRow, i: number): LifterEntry {
     squat: pos(r.Best3SquatKg), bench: pos(r.Best3BenchKg), deadlift: pos(r.Best3DeadliftKg),
     total: dq ? null : total, glp: dq ? null : pos(r.Goodlift),
     place: /^\d+$/.test(r.Place) ? Number(r.Place) : null,
-    dq, url: null, prs: [],
+    dq, url: null, prs: [], nr: [],
   }
 }
 
@@ -118,6 +125,18 @@ function markRecords(asc: LifterEntry[]) {
   }
 }
 
+/** Rekord ide na najbliži nastup (±14 dana; OPL i HPLS ne pišu uvijek isti dan višednevnog natjecanja). */
+function markNational(asc: LifterEntry[], records: NationalRecord[]) {
+  for (const r of records) {
+    // rekord samostalnog bencha ide na bench nastup, ostali na powerlifting; ako takvog nema, na bilo koji
+    const want = r.lift === 'bench' && !r.events.includes('pl') ? 'B' : 'SBD'
+    const near = (e: LifterEntry) => Math.abs(Date.parse(e.date) - Date.parse(r.date)) / 86_400_000
+    const pick = (list: LifterEntry[]) => list.filter(e => near(e) <= 14).sort((x, y) => near(x) - near(y))[0] ?? null
+    const at = pick(asc.filter(e => e.event === want)) ?? pick(asc)
+    if (at && !at.nr.some(x => x.lift === r.lift)) at.nr.push({ lift: r.lift, standing: r.standing })
+  }
+}
+
 function bestOf(entries: LifterEntry[], k: LiftKey | 'total', member: AthleteStat): LifterBest {
   let top: LifterEntry | null = null
   for (const e of entries) if (counts(e, k) && (e[k] ?? 0) > (top?.[k] ?? 0)) top = e
@@ -136,10 +155,12 @@ export async function loadLifter(slug: string): Promise<LifterProfile | null> {
   if (at < 0) return null
   const member = team[at]
 
-  const [opl, club] = await Promise.all([
+  const [opl, club, records] = await Promise.all([
     fetchOplLifter(member.name, AbortSignal.timeout(8000), { next: { revalidate: 86400 } })
       .catch(err => { console.error('lifter: OPL', member.name, err); return null }),
     clubResults(member.id),
+    fetchHplsRecords(member.name, AbortSignal.timeout(8000), { next: { revalidate: 86400 } })
+      .catch(err => { console.error('lifter: HPLS', member.name, err); return [] as NationalRecord[] }),
   ])
 
   const comps = club.map(r => r.competition)
@@ -160,11 +181,12 @@ export async function loadLifter(slug: string): Promise<LifterProfile | null> {
       attempts: { squat: [], bench: [], deadlift: [] },
       squat: r.result_squat, bench: r.result_bench, deadlift: r.result_deadlift,
       total: r.result_total, glp: null, place: r.result_place, dq: !r.result_total,
-      url: r.competition.results_url, prs: [],
+      url: r.competition.results_url, prs: [], nr: [],
     }))
 
   const asc = [...fromO, ...fromClub].sort((a, b) => a.date.localeCompare(b.date) || (a.event === 'SBD' ? 1 : -1))
   markRecords(asc)
+  markNational(asc, records)
 
   const link = (m: AthleteStat) => ({ name: m.name, slug: lifterSlug(m.name) })
   const around = (d: number) => (team.length > 1 ? link(team[(at + d + team.length) % team.length]) : null)
@@ -172,6 +194,7 @@ export async function loadLifter(slug: string): Promise<LifterProfile | null> {
     member,
     oplUrl: opl ? `https://www.openpowerlifting.org/u/${oplUsername(member.name)}` : null,
     entries: asc.reverse(),
+    records,
     best: {
       squat: bestOf(asc, 'squat', member), bench: bestOf(asc, 'bench', member),
       deadlift: bestOf(asc, 'deadlift', member), total: bestOf(asc, 'total', member),

@@ -12,16 +12,16 @@ import { Eyebrow } from '@/app/components/site/Eyebrow'
 import { useReveal } from '@/app/components/site/use-reveal'
 import { Collapse } from '@/components/ui/collapse'
 import { Num } from '@/components/ui/num'
-import { glpTier } from '@/lib/team-member'
-import type { LifterEntry, LifterProfile, LiftKey, MetricKey } from '@/lib/lifter'
+import { glpTier, lifterSlug } from '@/lib/team-member'
+import type { LifterEntry, LifterProfile, LiftKey, MetricKey, NationalRecord, RecordLift } from '@/lib/lifter'
 import { useLanguage } from '@/context/LanguageContext'
 import ProgressChart, { type Point } from './ProgressChart'
 import '@/app/site.css'
 
 /*
  * Profil liftera u jeziku naslovnice: hero (obrubljeno ime + fotografija u
- * ljubičastom svjetlu) → 01 osobni rekordi → 02 progres → 03 sva natjecanja.
- * Podaci dolaze sa servera (lib/lifter.ts, OpenPowerlifting + baza kluba).
+ * ljubičastom svjetlu) → osobni rekordi → državni rekordi → progres → sva natjecanja.
+ * Podaci dolaze sa servera (lib/lifter.ts: OpenPowerlifting, baza kluba, registar rekorda HPLS-a).
  */
 
 const LIFTS: { key: LiftKey; label: string }[] = [
@@ -38,6 +38,17 @@ const HR: Record<string, string> = {
   Serbia: 'Srbija', Romania: 'Rumunjska', Slovakia: 'Slovačka', Sweden: 'Švedska', Norway: 'Norveška', Denmark: 'Danska',
   Juniors: 'Juniori', 'Sub-Juniors': 'Kadeti',
 }
+
+const REC_LIFT: Record<RecordLift, string> = { squat: 'SQUAT', bench: 'BENCH PRESS', deadlift: 'DEADLIFT', total: 'TOTAL' }
+const AGE: Record<string, [string, string]> = {
+  'mladi-juniori': ['Mlađi juniori', 'Sub-juniors'], juniori: ['Juniori', 'Juniors'], seniori: ['Seniori', 'Open'],
+  'veterani-1': ['Veterani 1', 'Masters 1'], 'veterani-2': ['Veterani 2', 'Masters 2'], 'veterani-3': ['Veterani 3', 'Masters 3'], 'veterani-4': ['Veterani 4', 'Masters 4'],
+}
+const AGE_ORDER = Object.keys(AGE)
+/** "83" → "−83 kg", "+84" ostaje */
+const wClass = (w: string) => (w.startsWith('+') ? w : `\u2212${w}`) + '\u00a0kg'
+/** koliko redova rekorda je vidljivo prije gumba */
+const REC_SHOWN = 8
 
 const kg = (v: number | null | undefined) => (v == null || v === 0 ? '—' : String(Math.round(v * 100) / 100).replace('.', ','))
 const yearOf = (date: string) => date.slice(0, 4)
@@ -78,11 +89,11 @@ function MeetRow({ e, locale }: { e: LifterEntry; locale: string }) {
       <span className="lf-nums">
         {([['S', 'squat'], ['B', 'bench'], ['D', 'deadlift']] as const).map(([l, k]) => (
           <span key={k} className={'lf-n' + (e[k] == null ? ' is-none' : '')}>
-            <small>{l}{e.prs.includes(k) && <i className="lf-pr" title={t('lf.prog.pr')}>PR</i>}</small>{kg(e[k])}
+            <small>{l}{e.prs.includes(k) && <i className="lf-pr" title={t('lf.prog.pr')}>PR</i>}{e.nr.some(x => x.lift === k) && <i className="lf-dr" title={t('lf.nr.one')}>DR</i>}</small>{kg(e[k])}
           </span>
         ))}
         <span className="lf-n lf-n--total">
-          <small>TOTAL{e.event !== 'B' && e.prs.includes('total') && <i className="lf-pr" title={t('lf.prog.pr')}>PR</i>}</small>{e.event === 'B' ? '—' : kg(e.total)}
+          <small>TOTAL{e.event !== 'B' && e.prs.includes('total') && <i className="lf-pr" title={t('lf.prog.pr')}>PR</i>}{e.nr.some(x => x.lift === 'total') && <i className="lf-dr" title={t('lf.nr.one')}>DR</i>}</small>{e.event === 'B' ? '—' : kg(e.total)}
         </span>
       </span>
       <span className={'lf-place' + (e.place && e.place <= 3 ? ` lf-place--${e.place}` : '')}>{e.dq ? 'DSQ' : e.place ? `${e.place}.` : '—'}</span>
@@ -112,16 +123,38 @@ function MeetRow({ e, locale }: { e: LifterEntry; locale: string }) {
   )
 }
 
+function RecordRow({ r, locale }: { r: NationalRecord; locale: string }) {
+  const { t, lang } = useLanguage()
+  const d = new Date(r.date + 'T00:00:00')
+  const ages = [...r.ages].sort((a, b) => AGE_ORDER.indexOf(a) - AGE_ORDER.indexOf(b))
+    .map(a => AGE[a]?.[lang === 'en' ? 1 : 0] ?? a.replace(/-/g, ' ')).join(', ')
+  const bpOnly = r.lift === 'bench' && !r.events.includes('pl')
+  return (
+    <li className={'lf-rec' + (r.standing ? ' is-standing' : '')}>
+      <span className="lf-date"><b>{d.getFullYear()}</b><span>{d.toLocaleDateString(locale, { day: 'numeric', month: 'short' }).replace(/\.$/, '')}</span></span>
+      <span className="lf-what">
+        <span className="lf-rec-l">{REC_LIFT[r.lift]}{bpOnly && <em>{t('lf.m.bench')}</em>}{r.equipped && <em>{t('lf.nr.equipped')}</em>}</span>
+        <span className="lf-meta">{[r.meet, wClass(r.weightClass), ages].filter(Boolean).join(' · ')}</span>
+      </span>
+      <span className="lf-rec-kg s-num">{kg(r.kg)}<small>kg</small></span>
+      <span className="lf-rec-s">{r.standing ? t('lf.nr.standing') : t('lf.nr.former')}</span>
+    </li>
+  )
+}
+
 export default function LifterClient({ profile }: { profile: LifterProfile }) {
   const { t, lang } = useLanguage()
-  const { member, entries, best, oplUrl, prev, next } = profile
+  const { member, entries, records, best, oplUrl, prev, next } = profile
   const locale = lang === 'en' ? 'en-GB' : 'hr-HR'
   const [all, setAll] = useState(false)
+  const [allRec, setAllRec] = useState(false)
   const bestHead = useReveal()
   const bestRv = useReveal()
   const progHead = useReveal()
   const progRv = useReveal()
   const meetsHead = useReveal()
+  const recHead = useReveal()
+  const recRv = useReveal()
 
   const parts = member.name.trim().split(/\s+/)
   const last = parts.length > 1 ? parts[parts.length - 1] : ''
@@ -163,6 +196,17 @@ export default function LifterClient({ profile }: { profile: LifterProfile }) {
   const unit = metric === 'glp' ? 'GLP' : 'kg'
   const start = points[0]?.value ?? 0
   const peak = points.reduce((a, p) => Math.max(a, p.value), 0)
+
+  const standing = records.filter(r => r.standing).length
+  const recMeets = new Set(records.map(r => r.date + r.meet)).size
+  const recStats = [
+    { n: standing, label: t('lf.nr.k.standing') },
+    { n: records.length, label: t('lf.nr.k.all') },
+    { n: recMeets, label: t('lf.nr.k.meets') },
+  ]
+  // redni brojevi sekcija ovise o tome koje postoje
+  const order = [records.length > 0 && 'nr', entries.length > 0 && metrics.length > 0 && 'prog', entries.length > 0 && 'meets'].filter(Boolean)
+  const idx = (k: string) => String(order.indexOf(k) + 2).padStart(2, '0')
 
   const years = Array.from(new Set(entries.map(e => yearOf(e.date)))).map(y => ({ y, list: entries.filter(e => yearOf(e.date) === y) }))
 
@@ -292,14 +336,56 @@ export default function LifterClient({ profile }: { profile: LifterProfile }) {
             </div>
           </section>
 
+          {/* ══ DRŽAVNI REKORDI (HPLS) ═══════════════════════════════ */}
+          {records.length > 0 && (
+            <section id="drzavni-rekordi" className="s-section s-section--alt s-section--rule">
+              <div className="s-wrap">
+                <div ref={recHead.ref} className={'s-head ' + recHead.cls}>
+                  <div>
+                    <Eyebrow idx={idx('nr')}>{t('lf.nr.eyebrow')}</Eyebrow>
+                    <h2 className="s-h2">{t('lf.nr.t1')}<br /><span className="s-dimword">{t('lf.nr.t2')}</span></h2>
+                  </div>
+                  <p className="s-lead" style={{ maxWidth: '40ch' }}>{t('lf.nr.desc')}</p>
+                </div>
+                <div ref={recRv.ref} className={recRv.cls}>
+                  <div className="lf-stats lf-stats--rec">
+                    {recStats.map(s => (
+                      <div key={s.label} className="lf-stat">
+                        <div className="lf-stat-n s-num"><Num value={recRv.inView ? s.n : 0} /></div>
+                        <div className="lf-stat-l">{s.label}</div>
+                      </div>
+                    ))}
+                  </div>
+                  <ul className="lf-rows lf-recs">{records.slice(0, REC_SHOWN).map((r, i) => <RecordRow key={i} r={r} locale={locale} />)}</ul>
+                  {records.length > REC_SHOWN && (
+                    <>
+                      <Collapse open={allRec}>
+                        <ul className="lf-rows lf-recs lf-recs--more">{records.slice(REC_SHOWN).map((r, i) => <RecordRow key={i} r={r} locale={locale} />)}</ul>
+                      </Collapse>
+                      {!allRec && (
+                        <button type="button" className="s-btn s-btn--ghost lf-all" onClick={() => setAllRec(true)}>
+                          {t('lf.nr.all')} ({records.length}) <ChevronDown size={16} strokeWidth={2.4} />
+                        </button>
+                      )}
+                    </>
+                  )}
+                  <p className="lf-source">
+                    {t('lf.nr.source')}{' '}
+                    <a href={`https://www.hpls-powerlifting.hr/natjecatelji/${lifterSlug(member.name)}`} target="_blank" rel="noopener noreferrer">hpls-powerlifting.hr</a>
+                  </p>
+                </div>
+              </div>
+            </section>
+          )}
+
           {entries.length > 0 && (
             <>
               {/* ══ 02 PROGRES ══════════════════════════════════════════ */}
-              {metrics.length > 0 && <section id="progres" className="s-section s-section--alt s-section--rule">
+              {metrics.length > 0 && <section id="progres" className={'s-section s-section--rule' + (records.length ? '' : ' s-section--alt')}>
                 <div className="s-wrap">
                   <div ref={progHead.ref} className={'s-head ' + progHead.cls}>
                     <div>
-                      <Eyebrow idx="02">{t('lf.prog.eyebrow')}</Eyebrow>
+                      <Eyebrow idx={idx('prog')}>{t('lf.prog.eyebrow')}</Eyebrow>
                       <h2 className="s-h2">{t('lf.prog.t1')}<br /><span className="s-dimword">{t('lf.prog.t2')}</span></h2>
                     </div>
                     <p className="s-lead" style={{ maxWidth: '40ch' }}>{t('lf.prog.desc')}</p>
@@ -328,11 +414,11 @@ export default function LifterClient({ profile }: { profile: LifterProfile }) {
               </section>}
 
               {/* ══ 03 SVA NATJECANJA ═══════════════════════════════════ */}
-              <section id="natjecanja" className={'s-section s-section--rule' + (metrics.length ? '' : ' s-section--alt')}>
+              <section id="natjecanja" className={'s-section s-section--rule' + ((records.length > 0) === (metrics.length > 0) ? '' : ' s-section--alt')}>
                 <div className="s-wrap">
                   <div ref={meetsHead.ref} className={'s-head ' + meetsHead.cls}>
                     <div>
-                      <Eyebrow idx={metrics.length ? '03' : '02'}>{t('lf.m.eyebrow')}</Eyebrow>
+                      <Eyebrow idx={idx('meets')}>{t('lf.m.eyebrow')}</Eyebrow>
                       <h2 className="s-h2">{t('lf.m.t1')}<br /><span className="s-dimword">{t('lf.m.t2')}</span></h2>
                     </div>
                     <p className="s-lead" style={{ maxWidth: '40ch' }}>{t('lf.m.desc')}</p>
@@ -509,6 +595,21 @@ export default function LifterClient({ profile }: { profile: LifterProfile }) {
         .lf-source a { color: var(--s-dim); text-decoration: underline; text-underline-offset: 3px; }
         .lf-source a:hover { color: #fff; }
 
+        /* ══ državni rekordi ══════════════════════════════════════ */
+        .lf-stats--rec { margin: 0 0 clamp(24px, 4vh, 40px); grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        .lf-recs--more { border-top: none; }
+        .lf-rec { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto 104px; align-items: center; gap: clamp(14px, 2vw, 28px); padding: 16px clamp(14px, 2vw, 24px); }
+        .lf-rec + .lf-rec { border-top: 1px solid var(--s-line); }
+        .lf-rec .lf-date b { font-size: 1.25rem; }
+        .lf-rec-l { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-family: var(--fd); font-weight: 700; font-size: 1.15rem; letter-spacing: 0.02em; line-height: 1.1; color: #fff; }
+        .lf-rec-l em { font-style: normal; font-family: var(--fm); padding: 1px 7px; border: 1px solid var(--s-line-2); color: var(--s-dim); font-size: 0.66rem; font-weight: 600; letter-spacing: 0; white-space: nowrap; }
+        .lf-rec-kg { display: flex; align-items: baseline; justify-content: flex-end; font-size: clamp(1.6rem, 2.6vw, 2.2rem); color: var(--s-dim); }
+        .lf-rec.is-standing .lf-rec-kg { color: #fff; }
+        .lf-rec-kg small { margin-left: 5px; font-family: var(--fm); font-size: 0.72rem; font-weight: 700; color: var(--s-mute); }
+        .lf-rec-s { justify-self: end; padding: 6px 9px; font-size: 0.56rem; font-weight: 800; letter-spacing: 0.2em; white-space: nowrap; color: var(--s-mute); border: 1px solid var(--s-line-2); }
+        .lf-rec.is-standing .lf-rec-s { background: var(--s-accent-ink); border-color: var(--s-accent-ink); color: #fff; }
+        .lf-dr { padding: 1px 3px; font-style: normal; font-family: var(--fm); font-size: 0.5rem; font-weight: 800; letter-spacing: 0.06em; line-height: 1; border: 1px solid #fff; color: #fff; }
+
         /* ══ prethodni / sljedeći ═════════════════════════════════ */
         .lf-pn { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--s-line); }
         .lf-pn a { display: flex; flex-direction: column; gap: 12px; padding: clamp(22px, 4vh, 44px) var(--s-pad-x); color: #fff; text-decoration: none; transition: background 0.25s; min-width: 0; }
@@ -535,6 +636,18 @@ export default function LifterClient({ profile }: { profile: LifterProfile }) {
           .lf-stats { grid-template-columns: 1fr 1fr; }
           .lf-stat:nth-child(3) { border-left: none; padding-left: 0; }
           .lf-stat:nth-child(n+3) { border-top: 1px solid var(--s-line-2); }
+          .lf-stats--rec { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+          .lf-stats--rec .lf-stat:nth-child(3) { border-left: 1px solid var(--s-line-2); padding-left: clamp(14px, 2vw, 28px); }
+          .lf-stats--rec .lf-stat:nth-child(n+3) { border-top: none; }
+          /* disciplina i kilaža u prvom redu, natjecanje punom širinom ispod */
+          .lf-rec { grid-template-columns: 50px minmax(0, 1fr) auto; gap: 6px 12px; align-items: start; }
+          .lf-rec .lf-date { grid-row: 1 / 4; padding-top: 2px; }
+          .lf-rec .lf-date span { white-space: nowrap; letter-spacing: 0.06em; }
+          .lf-rec .lf-what { display: contents; }
+          .lf-rec-l { grid-column: 2; grid-row: 1; align-self: center; }
+          .lf-rec-kg { grid-column: 3; grid-row: 1; }
+          .lf-rec .lf-meta { grid-column: 2 / -1; grid-row: 2; }
+          .lf-rec-s { grid-column: 2 / -1; grid-row: 3; justify-self: start; margin-top: 4px; padding: 4px 7px; }
         }
         @media (max-width: 560px) {
           .lf-back { margin-bottom: 22px; font-size: 0.58rem; }
