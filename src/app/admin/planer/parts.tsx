@@ -6,7 +6,7 @@ import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
 import { ArrowUpRight, ChevronLeft, ChevronRight, Copy, Layers, Loader2, Lock, MoreHorizontal, Pencil, Plus, Printer, RotateCcw, SlidersHorizontal, Trash2, X } from 'lucide-react'
 import { Collapse } from '@/components/ui/collapse'
 import {
-  WEEKLY_SETS, resolveSets, rowLabels, isManual, canMakeBackoff, fmtFactor,
+  WEEKLY_SETS, resolveSets, rowLabels, isManual, canMakeBackoff, fmtFactor, parseKgInput, kgRangeText,
   type Lift, type Range, type SetRow, type VolumeStatus,
 } from '@/lib/block-programming'
 import type { Week, Workout, WorkoutExercise } from '../../training/types'
@@ -75,10 +75,12 @@ export function PlanSets({ we, workout, fallback }: { we: WorkoutExercise; worko
   const lift = volumeGroup(ex.item.group) !== 'ACC'
   const edit = (fn: (e: PExercise) => void) => { w.store.edit(we, workout, fn) }
   const setRow = (i: number, patch: Partial<SetRow>) => edit(e => { e.rows[i] = { ...e.rows[i], ...patch } })
+  // "142,5" = jedna kilaža, "140-150" = raspon (lifter vidi "140–150" i upisuje stvarnu kilažu)
   const commitKg = (i: number, text: string) => {
-    const v = parseNum(text)
-    if (v == null) setRow(i, { kg: null, manual: false })
-    else if (v !== res[i]?.kg || !res[i]?.auto) setRow(i, { kg: v, manual: true })
+    const v = parseKgInput(text)
+    if (v == null) setRow(i, { kg: null, kgMax: null, manual: false })
+    else if (v.kgMax != null) setRow(i, { kg: v.kg, kgMax: v.kgMax, manual: true, f: null })
+    else if (v.kg !== res[i]?.kg || !res[i]?.auto || res[i]?.kgMax != null) setRow(i, { kg: v.kg, kgMax: null, manual: true })
   }
   const canRemove = (i: number) => ex.rows.length > 1 && (flat || ex.rows[i].kind !== 'top' || ex.rows.filter(r => r.kind === 'top').length > 1)
 
@@ -166,12 +168,12 @@ export function PlanSets({ we, workout, fallback }: { we: WorkoutExercise; worko
                       onCommit={v => { const n = parseNum(v); setRow(i, { rpe: n != null && n >= 1 && n <= 10 ? Math.round(n * 2) / 2 : null }) }} />
                   </td>
                   <td>
-                    <PlanInput value={rs?.kg != null ? numText(rs.kg) : ''} placeholder="kg" label={`Kilaža serije ${i + 1}`}
-                      className={rs?.auto ? 'auto' : ''} onCommit={v => commitKg(i, v)} />
+                    <PlanInput value={kgRangeText(rs?.kg, rs?.kgMax)} placeholder="kg" label={`Kilaža serije ${i + 1} (raspon: 140-150)`}
+                      className={rs?.auto ? 'auto' : rs?.kgMax != null ? 'rng' : ''} onCommit={v => commitKg(i, v)} />
                   </td>
                   <td>
                     <button type="button" className="pl-x" disabled={!custom} title="Vrati izračun (makni ručnu kilažu i formulu)" aria-label={`Vrati izračun serije ${i + 1}`}
-                      onClick={() => setRow(i, { kg: null, manual: false, f: null })}><RotateCcw size={12} /></button>
+                      onClick={() => setRow(i, { kg: null, kgMax: null, manual: false, f: null })}><RotateCcw size={12} /></button>
                   </td>
                   <td className="pl-e1">{rs?.e1rm != null ? kgText(rs.e1rm) : '–'}</td>
                   <td>
@@ -199,7 +201,7 @@ export function PlanSets({ we, workout, fallback }: { we: WorkoutExercise; worko
           {lift && e1 != null ? `e1RM ${kgText(e1)} kg · ` : ''}
           {flat
             ? (e1 != null ? 'Ravne serije · ljubičasto = iz e1RM-a i RPE tablice, upisana kilaža ima prednost' : 'Ravne serije · kilaže upisuješ ručno')
-            : 'Prekidač: back-off / top set · ljubičasto = izračunato'} · formula u redu mijenja samo tu seriju
+            : 'Prekidač: back-off / top set · ljubičasto = izračunato'} · raspon: upiši 140-150 · formula u redu mijenja samo tu seriju
         </span>
       </div>
     </div>
@@ -493,6 +495,7 @@ function MiniExercise({ we, workout, onOpen }: { we: WorkoutExercise; workout: W
         <tr><td colSpan={5} className="pl-mini-wait">{snap.error ? 'Serije se nisu učitale' : 'Učitavanje…'}</td></tr>
       ) : ex.rows.map((r, ri) => {
         const kg = res[ri]?.kg
+        const kgMax = res[ri]?.kgMax
         const e1 = res[ri]?.e1rm
         return (
           <tr key={ri} className={'pl-mini-r' + (ex.method !== 'flat' && r.kind === 'top' ? ' top' : '')}
@@ -501,7 +504,7 @@ function MiniExercise({ we, workout, onOpen }: { we: WorkoutExercise; workout: W
             <td>{labels[ri]}</td>
             <td className={r.reps == null ? 'nil' : ''}>{r.reps ?? '–'}</td>
             <td className={r.rpe == null ? 'nil' : ''}>{r.rpe != null ? numText(r.rpe) : '–'}</td>
-            <td className={kg == null ? 'nil' : res[ri]?.auto ? 'auto' : 'kg'}>{kgText(kg)}</td>
+            <td className={kg == null ? 'nil' : res[ri]?.auto ? 'auto' : 'kg'}>{kgMax != null ? kgRangeText(kg, kgMax) : kgText(kg)}</td>
             <td className={e1 == null ? 'nil' : 'e1'}>{e1 != null ? kgText(e1) : '–'}</td>
           </tr>
         )
@@ -570,7 +573,7 @@ export function PrintWeek({ block, week, athleteName }: { block: PBlock; week: P
                     <td>{labels[i]}</td>
                     <td>{r.reps ?? ''}</td>
                     <td>{r.rpe != null ? numText(r.rpe) : ''}</td>
-                    <td>{kgText(res[i]?.kg)}</td>
+                    <td>{res[i]?.kgMax != null ? kgRangeText(res[i].kg, res[i].kgMax) : kgText(res[i]?.kg)}</td>
                   </tr>
                 ))
               })}

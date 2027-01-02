@@ -145,8 +145,10 @@ export type SetRow = {
   reps: number | null
   /** ciljani RPE; back-off ga obično nema */
   rpe: number | null
-  /** ručno upisana kilaža */
+  /** ručno upisana kilaža; kod raspona donja granica */
   kg?: number | null
+  /** gornja granica raspona (140–150 kg); samo uz ručnu kilažu */
+  kgMax?: number | null
   /** kilaža je ručni unos; zadano: postoji kg */
   manual?: boolean
   /** vlastita formula; null = metoda vježbe */
@@ -157,6 +159,8 @@ export type ResolvedSet = {
   /** T1, T2, BO1…; kod ravnih serija redni broj */
   label: string
   kg: number | null
+  /** gornja granica raspona; null = jedna kilaža */
+  kgMax: number | null
   /** kilaža je izračunata (u planeru ljubičasta), nije ručni unos */
   auto: boolean
   /** procjena iz tog reda; prazna bez RPE-a ili izvan tablice */
@@ -170,6 +174,37 @@ export type ResolvedSet = {
 }
 
 export const isManual = (r: SetRow): boolean => r.manual ?? r.kg != null
+
+/** Serija ima raspon kilaže (trener zadaje 140–150 kg umjesto jedne kilaže). */
+export const hasRange = (r: SetRow): boolean =>
+  isManual(r) && r.kg != null && r.kgMax != null && r.kgMax > r.kg
+
+/** "140–150" ili "142,5"; prazno bez kilaže. */
+export function kgRangeText(kg: number | null | undefined, kgMax?: number | null): string {
+  if (kg == null) return ''
+  return kgMax != null && kgMax > kg ? `${fmtNum(kg)}–${fmtNum(kgMax)}` : fmtNum(kg)
+}
+
+/**
+ * Upis u polje kilaže: "142,5" je jedna kilaža, "140-150" (ili 140–150) raspon.
+ * Obrnuti raspon se okrene; null = prazno ili nije broj.
+ */
+export function parseKgInput(text: string): { kg: number; kgMax: number | null } | null {
+  const t = text.trim().replace(/,/g, '.')
+  if (!t) return null
+  const m = /^(\d+(?:\.\d+)?)\s*[-–—]\s*(\d+(?:\.\d+)?)$/.exec(t)
+  if (m) {
+    const a = Number(m[1])
+    const b = Number(m[2])
+    if (!(a > 0) || !(b > 0)) return null
+    const lo = Math.min(a, b)
+    const hi = Math.max(a, b)
+    return { kg: lo, kgMax: hi > lo ? hi : null }
+  }
+  if (!/^\d+(?:\.\d+)?$/.test(t)) return null
+  const n = Number(t)
+  return n > 0 ? { kg: n, kgMax: null } : null
+}
 
 /** Decimalni zarez, bez nula na kraju: 0,9 · 0,93 · 81,1 · 197,3. */
 export const fmtNum = (n: number, decimals = 2): string =>
@@ -226,7 +261,7 @@ export function resolveSets(rows: SetRow[], ex: ExerciseCalc): ResolvedSet[] {
     const label = labels[i]
     const done = (kg: number | null, formula: string, base: number | null = null, factor: number | null = null, auto = kg != null): ResolvedSet => {
       const baseReps = base != null ? rows[base].reps : null
-      const out: ResolvedSet = { label, kg, auto, e1rm: e1rmFrom(kg, r.reps ?? baseReps, r.rpe), formula, base, factor }
+      const out: ResolvedSet = { label, kg, kgMax: null, auto, e1rm: e1rmFrom(kg, r.reps ?? baseReps, r.rpe), formula, base, factor }
       memo.set(i, out)
       return out
     }
@@ -236,6 +271,12 @@ export function resolveSets(rows: SetRow[], ex: ExerciseCalc): ResolvedSet[] {
     const f = r.f ?? defaultFormula(r, ex.method, ex.flatAuto)
     if (isManual(r) || !f) {
       const kg = r.kg ?? null
+      if (hasRange(r)) {
+        // raspon: back-off i e1RM računaju od donje granice, lifter upisuje stvarnu kilažu
+        const out = done(kg, `Raspon · ${kgRangeText(kg, r.kgMax)} kg`, null, null, false)
+        out.kgMax = r.kgMax!
+        return out
+      }
       return done(kg, kg != null ? `Ručno · ${fmtNum(kg)} kg` : '—', null, null, false)
     }
 
@@ -301,6 +342,8 @@ export type StoredRow = {
   pct: number
   ref: number
   w?: { kind: 'top' | 'backoff'; manual: boolean; f: Formula | null }
+  /** raspon kilaže [od, do]; čita ga i lifterov ekran (sjena "140–150" u polju kg) */
+  kgRange?: [number, number]
 }
 
 export function encodeRows(rows: SetRow[], resolved: ResolvedSet[]): StoredRow[] {
@@ -312,6 +355,7 @@ export function encodeRows(rows: SetRow[], resolved: ResolvedSet[]): StoredRow[]
       pct: linked ? Math.round(s.factor! * 1e6) / 1e4 : 92.5,
       ref: linked ? s.base! : (i > 0 ? i - 1 : 1),
       w: { kind: r.kind, manual: isManual(r), f: r.f ?? null },
+      ...(hasRange(r) ? { kgRange: [r.kg!, r.kgMax!] as [number, number] } : {}),
     }
   })
 }
@@ -322,6 +366,14 @@ const numOrNull = (v: unknown): number | null => {
   if (v == null || v === '') return null
   const n = typeof v === 'number' ? v : parseFloat(String(v).replace(',', '.'))
   return Number.isFinite(n) ? n : null
+}
+
+/** Ispravan spremljeni raspon [od, do] ili null. */
+export function validRange(v: unknown): [number, number] | null {
+  if (!Array.isArray(v) || v.length !== 2) return null
+  const lo = numOrNull(v[0])
+  const hi = numOrNull(v[1])
+  return lo != null && hi != null && lo > 0 && hi > lo ? [lo, hi] : null
 }
 
 /**
@@ -335,6 +387,9 @@ export function decodeRow(stored: unknown, log: StoredLog | undefined, legacyHas
   const reps = numOrNull(log?.reps)
   const rpe = numOrNull(log?.rpe)
   if (s.w && (s.w.kind === 'top' || s.w.kind === 'backoff')) {
+    // raspon iz set_plana, ne iz set_logs: lifterov upis (još bez ✓) ne mijenja trenerov raspon
+    const range = s.w.manual ? validRange(s.kgRange) : null
+    if (range) return { kind: s.w.kind, reps, rpe, kg: range[0], kgMax: range[1], manual: true, f: null }
     return { kind: s.w.kind, reps, rpe, kg: s.w.manual ? kg : null, manual: !!s.w.manual, f: s.w.f ?? null }
   }
   const kind: SetRow['kind'] = log?.is_top_set || !legacyHasTop ? 'top' : 'backoff'

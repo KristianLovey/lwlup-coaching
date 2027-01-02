@@ -80,6 +80,8 @@
 .lwl-admin-os .pl-tbl input { width: 100%; height: 34px; box-sizing: border-box; padding: 0 6px; text-align: center; border: 1px solid var(--t-border-hi); border-radius: var(--t-r-sm); background: var(--tp-well); color: #fff; font-family: var(--fd); font-size: 1.02rem; font-weight: 600; outline: none; transition: border-color 0.2s; }
 .lwl-admin-os .pl-tbl input:focus { border-color: #fff; }
 .lwl-admin-os .pl-tbl input.auto { color: var(--accent); }
+/* raspon "142,5–150" mora stati u stupac kg */
+.lwl-admin-os .pl-tbl input.rng { font-size: 0.84rem; letter-spacing: -0.01em; }
 .lwl-admin-os .pl-tbl input::placeholder { font-family: var(--fm); font-size: 0.76rem; font-weight: 500; color: var(--pl-faint); }
 .lwl-admin-os .pl-tbl .pl-e1 { font-size: 0.84rem; font-weight: 700; color: var(--pl-ok); }
 .lwl-admin-os .pl-tbl .pl-f { width: 100%; height: 34px; justify-content: space-between; }
@@ -316,6 +318,19 @@
 .lwl-admin-os .pl-actions .tp-btn { flex: 1; }
 .lwl-admin-os .pl-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .lwl-admin-os .pl-eyebrow { font-size: 0.58rem; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: var(--tp-mute); }
+
+/* ── raspon kilaže (Formula serije › Raspon kilaže), Radix Slider s dva klizača ── */
+.lwl-admin-os .pl-range { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px 10px; border: 1px solid var(--tp-edge); border-radius: var(--t-r-sm); background: var(--tp-well); }
+.lwl-admin-os .pl-range-root { position: relative; display: flex; align-items: center; height: 30px; touch-action: none; user-select: none; }
+.lwl-admin-os .pl-range-track { position: relative; flex: 1; height: 4px; border-radius: var(--t-r-sm); background: var(--t-border-hi); overflow: hidden; }
+.lwl-admin-os .pl-range-fill { position: absolute; height: 100%; background: var(--accent); }
+.lwl-admin-os .pl-range-thumb {
+  display: block; width: 18px; height: 18px; box-sizing: border-box; border: 2px solid var(--accent); border-radius: var(--t-r-sm);
+  background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,0.45); cursor: grab; transition: transform 0.15s;
+}
+.lwl-admin-os .pl-range-thumb:active { cursor: grabbing; transform: scale(1.12); }
+.lwl-admin-os .pl-range-scale { display: flex; justify-content: space-between; font-size: 0.68rem; font-weight: 600; color: var(--tp-mute); }
+@media (prefers-reduced-motion: reduce) { .lwl-admin-os .pl-range-thumb { transition: none; } }
 
 .lwl-admin-os .pl-preview, .lwl-admin-os .pl-source, .lwl-admin-os .pl-confirm {
   display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border: 1px solid var(--tp-edge); border-radius: var(--t-r-sm); background: var(--tp-well);

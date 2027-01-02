@@ -5,7 +5,11 @@ export type Exercise = { id: string; name: string; category: string; notes: stri
 // Per-set configuration. Each set is either a "manual" weight (typed by the
 // coach) or a "backoff" set computed as a % of another (earlier) set.
 export type SetMode = 'manual' | 'backoff'
-export type SetPlanRow = { mode: SetMode; pct: number; ref: number } // ref = 0-based index of the referenced set
+export type SetPlanRow = {
+  mode: SetMode; pct: number; ref: number // ref = 0-based index of the referenced set
+  /** trenerov raspon kilaže [od, do] (planer); lifter ga vidi kao sjenu "140–150" */
+  kgRange?: [number, number] | null
+}
 export type SetPlan = { rows: SetPlanRow[] } // rows[i] → set number i+1
 
 export type WorkoutExercise = {

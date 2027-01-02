@@ -1,10 +1,11 @@
 'use client'
 // Prozori Walterovog planera.
 import { useMemo, useState } from 'react'
+import * as Slider from '@radix-ui/react-slider'
 import { Check, ChevronLeft, ChevronRight, ExternalLink, Plus, ArrowUpRight } from 'lucide-react'
 import { Collapse } from '@/components/ui/collapse'
 import {
-  resolveSets, rowLabels, isManual, fmtFactor, fmtNum, rpePct, BACKOFF_STEP, K_RANGE, RPE_MIN, RPE_MAX, RPE_TABLE, TABLE_MAX_REPS,
+  resolveSets, rowLabels, isManual, hasRange, kgRangeText, plate, fmtFactor, fmtNum, rpePct, BACKOFF_STEP, K_RANGE, RPE_MIN, RPE_MAX, RPE_TABLE, TABLE_MAX_REPS,
   type SetRow, type Formula, type ExerciseMethod, type Lift,
 } from '@/lib/block-programming'
 import {
@@ -178,7 +179,7 @@ export function ExerciseSettingsDialog({ ex, settings, dbExercises, onApply, onR
 
 // ── Formula serije ────────────────────────────────────────────────
 
-type FMode = 'inherit' | 'fatigue' | 'fixed' | 'prev' | 'pct' | 'rpe' | 'manual'
+type FMode = 'inherit' | 'fatigue' | 'fixed' | 'prev' | 'pct' | 'rpe' | 'manual' | 'range'
 const F_LABEL: Record<FMode, string> = {
   inherit: 'Preuzmi metodu vježbe',
   fatigue: 'Prema zamoru',
@@ -187,6 +188,17 @@ const F_LABEL: Record<FMode, string> = {
   pct: 'Postotak e1RM-a',
   rpe: 'RPE tablica',
   manual: 'Ručna kilaža',
+  range: 'Raspon kilaže',
+}
+
+/** Granice i korak slidera raspona: oko e1RM-a vježbe, inače oko trenutne kilaže. */
+function rangeScale(e1: number | null, around: number | null, lift: boolean) {
+  const step = lift ? 2.5 : 1
+  const snap = (n: number) => (lift ? plate(n) : Math.round(n))
+  let min = e1 ? snap(e1 * 0.5) : around ? snap(around * 0.6) : 20
+  let max = e1 ? snap(e1 * 1.05) : around ? snap(around * 1.3) : 200
+  if (around != null) { min = Math.min(min, snap(around * 0.9)); max = Math.max(max, snap(around * 1.1)) }
+  return { min: Math.max(step, min), max: Math.max(min + step * 4, max), step }
 }
 
 export function FormulaDialog({ ex, index, settings, onApply, onClose }: {
@@ -196,7 +208,7 @@ export function FormulaDialog({ ex, index, settings, onApply, onClose }: {
   const labels = rowLabels(ex.rows, ex.method)
   const resolvedNow = resolveExercise(ex, settings)
   const f = row.f as (Formula & Record<string, any>) | null
-  const [mode, setMode] = useState<FMode>(isManual(row) ? 'manual' : f ? f.kind : 'inherit')
+  const [mode, setMode] = useState<FMode>(hasRange(row) ? 'range' : isManual(row) ? 'manual' : f ? f.kind : 'inherit')
   const [k, setK] = useState(numText(f?.k ?? ex.k))
   const [step, setStep] = useState(numText(f?.step ?? BACKOFF_STEP))
   const [from, setFrom] = useState<string>(f?.from != null ? String(f.from) : '')
@@ -204,6 +216,28 @@ export function FormulaDialog({ ex, index, settings, onApply, onClose }: {
   const [pct, setPct] = useState(numText(f?.pct ?? 80))
   const [rpe, setRpe] = useState(numText(row.rpe))
   const [kg, setKg] = useState(numText(row.kg ?? resolvedNow[index]?.kg ?? null))
+  // raspon: zadano ±3 % oko trenutne kilaže serije
+  const e1 = calcOf(ex, settings).e1rm
+  const liftEx = hasLiftPct(ex)
+  const nowKg = resolvedNow[index]?.kg ?? null
+  const scale = rangeScale(e1, row.kgMax ?? nowKg, liftEx)
+  const [range, setRange] = useState<[number, number]>(() => {
+    if (hasRange(row)) return [row.kg!, row.kgMax!]
+    const c = nowKg ?? (e1 ? e1 * 0.8 : (scale.min + scale.max) / 2)
+    const snap = (n: number) => (liftEx ? plate(n) : Math.round(n))
+    const lo = snap(c * 0.97)
+    const hi = Math.max(snap(c * 1.03), lo + scale.step * 2)
+    return [lo, hi]
+  })
+  const [rangeTxt, setRangeTxt] = useState<[string | null, string | null]>([null, null])
+  const sMin = Math.min(scale.min, range[0])
+  const sMax = Math.max(scale.max, range[1])
+  const pctOf = (n: number) => (e1 ? `${fmtNum(n / e1 * 100, 0)} % e1RM-a` : null)
+  const typeRange = (side: 0 | 1, v: string) => {
+    setRangeTxt(t => (side === 0 ? [v, t[1]] : [t[0], v]))
+    const n = parseNum(v)
+    if (n != null && n > 0) setRange(r => (side === 0 ? [n, r[1]] : [r[0], n]))
+  }
 
   const tops = ex.rows.flatMap((r, i) => (r.kind === 'top' ? [i] : []))
   const autoTop = (() => {
@@ -219,7 +253,7 @@ export function FormulaDialog({ ex, index, settings, onApply, onClose }: {
   }
 
   const build = (): SetRow => {
-    const base = { ...row, manual: false, kg: null }
+    const base = { ...row, manual: false, kg: null, kgMax: null }
     const fromN = from === '' ? null : Number(from)
     switch (mode) {
       case 'inherit': return { ...base, f: null }
@@ -228,7 +262,12 @@ export function FormulaDialog({ ex, index, settings, onApply, onClose }: {
       case 'prev': return { ...base, f: { kind: 'prev', drop: parseNum(drop) } }
       case 'pct': return { ...base, f: { kind: 'pct', pct: parseNum(pct) ?? 80 } }
       case 'rpe': return { ...base, rpe: parseNum(rpe), f: { kind: 'rpe' } }
-      case 'manual': return { ...row, manual: true, kg: parseNum(kg), f: null }
+      case 'manual': return { ...row, manual: true, kg: parseNum(kg), kgMax: null, f: null }
+      case 'range': {
+        const lo = Math.min(range[0], range[1])
+        const hi = Math.max(range[0], range[1])
+        return { ...row, manual: true, kg: lo, kgMax: hi > lo ? hi : null, f: null }
+      }
     }
   }
   const next = build()
@@ -266,12 +305,35 @@ export function FormulaDialog({ ex, index, settings, onApply, onClose }: {
         {mode === 'pct' && <Field label="% e1RM-a"><input className="pl-input" inputMode="decimal" value={pct} onChange={e => setPct(e.target.value)} /></Field>}
         {mode === 'rpe' && <Field label="RPE"><input className="pl-input" inputMode="decimal" value={rpe} onChange={e => setRpe(e.target.value)} placeholder={`${RPE_MIN}–${RPE_MAX}`} /></Field>}
         {mode === 'manual' && <Field label="Kg"><input className="pl-input" inputMode="decimal" value={kg} onChange={e => setKg(e.target.value)} /></Field>}
+        {mode === 'range' && <>
+          <Field label="Od (kg)" hint={pctOf(range[0]) ?? undefined}>
+            <input className="pl-input" inputMode="decimal" value={rangeTxt[0] ?? numText(range[0])}
+              onChange={e => typeRange(0, e.target.value)} onBlur={() => setRangeTxt(t => [null, t[1]])} />
+          </Field>
+          <Field label="Do (kg)" hint={pctOf(range[1]) ?? undefined}>
+            <input className="pl-input" inputMode="decimal" value={rangeTxt[1] ?? numText(range[1])}
+              onChange={e => typeRange(1, e.target.value)} onBlur={() => setRangeTxt(t => [t[0], null])} />
+          </Field>
+        </>}
       </div>
+      {mode === 'range' && (
+        <div className="pl-range">
+          <Slider.Root className="pl-range-root" min={sMin} max={sMax} step={scale.step} minStepsBetweenThumbs={1}
+            value={[Math.min(range[0], range[1]), Math.max(range[0], range[1])]}
+            onValueChange={v => { setRangeTxt([null, null]); setRange([v[0], v[1]]) }}>
+            <Slider.Track className="pl-range-track"><Slider.Range className="pl-range-fill" /></Slider.Track>
+            <Slider.Thumb className="pl-range-thumb" aria-label="Donja granica kilaže" />
+            <Slider.Thumb className="pl-range-thumb" aria-label="Gornja granica kilaže" />
+          </Slider.Root>
+          <div className="pl-range-scale" aria-hidden><span>{kgText(sMin)}</span><span>{kgText(sMax)} kg</span></div>
+        </div>
+      )}
+      {mode === 'range' && <p className="pl-note">Lifter vidi raspon kao sivu sjenu u polju kg i upisuje stvarnu kilažu. Back-off serije računaju od kilaže koju lifter upiše.</p>}
       {mode === 'pct' && <p className="pl-note">Prati e1RM bloka; promjene top setova ne utječu na ovu seriju.</p>}
       {mode === 'rpe' && <p className="pl-note">Koristi ponavljanja ({row.reps ?? '–'}) i RPE ove serije.</p>}
       <div className="pl-preview">
         <span className="pl-eyebrow">Pregled</span>
-        <strong>{!rpeOk ? `Upiši kg ili RPE ${RPE_MIN}–${RPE_MAX}` : `${preview.formula}${preview.kg != null ? ` → ${kgText(preview.kg)} kg` : ''}`}</strong>
+        <strong>{!rpeOk ? `Upiši kg ili RPE ${RPE_MIN}–${RPE_MAX}` : `${preview.formula}${preview.kg != null && preview.kgMax == null ? ` → ${kgText(preview.kg)} kg` : ''}`}</strong>
       </div>
       <p className="pl-note">Izmjena vrijedi za ovu seriju. Serije koje se računaju iz nje automatski će se ažurirati.</p>
       <button type="button" className="tp-btn tp-btn--fill pl-wide" onClick={() => onApply(next)}>Primijeni na seriju</button>

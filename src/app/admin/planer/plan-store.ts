@@ -95,9 +95,9 @@ export function applyCell(e: PExercise, field: PlanField, raw: string): boolean 
       const v = n != null && n > 0 ? n : null
       if (e.method === 'flat') {
         const old = first?.kg ?? null
-        e.rows.forEach((r, i) => { if (i === 0 || (r.kg ?? null) === old) { r.kg = v; r.manual = v != null } })
+        e.rows.forEach((r, i) => { if (i === 0 || (r.kg ?? null) === old) { r.kg = v; r.kgMax = null; r.manual = v != null } })
       } else if (first) {
-        e.rows[0] = v == null ? { ...first, kg: null, manual: false, f: null } : { ...first, kg: v, manual: true }
+        e.rows[0] = v == null ? { ...first, kg: null, kgMax: null, manual: false, f: null } : { ...first, kg: v, kgMax: null, manual: true }
       }
       return true
     }

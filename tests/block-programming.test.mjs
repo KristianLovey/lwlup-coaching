@@ -5,6 +5,7 @@ import assert from 'node:assert/strict'
 import {
   rpePct, plate, e1rmFrom, topSetKg, fatigueFactor, resolveSets, canMakeBackoff,
   weeklyVolume, rangeStatus, intensityZone, WEEKLY_SETS, fmtFactor, encodeRows, decodeRow,
+  parseKgInput, kgRangeText, hasRange, validRange,
 } from '../src/lib/block-programming.ts'
 
 const top = (reps, rpe, kg = null) => ({ kind: 'top', reps, rpe, kg })
@@ -272,4 +273,40 @@ test('set_plan: povratak iz baze', () => {
   assert.equal(legacyBo.kind, 'backoff')
   const legacyFlat = decodeRow(null, { weight_kg: 60, reps: '8', rpe: null, is_top_set: false }, false)
   assert.equal(legacyFlat.kind, 'top')
+})
+
+test('raspon kilaže: upis "140-150" u polje kg', () => {
+  assert.deepEqual(parseKgInput('140-150'), { kg: 140, kgMax: 150 })
+  assert.deepEqual(parseKgInput(' 142,5 – 150 '), { kg: 142.5, kgMax: 150 })
+  assert.deepEqual(parseKgInput('150—140'), { kg: 140, kgMax: 150 }) // obrnuto se okrene
+  assert.deepEqual(parseKgInput('145-145'), { kg: 145, kgMax: null }) // isti brojevi = jedna kilaža
+  assert.deepEqual(parseKgInput('142,5'), { kg: 142.5, kgMax: null })
+  assert.equal(parseKgInput(''), null)
+  assert.equal(parseKgInput('abc'), null)
+  assert.equal(parseKgInput('0'), null)
+  assert.equal(kgRangeText(140, 150), '140–150')
+  assert.equal(kgRangeText(142.5, 150), '142,5–150')
+  assert.equal(kgRangeText(142.5, null), '142,5')
+})
+
+test('raspon kilaže: formula, back-off od donje granice, zapis u set_plan i čitanje natrag', () => {
+  const rows = [{ ...top(3, 8, 140), manual: true, kgMax: 150 }, bo(3, { f: { kind: 'fixed', drop: 10 } })]
+  assert.equal(hasRange(rows[0]), true)
+  const s = resolveSets(rows, squat)
+  assert.equal(s[0].kg, 140)
+  assert.equal(s[0].kgMax, 150)
+  assert.equal(s[0].formula, 'Raspon · 140–150 kg')
+  assert.equal(s[1].kg, 125) // 140 × 0,9 → 126 → ploča 125
+  assert.equal(s[1].kgMax, null)
+
+  const enc = encodeRows(rows, s)
+  assert.deepEqual(enc[0].kgRange, [140, 150])
+  assert.equal('kgRange' in enc[1], false)
+  // lifter je u set_logs već upisao 147,5 (bez ✓): planer i dalje vidi trenerov raspon
+  const back = decodeRow(enc[0], { weight_kg: 147.5, reps: '3', rpe: 8, is_top_set: true }, true)
+  assert.equal(back.kg, 140)
+  assert.equal(back.kgMax, 150)
+  assert.equal(back.manual, true)
+  assert.equal(validRange([150, 140]), null)
+  assert.equal(validRange(['140', '150'])?.join('-'), '140-150')
 })

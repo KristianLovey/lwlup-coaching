@@ -26,8 +26,9 @@ import { useSuggestFn } from './block-suggestions'
 import { usePlannerSlots, type PlanField } from './planner-slots'
 import {
   scopeKey, fieldKey, markIntent, markSaved, isSuperseded,
-  reconcileLogs, enqueue, parseDecimal, type FieldVal,
+  reconcileLogs, enqueue, parseDecimal, sameVal, type FieldVal,
 } from './set-log-sync'
+import { validRange } from '@/lib/block-programming'
 import { clickable, useEscapeKey } from '@/lib/a11y'
 
 const supabase = createClient()
@@ -710,6 +711,28 @@ const NO_SET_LOCK = new Set([
   '89c09ac9-8604-424a-9808-83161c88b63a', // Lara Žic
 ])
 
+// ── Sjena trenerovog plana ────────────────────────────────────────
+// Lifteru nezavršena serija pokazuje trenerove kilaže, ponavljanja i RPE kao sivi
+// tekst u praznom polju. Kad počne tipkati, sjena nestane; ✓ s praznim poljem
+// preuzme plan. Lokalno se pamti koja je polja lifter sam upisao i što je trener
+// prije toga zadao: nakon ponovnog otvaranja ta polja ostaju bijela, a kad ih
+// lifter isprazni, u bazu se vrati trenerova vrijednost (ne null).
+const TYPED_PREFIX = 'lwl:setlogs-typed:v1:'
+type TypedMap = Record<string, { base: FieldVal }>
+function readTyped(weId: string, userId: string): TypedMap {
+  try { const raw = localStorage.getItem(TYPED_PREFIX + weId + ':' + userId); return raw ? (JSON.parse(raw) as TypedMap) : {} }
+  catch { return {} }
+}
+function writeTyped(weId: string, userId: string, map: TypedMap) {
+  try {
+    const k = TYPED_PREFIX + weId + ':' + userId
+    if (Object.keys(map).length) localStorage.setItem(k, JSON.stringify(map))
+    else localStorage.removeItem(k)
+  } catch { /* puna pohrana: upisana polja se onda ne pamte između otvaranja */ }
+}
+/** Trenerov raspon kilaže serije i (0-based) iz set_plana, ili null. */
+const rangeOf = (we: WorkoutExercise, i: number) => validRange(we.set_plan?.rows?.[i]?.kgRange)
+
 export function SetLogSection({ we, userId, isAdmin, weekNumber, onAggregateUpdate }: {
   we: WorkoutExercise; userId: string; isAdmin: boolean; weekNumber?: number
   onAggregateUpdate: (data: Partial<WorkoutExercise>) => void
@@ -735,6 +758,10 @@ export function SetLogSection({ we, userId, isAdmin, weekNumber, onAggregateUpda
   // Live typed values (updated synchronously, no re-render) so ✓ / guards read the
   // freshest input without putting `logs` on the keystroke render path.
   const valsRef = useRef<Record<string, string>>({})
+  // polja koja je lifter sam upisao (v. "Sjena trenerovog plana")
+  const [typedInit] = useState(() => readTyped(we.id, userId))
+  const typedRef = useRef<TypedMap>(typedInit)
+  const computedRef = useRef<(number | null)[]>([])
   useEffect(() => { logsRef.current = logs }, [logs])
   // snimka prati ono što je na ekranu, pa sljedeće otvaranje kreće od toga
   useEffect(() => { if (logs.length) writeSetSnap(we.id, userId, logs) }, [logs, we.id, userId])
@@ -780,13 +807,57 @@ export function SetLogSection({ we, userId, isAdmin, weekNumber, onAggregateUpda
   const normRaw = (field: keyof SetLog, raw: string): string =>
     (field === 'weight_kg' || field === 'rpe') ? raw.replace(',', '.') : raw
 
+  // ── sjena plana (samo lifter, samo nezavršene serije) ──
+  const isGhost = (s: SetLog | undefined, field: string) =>
+    !isAdmin && !!s && !s.completed && !typedRef.current[`${s.set_number}_${field}`]
+  const ghostable = (setNum: number) => !isAdmin && !logsRef.current.find(l => l.set_number === setNum)?.completed
+  const markTyped = (setNum: number, field: keyof SetLog) => {
+    const key = `${setNum}_${String(field)}`
+    if (typedRef.current[key]) return
+    const s = logsRef.current.find(l => l.set_number === setNum)
+    typedRef.current = { ...typedRef.current, [key]: { base: (s?.[field] ?? null) as FieldVal } }
+    writeTyped(we.id, userId, typedRef.current)
+  }
+  const clearTyped = (setNum: number) => {
+    const rest = Object.fromEntries(Object.entries(typedRef.current).filter(([k]) => !k.startsWith(`${setNum}_`)))
+    if (Object.keys(rest).length === Object.keys(typedRef.current).length) return
+    typedRef.current = rest
+    writeTyped(we.id, userId, rest)
+  }
+  // Lifter je ispraznio polje nezavršene serije: u bazu se vraća trenerov plan, pa se sjena opet vidi.
+  const restorePlan = (setNum: number, field: keyof SetLog) => {
+    const key = `${setNum}_${String(field)}`
+    const t = typedRef.current[key]
+    if (!t) return
+    const { [key]: _drop, ...rest } = typedRef.current
+    typedRef.current = rest
+    writeTyped(we.id, userId, rest)
+    const cur = logsRef.current.find(l => l.set_number === setNum)?.[field]
+    if (!sameVal(cur, t.base)) commitField(setNum, field, t.base, true)
+  }
+  /** Što ✓ upiše za polje koje lifter nije dirao: trenerov plan. Raspon traži stvarnu kilažu. */
+  const planValue = (s: SetLog, field: keyof SetLog): string | number | null => {
+    const i = s.set_number - 1
+    if (field === 'weight_kg') {
+      if (rangeOf(we, i)) return null
+      return planRowsRef.current[i]?.mode === 'backoff' ? (computedRef.current[i] ?? s.weight_kg) : s.weight_kg
+    }
+    if (field === 'reps') return s.reps ?? we.planned_reps ?? null
+    return s[field] as string | number | null
+  }
+
   const editField = (setNum: number, field: keyof SetLog, rawIn: string) => {
     const raw = normRaw(field, rawIn)
     const key = `${setNum}_${String(field)}`
     valsRef.current[key] = raw
     setLocalVals(v => ({ ...v, [key]: raw }))
-    const val = parseVal(field, raw)
     clearTimeout(debounceTimers.current[key])
+    if (ghostable(setNum)) {
+      // prazno polje nezavršene serije = trenerov plan (sjena), ne brisanje iz baze
+      if (raw.trim() === '') { delete debounceTimers.current[key]; restorePlan(setNum, field); return }
+      markTyped(setNum, field)
+    }
+    const val = parseVal(field, raw)
     debounceTimers.current[key] = setTimeout(() => { delete debounceTimers.current[key]; commitField(setNum, field, val, false) }, 400)
   }
 
@@ -797,6 +868,8 @@ export function SetLogSection({ we, userId, isAdmin, weekNumber, onAggregateUpda
     valsRef.current[key] = raw
     clearTimeout(debounceTimers.current[key])
     delete debounceTimers.current[key]
+    // fokus i izlaz iz praznog polja (sjene) ne smije obrisati trenerov plan
+    if (ghostable(setNum) && raw.trim() === '') { restorePlan(setNum, field); return }
     commitField(setNum, field, parseVal(field, raw), true)
   }
 
@@ -808,6 +881,8 @@ export function SetLogSection({ we, userId, isAdmin, weekNumber, onAggregateUpda
   const commitField = (setNum: number, field: keyof SetLog, val: unknown, pushAgg: boolean) => {
     const updated = logsRef.current.map(s => s.set_number === setNum ? { ...s, [field]: val } : s)
     setLogs(updated)
+    // trener ručno mijenja kilažu serije: planerov raspon te serije više ne vrijedi
+    if (isAdmin && field === 'weight_kg') dropRange(setNum - 1)
     const key = fieldKey(setNum, String(field))
     const seq = markIntent(scope, key, val as FieldVal)
     // Persist silently in the background — no visual indicator, no extra re-renders
@@ -888,7 +963,8 @@ export function SetLogSection({ we, userId, isAdmin, weekNumber, onAggregateUpda
         ;(['weight_kg', 'reps', 'rpe'] as const).forEach(field => {
           const key = `${s.set_number}_${field}`
           if (debounceTimers.current[key]) return // nespremljene znamenke — ne diraj
-          next[key] = s[field] != null ? String(s[field]) : ''
+          // lifterova nezavršena serija: neupisano polje ostaje prazno, plan je sjena (placeholder)
+          next[key] = isGhost(s, field) ? '' : s[field] != null ? String(s[field]) : ''
         })
       })
       return next
@@ -941,7 +1017,10 @@ export function SetLogSection({ we, userId, isAdmin, weekNumber, onAggregateUpda
     if (!s) return
     const getLive = (field: keyof SetLog): string | number | null => {
       const k = `${setNum}_${String(field)}`
-      return valsRef.current[k] !== undefined ? parseVal(field, valsRef.current[k]) : (s[field] as string | number | null)
+      const v = valsRef.current[k]
+      // neupisano polje nezavršene serije: ✓ preuzima trenerov plan (sjenu)
+      if (!s.completed && !isAdmin && (v === undefined || v.trim() === '') && !typedRef.current[k]) return planValue(s, field)
+      return v !== undefined ? parseVal(field, v) : (s[field] as string | number | null)
     }
     const liveW = getLive('weight_kg'), liveR = getLive('reps'), liveE = getLive('rpe')
     if (!s.completed && (!liveW || !liveR)) return
@@ -953,6 +1032,7 @@ export function SetLogSection({ we, userId, isAdmin, weekNumber, onAggregateUpda
     })
 
     const after = cur.map(l => l.set_number === setNum ? { ...l, weight_kg: liveW as number | null, reps: liveR as string | null, rpe: liveE as number | null, completed: nowDone } : l)
+    if (nowDone) clearTyped(setNum) // odrađena serija pokazuje stvarne vrijednosti; oznake upisa više ne trebaju
     setLogs(after)
 
     const allDone = after.length > 0 && after.every(l => l.completed)
@@ -1022,11 +1102,13 @@ export function SetLogSection({ we, userId, isAdmin, weekNumber, onAggregateUpda
   const computed = useMemo(() => {
     const liveWeights = logs.map(l => {
       const lv = localVals[`${l.set_number}_weight_kg`]
-      if (lv !== undefined) { const n = parseFloat(lv); return Number.isFinite(n) ? n : null }
+      // prazno polje (sjena) = kilaža iz baze, tj. trenerov plan
+      if (lv !== undefined && lv.trim() !== '') { const n = parseFloat(lv); return Number.isFinite(n) ? n : null }
       return l.weight_kg
     })
     return computeWeights(liveWeights, planRows)
   }, [logs, planRows, localVals])
+  computedRef.current = computed
 
   // ostali ključevi set_plana (npr. zapis planera) ostaju
   const savePlan = (rows: SetPlanRow[]) => onAggregateUpdate({ set_plan: { ...(we.set_plan ?? {}), rows } })
@@ -1037,6 +1119,8 @@ export function SetLogSection({ we, userId, isAdmin, weekNumber, onAggregateUpda
     const comp = computeWeights(baseLogs.map(l => l.weight_kg), rows)
     const changed: { setNum: number; val: number | null }[] = []
     baseLogs.forEach((l, i) => {
+      // odrađena serija čuva stvarnu kilažu, a back-off koji je lifter sam upisao ostaje njegov
+      if (l.completed || (!isAdmin && typedRef.current[`${l.set_number}_weight_kg`])) return
       if (rows[i]?.mode === 'backoff' && comp[i] !== l.weight_kg) {
         changed.push({ setNum: l.set_number, val: comp[i] })
       }
@@ -1048,7 +1132,10 @@ export function SetLogSection({ we, userId, isAdmin, weekNumber, onAggregateUpda
     }))
     setLocalVals(prev => {
       const next = { ...prev }
-      changed.forEach(c => { next[`${c.setNum}_weight_kg`] = c.val != null ? String(c.val) : '' })
+      changed.forEach(c => {
+        const s = baseLogs.find(l => l.set_number === c.setNum)
+        next[`${c.setNum}_weight_kg`] = isGhost(s, 'weight_kg') ? '' : c.val != null ? String(c.val) : ''
+      })
       return next
     })
     for (const c of changed) {
@@ -1086,6 +1173,19 @@ export function SetLogSection({ we, userId, isAdmin, weekNumber, onAggregateUpda
     }
   }
 
+  // makni planerov raspon s reda i (trener je upisao jednu kilažu u klasičnom prikazu)
+  const dropRange = (i: number) => {
+    if (!planRowsRef.current[i]?.kgRange) return
+    const rows = planRowsRef.current.map((r, idx) => {
+      const base = r ?? defaultRow(idx)
+      if (idx !== i) return base
+      const { kgRange: _drop, ...rest } = base
+      return rest
+    })
+    setPlanRows(rows)
+    savePlan(rows)
+  }
+
   const updatePlanRow = (i: number, field: 'pct' | 'ref', val: number) => {
     const rows = planRowsRef.current.map((r, idx) => idx === i
       ? { ...(r ?? defaultRow(idx)), [field]: val }
@@ -1102,6 +1202,7 @@ export function SetLogSection({ we, userId, isAdmin, weekNumber, onAggregateUpda
   // Grid template lives in the <style> block below (class `slg-admin`/`slg-lifter`)
   // so a media query can tighten it on mobile — inline styles would override it.
   const gridClass = isAdmin ? 'slg-admin' : 'slg-lifter'
+  const range0 = rangeOf(we, 0)
   const cellStyle: React.CSSProperties = { display: 'flex', alignItems: 'center', justifyContent: 'center', borderRight: '1px solid var(--t-border)' }
   const inputStyle: React.CSSProperties = { width: '100%', background: 'transparent', border: 'none', borderBottom: '1px solid var(--t-border-hi)', color: '#f0f0f0', padding: '5px 6px', fontSize: '1rem', outline: 'none', fontFamily: 'var(--fm)', fontWeight: 700, textAlign: 'center', boxSizing: 'border-box' }
 
@@ -1114,7 +1215,7 @@ export function SetLogSection({ we, userId, isAdmin, weekNumber, onAggregateUpda
         </div>
         <div style={{ ...cellStyle, padding: '6px 2px' }}>
           <span className="slh-lbl" style={{ color: 'rgba(255,255,255,0.6)', letterSpacing: '0.14em', fontWeight: 700, fontFamily: 'var(--fm)' }}>
-            KG{we.planned_weight_kg ? ` · ${we.planned_weight_kg}` : ''}
+            KG{range0 ? ` · ${range0[0]}–${range0[1]}` : we.planned_weight_kg ? ` · ${we.planned_weight_kg}` : ''}
           </span>
         </div>
         <div style={{ ...cellStyle, padding: '6px 2px' }}>
@@ -1145,12 +1246,22 @@ export function SetLogSection({ we, userId, isAdmin, weekNumber, onAggregateUpda
         // enable ✓ from the live input values so it reacts the instant kg+reps are typed
         const lvW = localVals[`${log.set_number}_weight_kg`]
         const lvR = localVals[`${log.set_number}_reps`]
-        const hasW = lvW !== undefined ? lvW.trim() !== '' : log.weight_kg != null
-        const hasR = lvR !== undefined ? lvR.trim() !== '' : log.reps != null
-        const canComplete = !isAdmin && !log.completed && (!hasW || !hasR)
         const row = planRows[i] ?? defaultRow(i)
         const isBackoff = isAdmin && row.mode === 'backoff'
         const compVal = computed[i]
+        // odrađeni back-off: trener vidi upisanu kilažu, ne ponovni izračun
+        const boShown = log.completed && log.weight_kg != null ? log.weight_kg : compVal
+        // Sjena: lifterova nezavršena serija pokazuje trenerov plan sivo u praznom polju
+        const ghostOn = !isAdmin && !log.completed
+        const kgRange = ghostOn ? rangeOf(we, i) : null
+        const planKg = kgRange ? null : row.mode === 'backoff' ? (compVal ?? log.weight_kg) : log.weight_kg
+        const planReps = log.reps ?? we.planned_reps ?? null
+        const filled = (lv: string | undefined, plan: unknown, db: unknown) =>
+          lv !== undefined && lv.trim() !== '' ? true : ghostOn ? plan != null : lv !== undefined ? false : db != null
+        const hasW = filled(lvW, planKg, log.weight_kg)
+        const hasR = filled(lvR, planReps, log.reps)
+        const canComplete = !isAdmin && !log.completed && (!hasW || !hasR)
+        const ghostKg = kgRange ? `${kgRange[0]}–${kgRange[1]}` : ghostOn && planKg != null ? String(planKg) : null
         // Uloga serije za oznaku — vide je i lifter i trener. Top set je ★ u bazi,
         // backoff je način serije u set_planu; oboje postavlja upis projekcije.
         const setRole: 'top' | 'backoff' | null = log.is_top_set ? 'top' : row.mode === 'backoff' ? 'backoff' : null
@@ -1182,8 +1293,8 @@ export function SetLogSection({ we, userId, isAdmin, weekNumber, onAggregateUpda
               <div style={{ ...cellStyle, padding: '10px 12px', background: 'rgba(255,255,255,0.03)' }}>
                 {isBackoff ? (
                   <div style={{ display: 'flex', flexDirection: 'column' as const, alignItems: 'center', justifyContent: 'center', gap: '2px', width: '100%' }} title={`${row.pct}% od seta ${row.ref + 1}`}>
-                    <span style={{ fontSize: '1.2rem', fontWeight: 600, color: compVal != null ? '#fff' : 'var(--tp-mute)', fontFamily: 'var(--fd)', lineHeight: 1.05 }}>
-                      {compVal != null ? compVal : '—'}
+                    <span style={{ fontSize: '1.2rem', fontWeight: 600, color: boShown != null ? '#fff' : 'var(--tp-mute)', fontFamily: 'var(--fd)', lineHeight: 1.05 }}>
+                      {boShown != null ? boShown : '—'}
                     </span>
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: '2px', fontSize: '0.58rem', color: 'var(--tp-dim)', fontFamily: 'var(--fm)', fontWeight: 700, letterSpacing: '0.04em', background: 'var(--t-hi)', borderRadius: '3px', padding: '1px 4px' }}>
                       {row.pct > 100 ? <TrendingUp size={7} strokeWidth={2.5} /> : <TrendingDown size={7} strokeWidth={2.5} />}{row.pct}%
@@ -1196,12 +1307,13 @@ export function SetLogSection({ we, userId, isAdmin, weekNumber, onAggregateUpda
                     onChange={e => editField(log.set_number, 'weight_kg', e.target.value)}
                     onFocus={e => { focusedKey.current = `${log.set_number}_weight_kg`; e.target.style.borderBottomColor = 'rgba(255,255,255,0.5)' }}
                     onBlur={e => { focusedKey.current = null; e.target.style.borderBottomColor = 'rgba(255,255,255,0.15)'; flushField(log.set_number, 'weight_kg', e.target.value) }}
-                    placeholder={suggestWeight({
+                    placeholder={ghostKg ?? suggestWeight({
                       category: we.exercise?.category, exerciseName: we.exercise?.name, weekNumber,
-                      reps: localVals[`${log.set_number}_reps`] ?? log.reps ?? we.planned_reps,
-                      rpe: Number(localVals[`${log.set_number}_rpe`] ?? log.rpe ?? targetRpe) || null,
+                      reps: localVals[`${log.set_number}_reps`] || log.reps || we.planned_reps,
+                      rpe: Number(localVals[`${log.set_number}_rpe`] || log.rpe || targetRpe) || null,
                       isTopSet: !!log.is_top_set,
                     }) ?? (we.planned_weight_kg ? String(we.planned_weight_kg) : 'upiši')}
+                    title={kgRange ? `Trener: ${kgRange[0]}–${kgRange[1]} kg · upiši kilažu koju si digao` : undefined}
                     style={{ ...inputStyle, color: 'rgba(255,255,255,0.85)' }}
                   />
                 )}
@@ -1215,7 +1327,7 @@ export function SetLogSection({ we, userId, isAdmin, weekNumber, onAggregateUpda
                   onChange={e => editField(log.set_number, 'reps', e.target.value)}
                   onFocus={e => { focusedKey.current = `${log.set_number}_reps`; e.target.style.borderBottomColor = 'rgba(255,255,255,0.6)' }}
                   onBlur={e => { focusedKey.current = null; e.target.style.borderBottomColor = 'rgba(255,255,255,0.15)'; flushField(log.set_number, 'reps', e.target.value) }}
-                  placeholder={we.planned_reps != null ? String(we.planned_reps) : 'upiši'}
+                  placeholder={planReps != null ? String(planReps) : 'upiši'}
                   style={inputStyle}
                 />
               </div>
@@ -1233,7 +1345,7 @@ export function SetLogSection({ we, userId, isAdmin, weekNumber, onAggregateUpda
                   onChange={e => editField(log.set_number, 'rpe', e.target.value)}
                   onFocus={e => { focusedKey.current = `${log.set_number}_rpe`; e.target.style.borderBottomColor = 'rgba(250,204,21,0.7)' }}
                   onBlur={e => { focusedKey.current = null; e.target.style.borderBottomColor = 'rgba(255,255,255,0.15)'; flushField(log.set_number, 'rpe', e.target.value) }}
-                  placeholder={targetRpe ? String(targetRpe) : 'upiši'}
+                  placeholder={log.completed && !isAdmin ? '–' : log.rpe != null ? String(log.rpe) : targetRpe ? String(targetRpe) : 'upiši'}
                   style={{ ...inputStyle, color: log.rpe && targetRpe ? (Number(log.rpe) - Number(targetRpe) > 1 ? '#f87171' : Number(log.rpe) - Number(targetRpe) > 0 ? '#facc15' : '#4ade80') : '#e0e0e0' }}
                 />
               </div>
@@ -1253,7 +1365,7 @@ export function SetLogSection({ we, userId, isAdmin, weekNumber, onAggregateUpda
                     disabled={canComplete}
                     className="set-done-btn"
                     style={{ background: 'transparent', border: 'none', cursor: canComplete ? 'not-allowed' : 'pointer', padding: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', touchAction: 'manipulation' }}
-                    title={log.completed ? 'Poništi' : canComplete ? 'Unesi kg i reps' : 'Odrađeno'}>
+                    title={log.completed ? 'Poništi' : canComplete ? (kgRange && !hasW ? 'Upiši kilažu iz raspona' : 'Unesi kg i reps') : 'Odrađeno'}>
                     <div style={{ width: '26px', height: '26px', minWidth: '26px', minHeight: '26px', borderRadius: '50%', flexShrink: 0, border: log.completed ? 'none' : `1.5px solid ${canComplete ? 'var(--t-border)' : 'var(--t-border-hi)'}`, background: log.completed ? '#22c55e' : 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'all 0.18s cubic-bezier(0.16,1,0.3,1)', boxShadow: log.completed ? '0 0 12px rgba(34,197,94,0.45)' : 'none', opacity: canComplete ? 0.3 : 1 }}>
                       {log.completed && <Check size={13} color="#fff" strokeWidth={3} />}
                     </div>
@@ -1328,7 +1440,8 @@ export function SetLogSection({ we, userId, isAdmin, weekNumber, onAggregateUpda
               resolve wrongly, handing all free space to the first column. */
         .slg-admin  { grid-template-columns: 46px minmax(58px,4fr) minmax(50px,3fr) 80px 40px 40px; }
         .slg-lifter { grid-template-columns: 46px minmax(64px,4fr) minmax(56px,3fr) 88px 48px; }
-        .set-log-row input::placeholder { color: rgba(255,255,255,0.55); font-style: italic; letter-spacing: 0.05em; font-size: 0.7rem; }
+        /* sjena: trenerov plan u praznom polju, sivo i manje od upisane vrijednosti */
+        .set-log-row input::placeholder { color: var(--tp-mute); opacity: 1; font-style: italic; font-weight: 600; letter-spacing: 0.03em; font-size: 0.74rem; }
         /* Header labels: 9px floor — Android WebViews render sub-8px text unreliably */
         .slh-lbl { font-size: 9px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .set-done-btn { -webkit-tap-highlight-color: transparent; }
@@ -1586,7 +1699,10 @@ export function ExerciseRow({ we, isAdmin, userId, weekNumber, dayName, blockId,
             </div>
             <div className="tp-plan">
               {(we.planned_sets || we.planned_reps) && <b>{we.planned_sets}×{we.planned_reps}</b>}
-              {we.planned_weight_kg && <b>{we.planned_weight_kg}<small>kg</small></b>}
+              {(() => {
+                const r0 = rangeOf(we, 0) // trenerov raspon prve serije: "140–150 kg"
+                return r0 ? <b>{r0[0]}–{r0[1]}<small>kg</small></b> : we.planned_weight_kg ? <b>{we.planned_weight_kg}<small>kg</small></b> : null
+              })()}
               {(we.target_rpe ?? we.planned_rpe) && <span>RPE {we.target_rpe ?? we.planned_rpe}</span>}
               {!!we._tonnage && we._tonnage > 0 && <span>ukupno {we._tonnage.toLocaleString('hr-HR')} kg</span>}
             </div>
