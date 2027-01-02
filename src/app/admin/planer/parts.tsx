@@ -2,8 +2,8 @@
 // Walterovi dodaci u klasičnom editoru: serije s formulama, opis vježbe,
 // tjedni volumen, prijedlozi pomoćnih, izbornik tjedna i ispis.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
-import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
-import { ArrowUpRight, ChevronLeft, ChevronRight, Copy, Layers, Loader2, Lock, MoreHorizontal, Pencil, Plus, Printer, RotateCcw, SlidersHorizontal, Trash2, X } from 'lucide-react'
+import { ArrowUpRight, ChevronLeft, ChevronRight, Copy, Layers, Loader2, Lock, MessageSquare, MoreHorizontal, Pencil, Plus, Printer, RotateCcw, SlidersHorizontal, Trash2, X } from 'lucide-react'
+import { ActionMenu } from '@/components/ui/action-menu'
 import { Collapse } from '@/components/ui/collapse'
 import {
   WEEKLY_SETS, resolveSets, rowLabels, isManual, canMakeBackoff, fmtFactor, parseKgInput, kgRangeText,
@@ -13,7 +13,7 @@ import type { Week, Workout, WorkoutExercise } from '../../training/types'
 import type { AnchorCtl, AnchorKind } from '../../training/planner-slots'
 import { groupLabel, volumeGroup } from './catalog'
 import { itemOfWe, metaOf, impactOfWe, suggestionsForDay, weekVolumeOf, sortedDays, sortedExercises } from './classic'
-import { METHOD_LABEL, PRIORITIES, calcOf, defaultK, exerciseE1rm, type PBlock, type PExercise, type Priority } from './model'
+import { METHOD_LABEL, PRIORITIES, calcOf, defaultK, exerciseE1rm, itemPct, type PBlock, type PExercise, type Priority } from './model'
 import { addRow, type EntrySnap } from './plan-store'
 import { LevelBadge, kgText, numText, parseNum } from './ui'
 import { useWalterCtx } from './walter-ctx'
@@ -72,6 +72,7 @@ export function PlanSets({ we, workout, fallback }: { we: WorkoutExercise; worko
   const res = resolveSets(ex.rows, calcOf(ex, w.settings))
   const labels = rowLabels(ex.rows, ex.method)
   const e1 = exerciseE1rm(ex, w.settings)
+  const pct = itemPct(ex.item, w.settings)
   const lift = volumeGroup(ex.item.group) !== 'ACC'
   const edit = (fn: (e: PExercise) => void) => { w.store.edit(we, workout, fn) }
   const setRow = (i: number, patch: Partial<SetRow>) => edit(e => { e.rows[i] = { ...e.rows[i], ...patch } })
@@ -112,6 +113,14 @@ export function PlanSets({ we, workout, fallback }: { we: WorkoutExercise; worko
         </div>
       </dl>
 
+      {/* prioritet vrijedi za cijelu vježbu: u uskom prikazu stoji jednom, iznad serija */}
+      <label className="pl-pri-m">
+        <span className="tp-label">Prioritet</span>
+        <select className="pl-sel" value={ex.priority} onChange={e => { const p = e.target.value as Priority; edit(x => { x.priority = p }) }}>
+          {PRIORITIES.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}
+        </select>
+      </label>
+
       <div className="pl-tbl-wrap">
         <table className="pl-tbl">
           <colgroup>
@@ -139,15 +148,15 @@ export function PlanSets({ we, workout, fallback }: { we: WorkoutExercise; worko
               const custom = isManual(r) || !!r.f
               const role = flat ? `Radna ${i + 1}` : `${isTop ? 'Top set' : 'Back-off'} ${nth(labels[i])}`
               return (
-                <tr key={i} className={!flat && isTop ? 'is-top' : undefined}>
+                <tr key={i} className={(!flat && isTop ? 'is-top' : '') + (rs?.e1rm == null ? ' no-e1' : '')}>
                   <td className="pl-tn">{i + 1}</td>
-                  <td>
+                  <td className="a-pri">
                     <select className="pl-sel" value={ex.priority} aria-label={`Prioritet serije ${i + 1}`} title="Prioritet vrijedi za sve serije vježbe"
                       onChange={e => { const p = e.target.value as Priority; edit(x => { x.priority = p }) }}>
                       {PRIORITIES.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}
                     </select>
                   </td>
-                  <td>
+                  <td className="a-set">
                     {flat ? <span className="pl-role-t">{role}</span> : (
                       // kao u Walterovom planeru: uključen = back-off, isključen = top set
                       <button type="button" role="switch" aria-checked={!isTop} aria-label={`Back-off, serija ${i + 1}`}
@@ -159,29 +168,29 @@ export function PlanSets({ we, workout, fallback }: { we: WorkoutExercise; worko
                       </button>
                     )}
                   </td>
-                  <td>
+                  <td className="a-reps" data-l="Pon.">
                     <PlanInput value={r.reps != null ? String(r.reps) : ''} placeholder="pon." mode="numeric" label={`Ponavljanja serije ${i + 1}`}
                       onCommit={v => { const n = parseNum(v); setRow(i, { reps: n != null && n >= 1 ? Math.round(n) : null }) }} />
                   </td>
-                  <td>
+                  <td className="a-rpe" data-l="RPE">
                     <PlanInput value={numText(r.rpe)} placeholder="—" label={`RPE serije ${i + 1}`}
                       onCommit={v => { const n = parseNum(v); setRow(i, { rpe: n != null && n >= 1 && n <= 10 ? Math.round(n * 2) / 2 : null }) }} />
                   </td>
-                  <td>
+                  <td className="a-kg" data-l="Kg">
                     <PlanInput value={kgRangeText(rs?.kg, rs?.kgMax)} placeholder="kg" label={`Kilaža serije ${i + 1} (raspon: 140-150)`}
                       className={rs?.auto ? 'auto' : rs?.kgMax != null ? 'rng' : ''} onCommit={v => commitKg(i, v)} />
                   </td>
-                  <td>
+                  <td className="a-undo">
                     <button type="button" className="pl-x" disabled={!custom} title="Vrati izračun (makni ručnu kilažu i formulu)" aria-label={`Vrati izračun serije ${i + 1}`}
                       onClick={() => setRow(i, { kg: null, kgMax: null, manual: false, f: null })}><RotateCcw size={12} /></button>
                   </td>
-                  <td className="pl-e1">{rs?.e1rm != null ? kgText(rs.e1rm) : '–'}</td>
-                  <td>
+                  <td className="pl-e1" data-l="e1RM">{rs?.e1rm != null ? kgText(rs.e1rm) : '–'}</td>
+                  <td className="a-f">
                     <button type="button" className="pl-f" onClick={() => w.openFormula(we, workout, i)} title="Izmijeni formulu serije">
                       <span>{rs?.formula ?? '—'}</span><Pencil size={11} aria-hidden />
                     </button>
                   </td>
-                  <td>
+                  <td className="a-x">
                     <button type="button" className="pl-x" disabled={!canRemove(i)} onClick={() => edit(e => { e.rows.splice(i, 1) })}
                       aria-label={`Ukloni seriju ${i + 1}`} title="Ukloni seriju"><X size={13} /></button>
                   </td>
@@ -197,12 +206,13 @@ export function PlanSets({ we, workout, fallback }: { we: WorkoutExercise; worko
         <button type="button" className="te-sets" onClick={() => w.openExerciseSettings(we, workout)} title="Metoda, K i zamor za cijelu vježbu">
           <SlidersHorizontal size={12} /> Formula vježbe
         </button>
-        <span>
-          {lift && e1 != null ? `e1RM ${kgText(e1)} kg · ` : ''}
-          {flat
-            ? (e1 != null ? 'Ravne serije · ljubičasto = iz e1RM-a i RPE tablice, upisana kilaža ima prednost' : 'Ravne serije · kilaže upisuješ ručno')
-            : 'Prekidač: back-off / top set · ljubičasto = izračunato'} · raspon: upiši 140-150 · formula u redu mijenja samo tu seriju
-        </span>
+        {/* iz čega se računa; klik vodi na e1RM i postotak varijacije */}
+        {lift && (
+          <button type="button" className="pl-link" onClick={w.openSettings} title="Promijeni e1RM ili postotak varijacije za ovaj blok">
+            {e1 != null ? `e1RM ${kgText(e1)} kg${pct != null && pct !== 100 ? ` · ${numText(pct)} % od 1RM-a` : ''}` : 'Upiši e1RM bloka'}
+          </button>
+        )}
+        <span className="pl-sets-tip">{flat && e1 == null ? 'Kilaže upisuješ ručno.' : 'Ljubičasto je izračunato.'} Raspon upiši kao 140-150.</span>
       </div>
     </div>
   )
@@ -287,25 +297,23 @@ export function WeekVolume({ week }: { week: Week }) {
   )
 }
 
-export function WeekMenu({ week, acts }: { week: Week; acts: { copy: () => void; remove: () => void } }) {
+export function WeekMenu({ week, acts }: { week: Week; acts: { note: () => void; copy: () => void; remove: () => void } }) {
   const w = useWalterCtx()
+  const hasNote = !!week.notes?.trim()
   return (
-    <span className="pl-menu-wrap" onClick={e => e.stopPropagation()} onKeyDown={e => e.stopPropagation()}>
-      {/* bez portala: klikovi moraju stati ovdje, inače otvaraju/zatvaraju tjedan */}
-      <DropdownMenu.Root modal={false}>
-        <DropdownMenu.Trigger asChild>
-          <button type="button" className="tp-icon" title="Kopiraj, ispiši ili obriši tjedan" aria-label={`Još za tjedan ${week.week_number}`}><MoreHorizontal size={15} /></button>
-        </DropdownMenu.Trigger>
-        <DropdownMenu.Content className="ui-menu" side="bottom" align="end" sideOffset={6} collisionPadding={12} style={{ minWidth: 230, padding: '6px 0' }}>
-          <DropdownMenu.Item className="ui-item" onSelect={acts.copy}><Copy size={14} /> Kopiraj tjedan</DropdownMenu.Item>
-          <DropdownMenu.Item className="ui-item" onSelect={() => w.copyWeekToBlock(week)}><Copy size={14} /> Kopiraj u drugi blok…</DropdownMenu.Item>
-          <DropdownMenu.Item className="ui-item" onSelect={() => w.openAcc(week)}><Layers size={14} /> Pomoćne po skupinama</DropdownMenu.Item>
-          <DropdownMenu.Item className="ui-item" onSelect={() => w.printWeek(week)}><Printer size={14} /> Ispis tjedna</DropdownMenu.Item>
-          <DropdownMenu.Separator className="ui-sep" />
-          <DropdownMenu.Item className="ui-item danger" onSelect={acts.remove}><Trash2 size={14} /> Obriši tjedan</DropdownMenu.Item>
-        </DropdownMenu.Content>
-      </DropdownMenu.Root>
-    </span>
+    <ActionMenu title={`Tjedan ${week.week_number}`} items={[
+      { label: hasNote ? 'Uredi komentar tjedna' : 'Dodaj komentar tjedna', icon: <MessageSquare size={14} />, onSelect: acts.note },
+      { label: 'Pomoćne po skupinama', icon: <Layers size={14} />, onSelect: () => w.openAcc(week) },
+      { label: 'Ispis tjedna', icon: <Printer size={14} />, onSelect: () => w.printWeek(week) },
+      'sep',
+      { label: 'Kopiraj tjedan', icon: <Copy size={14} />, onSelect: acts.copy },
+      { label: 'Kopiraj u drugi blok…', icon: <Copy size={14} />, onSelect: () => w.copyWeekToBlock(week) },
+      'sep',
+      { label: 'Obriši tjedan', icon: <Trash2 size={14} />, danger: true, onSelect: acts.remove },
+    ]}>
+      {/* na mobitelu gumb komentara ne stane u red: točka na ••• kaže da komentar postoji */}
+      <button type="button" className={'tp-icon' + (hasNote ? ' dot' : '')} title="Komentar, ispis, kopija ili brisanje tjedna" aria-label={`Još za tjedan ${week.week_number}`}><MoreHorizontal size={15} /></button>
+    </ActionMenu>
   )
 }
 
@@ -421,9 +429,6 @@ export function WeekContent({ week, days }: { week: Week; days: React.ReactNode 
           <button type="button" aria-pressed={view === 'pregled'} onClick={() => setView('pregled')}>Cijeli tjedan</button>
           <button type="button" aria-pressed={view === 'dani'} onClick={() => setView('dani')}>Uredi serije</button>
         </div>
-        <button type="button" className="pl-wk-print" onClick={() => w.printWeek(week)} title={`Ispis tjedna W${week.week_number}`}>
-          <Printer size={13} aria-hidden /> Ispis tjedna
-        </button>
       </div>
       <WeekVolume week={week} />
       {view === 'pregled' ? (
@@ -447,7 +452,7 @@ function DayColumn({ workout, index, onOpen }: { workout: Workout; index: number
           <b>D{index + 1}</b><span>{workout.day_name}</span>
         </button>
         <button type="button" className="pl-col-n" onClick={() => onOpen()} title="Uredi serije dana">{sets} serija <ArrowUpRight size={11} aria-hidden /></button>
-        <button type="button" className="tp-icon" onClick={() => w.copyDayToBlock(workout)} title="Kopiraj dan…" aria-label={`Kopiraj ${workout.day_name}`}><Copy size={13} /></button>
+        <button type="button" className="tp-icon pl-col-copy" onClick={() => w.copyDayToBlock(workout)} title="Kopiraj dan…" aria-label={`Kopiraj ${workout.day_name}`}><Copy size={13} /></button>
       </header>
       {exs.length > 0 ? (
         <table className="pl-mini">

@@ -119,7 +119,9 @@
 .lwl-admin-os .pl-f svg { flex-shrink: 0; color: var(--tp-mute); }
 @media (hover: hover) { .lwl-admin-os .pl-f:hover { border-color: #fff; color: #fff; } }
 .lwl-admin-os .pl-sets-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 10px 4px 2px; font-size: 0.7rem; color: var(--tp-mute); }
-.lwl-admin-os .pl-sets-foot > span { margin-left: 6px; }
+.lwl-admin-os .pl-sets-foot .pl-link { margin-left: 8px; font-weight: 700; }
+.lwl-admin-os .pl-sets-foot .pl-sets-tip { margin-left: auto; }
+.lwl-admin-os .pl-pri-m { display: none; }
 
 /* ── tjedan: radne serije (kartica po liftu: broj, traka, cilj i stanje) ── */
 .lwl-admin-os .pl-vol {
@@ -151,7 +153,6 @@
 .lwl-admin-os .pl-vbar-f { position: absolute; top: 0; bottom: 0; left: 0; border-radius: 999px; background: var(--pl-ok); opacity: 0.7; }
 .lwl-admin-os .pl-vol-c:is(.ispod, .iznad) .pl-vbar-f { background: var(--pl-warn); }
 .lwl-admin-os .pl-vbar-d { position: absolute; top: 50%; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: var(--text, #f5f4f1); box-shadow: 0 0 0 2px var(--tp-well); }
-.lwl-admin-os .pl-menu-wrap { display: contents; }
 
 /* ── otvoreni tjedan: kartice tjedana i prikaz ── */
 .lwl-admin-os .tp-week, .lwl-admin-os .tp-wo, .lwl-admin-os .tp-ex { scroll-margin-top: 84px; }
@@ -186,13 +187,6 @@
 @media (hover: hover) { .lwl-admin-os .pl-seg button:hover { background: var(--t-s3); color: #fff; } }
 .lwl-admin-os .pl-seg button[aria-pressed="true"] { background: #fff; color: #000; }
 .lwl-admin-os .pl-seg button:focus-visible { outline-offset: -3px !important; }
-.lwl-admin-os .pl-wk-print {
-  display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 38px; padding: 0 14px;
-  border: 1px solid var(--tp-edge-hi); border-radius: var(--t-r-sm); background: transparent; color: var(--tp-dim);
-  font-size: 0.6rem; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; white-space: nowrap; cursor: pointer;
-  transition: background 0.2s, color 0.2s;
-}
-@media (hover: hover) { .lwl-admin-os .pl-wk-print:hover { background: var(--t-s3); color: #fff; } }
 
 /* ── tjedni pregled: dani u jednako punim redovima (4 dana → 2 + 2); broj stupaca računa useDayCols (parts.tsx) ── */
 .lwl-admin-os .pl-cols { display: grid; grid-template-columns: repeat(var(--pl-cols, 2), minmax(0, 1fr)); gap: 14px; }
@@ -262,7 +256,7 @@
 .lwl-admin-os .pl-mini td:last-child { padding-right: 18px; }
 /* top set: oznaka bijela i tanka ljubičasta crta, kao u tablici serija */
 .lwl-admin-os .pl-mini-r.top td:first-child { color: #fff; box-shadow: inset 2px 0 0 var(--tp-vio); }
-.lwl-admin-os .pl-mini td.kg { font-weight: 700; }
+.lwl-admin-os .pl-mini td.kg { font-weight: 700; white-space: nowrap; }
 .lwl-admin-os .pl-mini td.auto { font-weight: 700; color: var(--accent); }
 .lwl-admin-os .pl-mini td.e1 { font-weight: 600; color: var(--pl-ok); }
 .lwl-admin-os .pl-mini td.nil { font-weight: 400; color: var(--pl-faint); }
@@ -427,13 +421,107 @@
   .lwl-admin-os .pl-vol > .pl-vol-c { grid-column: span 2; }
   .lwl-admin-os .pl-vol > .pl-vol-c:is(.acc, .total) { grid-column: span 3; }
 }
+/* mobitel: jedan okvir s redovima umjesto pet kartica */
 @container plweek (max-width: 540px) {
-  .lwl-admin-os .pl-vol > .pl-vol-c { grid-column: span 3; }
-  .lwl-admin-os .pl-vol > .pl-vol-c.total { grid-column: 1 / -1; }
+  .lwl-admin-os .pl-vol { gap: 0; border: 1px solid var(--tp-edge); border-radius: var(--t-r-sm); background: var(--tp-raise); }
+  .lwl-admin-os .pl-vol-h { padding: 11px 14px 2px; }
+  .lwl-admin-os .pl-vol > .pl-vol-c { border: 0; background: none; box-shadow: none; }
+  .lwl-admin-os .pl-vol > .pl-vol-c:not(.acc, .total) {
+    display: grid; grid-column: 1 / -1; grid-template-columns: 26px minmax(0, 1fr) auto 30px; align-items: center; gap: 7px 10px; padding: 9px 14px 11px; border-bottom: 1px solid var(--tp-line);
+  }
+  .lwl-admin-os .pl-vol-c:not(.acc, .total) :is(.pl-vol-top, .pl-vol-sub) { display: contents; }
+  .lwl-admin-os .pl-vol-c:not(.acc, .total) :is(small, i, em, b) { grid-row: 1; }
+  .lwl-admin-os .pl-vol-c:not(.acc, .total) b { grid-column: 4; margin: 0; font-size: 1.4rem; text-align: right; }
+  .lwl-admin-os .pl-vol-c:not(.acc, .total) em { grid-column: 3; font-size: 0.74rem; }
+  .lwl-admin-os .pl-vol-c:not(.acc, .total) .pl-vbar { grid-column: 1 / 3; }
+  .lwl-admin-os .pl-vol-c:not(.acc, .total) .pl-vol-sub > span { grid-column: 3 / 5; font-size: 0.74rem; text-align: right; }
+  .lwl-admin-os .pl-vol > .pl-vol-c:is(.acc, .total) { flex-direction: row; align-items: center; grid-column: span 3; min-height: 48px; padding: 8px 14px; }
+  .lwl-admin-os .pl-vol-c:is(.acc, .total) .pl-vol-top { flex: 1; align-items: center; }
+  .lwl-admin-os .pl-vol-c:is(.acc, .total) .pl-vol-sub > span { display: none; }
+  .lwl-admin-os .pl-vol-c:is(.acc, .total) b { font-size: 1.4rem; }
+  .lwl-admin-os .pl-vol > .pl-vol-c.total { border-left: 1px solid var(--tp-line); }
 }
+
+/* ── serije u uskom prikazu (mobitel, uzak stupac): red tablice postaje kartica, ništa se ne povlači u stranu ── */
+.lwl-admin-os .pl-sets { container: plsets / inline-size; }
+@container plsets (max-width: 759px) {
+  .lwl-admin-os .pl-pri-m { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+  .lwl-admin-os .pl-pri-m .pl-sel { width: min(200px, 60%); height: 42px; font-size: 16px; }
+  .lwl-admin-os .pl-tbl-wrap { overflow: visible; border: 0; background: none; }
+  .lwl-admin-os .pl-tbl, .lwl-admin-os .pl-tbl td { display: block; min-width: 0; }
+  .lwl-admin-os .pl-tbl :is(colgroup, thead, .pl-tn, .a-pri) { display: none; }
+  .lwl-admin-os .pl-tbl tbody { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 8px; }
+  .lwl-admin-os .pl-tbl tbody tr {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.5fr) 42px; grid-template-areas: "set set set x" "reps rpe kg kg" "f f e1 undo";
+    align-items: end; gap: 4px 8px; padding: 2px 6px 4px 12px; border: 1px solid var(--tp-edge); border-radius: var(--t-r-sm); background: var(--tp-raise);
+  }
+  .lwl-admin-os .pl-tbl tbody tr.is-top { box-shadow: inset 3px 0 0 var(--tp-vio); }
+  .lwl-admin-os .pl-tbl tbody td { padding: 0; border: 0; text-align: left; }
+  .lwl-admin-os .pl-tbl td[data-l]::before { content: attr(data-l); display: block; margin-bottom: 5px; font-size: 0.56rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--tp-mute); }
+  .lwl-admin-os .pl-tbl .a-set { grid-area: set; align-self: center; }
+  .lwl-admin-os .pl-tbl .a-reps { grid-area: reps; }
+  .lwl-admin-os .pl-tbl .a-rpe { grid-area: rpe; }
+  .lwl-admin-os .pl-tbl .a-kg { grid-area: kg; }
+  .lwl-admin-os .pl-tbl .a-kg { padding-right: 6px; }
+  .lwl-admin-os .pl-tbl .a-f { grid-area: f; }
+  .lwl-admin-os .pl-tbl .no-e1 .a-f { grid-column: 1 / 4; }
+  .lwl-admin-os .pl-tbl .no-e1 .pl-e1 { display: none; }
+  .lwl-admin-os .pl-tbl .a-undo { grid-area: undo; }
+  .lwl-admin-os .pl-tbl .a-x { grid-area: x; align-self: center; }
+  .lwl-admin-os .pl-tbl td.pl-e1 { display: flex; align-items: baseline; justify-content: flex-end; gap: 8px; grid-area: e1; align-self: center; }
+  .lwl-admin-os .pl-tbl td.pl-e1::before { margin: 0; }
+  .lwl-admin-os .pl-tbl .pl-sw { flex-direction: row; gap: 10px; height: 42px; }
+  .lwl-admin-os .pl-tbl .pl-role-t { font-size: 0.8rem; }
+  .lwl-admin-os .pl-tbl .a-set > .pl-role-t { display: flex; align-items: center; height: 42px; }
+  /* 16 px: ispod toga iOS pri dodiru zumira cijelu stranicu */
+  .lwl-admin-os .pl-tbl :is(input, input.rng) { height: 44px; font-size: 1.1rem; letter-spacing: 0; }
+  /* formula je miran red teksta, ne još jedno polje */
+  .lwl-admin-os .pl-tbl .pl-f { justify-content: flex-start; height: 40px; padding: 0; border: 0; background: none; font-size: 0.78rem; }
+  .lwl-admin-os .pl-tbl .pl-x { width: 42px; height: 42px; margin: 0; }
+  .lwl-admin-os .pl-tbl .a-undo .pl-x:disabled { visibility: hidden; }
+  .lwl-admin-os .pl-tbl .a-undo .pl-x { color: #fff; }
+}
+@container plsets (max-width: 480px) {
+  /* isto pišu red ispod naziva vježbe i kartica iza oznake L */
+  .lwl-admin-os .pl-sets > .pl-info { display: none; }
+  .lwl-admin-os .pl-sets-foot { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 10px 0 2px; }
+  .lwl-admin-os .pl-sets-foot .te-sets { justify-content: center; height: 42px; padding: 0 6px; letter-spacing: 0.04em; white-space: nowrap; }
+  .lwl-admin-os .pl-sets-foot :is(.pl-link, .pl-sets-tip) { grid-column: 1 / -1; margin: 0; }
+  .lwl-admin-os .pl-sets-foot .pl-link { min-height: 32px; font-size: 0.78rem; }
+}
+
+/* ── postotci varijacija (Postavke bloka) ── */
+.lwl-admin-os .pl-pct { flex-shrink: 0; margin: 0; padding: 0; border: 1px solid var(--tp-edge); border-radius: var(--t-r-sm); background: var(--tp-well); list-style: none; }
+.lwl-admin-os .pl-pct li { display: grid; grid-template-columns: minmax(0, 1fr) 92px 36px; align-items: center; gap: 8px; padding: 8px 8px 8px 14px; }
+.lwl-admin-os .pl-pct li + li { border-top: 1px solid var(--tp-line); }
+.lwl-admin-os .pl-pct-n { min-width: 0; font-size: 0.86rem; font-weight: 700; line-height: 1.3; color: #fff; }
+.lwl-admin-os .pl-pct-n small { display: block; margin-top: 2px; font-size: 0.72rem; font-weight: 500; color: var(--tp-mute); }
+.lwl-admin-os .pl-pct-in { display: flex; align-items: center; height: 42px; box-sizing: border-box; padding-right: 10px; border: 1px solid var(--t-border-hi); border-radius: var(--t-r-sm); background: var(--t-s2); transition: border-color 0.2s; }
+.lwl-admin-os .pl-pct-in:focus-within { border-color: #fff; }
+.lwl-admin-os .pl-pct-in.own { border-color: var(--tp-vio); }
+.lwl-admin-os .pl-pct-in.bad { border-color: var(--danger); }
+.lwl-admin-os .pl-pct-in input { width: 100%; min-width: 0; height: 100%; padding: 0 6px 0 10px; border: 0; background: none; color: #fff; font-family: var(--fd); font-size: 1.1rem; font-weight: 600; text-align: right; outline: none; }
+.lwl-admin-os .pl-pct-in input:focus-visible { outline: none !important; box-shadow: none !important; }
+.lwl-admin-os .pl-pct-in input::placeholder { color: var(--tp-mute); }
+.lwl-admin-os .pl-pct-in i { font-style: normal; font-size: 0.8rem; font-weight: 600; color: var(--tp-mute); }
+.lwl-admin-os .pl-pct .pl-x { width: 36px; height: 36px; }
+.lwl-admin-os .pl-pct-add { flex-shrink: 0; height: 44px; font-size: 0.86rem; color: var(--tp-dim); cursor: pointer; }
 
 @media (max-width: 640px) {
   .lwl-admin-os .pl-grid2, .lwl-admin-os .pl-grid3 { grid-template-columns: 1fr; }
+  /* tri kratka broja stanu jedan do drugoga */
+  .lwl-admin-os .pl-grid3.pl-e1rm { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .lwl-admin-os .pl-e1rm .pl-input { padding: 0 8px; text-align: center; }
+  .lwl-admin-os .pl-input { font-size: 16px; }
+  .lwl-admin-os .pl-wk-back { display: none; }
+  .lwl-admin-os :is(.pl-wk-tab, .pl-seg button) { height: 44px; }
+  .lwl-admin-os .pl-col-add { padding: 14px 0; }
+  /* kopiranje dana i uklanjanje vježbe ovdje su premali za prst; oboje je u „Uredi serije” › ••• */
+  .lwl-admin-os :is(.pl-col-copy, .pl-mini-del) { display: none; }
+  .lwl-admin-os .pl-col-h { min-height: 42px; padding: 10px 14px; }
+  .lwl-admin-os .pl-mini-h th > div { padding: 11px 14px; }
+  .lwl-admin-os .pl-mini td { padding: 8px 4px; }
+  .lwl-admin-os :is(.pl-mini thead th, .pl-mini td):first-child { padding-left: 14px; }
   .lwl-admin-os .pl-cat-item { grid-template-columns: 1fr auto 18px; }
   .lwl-admin-os .pl-cat-mus { grid-column: 1 / -1; grid-row: 2; }
   .lwl-admin-os .pl-cat-item .pl-overlap { grid-column: 1 / -1; grid-row: 3; }
@@ -448,7 +536,6 @@
   .lwl-admin-os .pl-col { scroll-snap-align: start; }
   .lwl-admin-os .pl-seg { margin-left: 0; width: 100%; }
   .lwl-admin-os .pl-seg button { flex: 1; }
-  .lwl-admin-os .pl-wk-print { width: 100%; }
   .lwl-admin-os .pl-info { grid-template-columns: 1fr; }
   .lwl-admin-os .pl-info.pl-info--4, .lwl-admin-os .pl-info.pl-info--3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .lwl-admin-os .pl-acc-t th, .lwl-admin-os .pl-acc-t td { padding: 9px 6px; }

@@ -3,7 +3,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  CATALOG, ACC_GROUPS, itemsOf, describeExercise, nextTraining, whenLabel, possibleImpact, nextSbdWithin3, accSuggestions,
+  CATALOG, ACC_GROUPS, itemsOf, describeExercise, nextTraining, whenLabel, possibleImpact, nextSbdWithin3, accSuggestions, parsePct, pctOf,
 } from '../src/app/admin/planer/catalog.ts'
 
 const day = (date, dayName, exercises) => ({ date, dayName, exercises })
@@ -79,4 +79,14 @@ test('postotci varijacija u planeru jednaki su Projekcijama (lift-variations.ts)
   for (const i of CATALOG.filter(c => (c.group === 'SQ' || c.group === 'BP' || c.group === 'DL') && c.pct !== 100)) {
     assert.equal(pctForExercise(i.db ?? i.name), i.pct, i.name)
   }
+})
+
+test('postotak varijacije: trenerov za blok ima prednost, inače katalog', () => {
+  const own = parsePct({ 'bp-3s': 91.5, sq: 80, 'sq-pause': 'x', 'dl-rdl': 20, 'dl-trap': 130 })
+  assert.deepEqual(own, { 'bp-3s': 91.5, sq: 80, 'dl-trap': 130 }) // tekst i vrijednosti izvan 30–130 otpadaju
+  assert.equal(pctOf(item('bp-3s'), own), 91.5)
+  assert.equal(pctOf(item('sq-pause'), own), 93)
+  assert.equal(pctOf(item('sq'), own), 100) // natjecateljski lift je uvijek 100
+  assert.equal(pctOf({ key: 'db:1' }, own), null) // varijacija bez postotka
+  assert.deepEqual([null, undefined, [], 'x', 5].map(parsePct), [{}, {}, {}, {}, {}])
 })

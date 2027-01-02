@@ -33,6 +33,20 @@ export type CatalogItem = {
   note?: string
 }
 
+/** Dopušteni raspon postotka varijacije (trap bar prelazi 100). */
+export const PCT_MIN = 30
+export const PCT_MAX = 130
+
+/** Postotci varijacija zadani za blok (blocks.planner.pct): ključ kataloga → %; neispravne vrijednosti se preskaču. */
+export function parsePct(raw: unknown): Record<string, number> {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {}
+  return Object.fromEntries(Object.entries(raw).filter(([, v]) => typeof v === 'number' && v >= PCT_MIN && v <= PCT_MAX)) as Record<string, number>
+}
+
+/** Postotak varijacije u bloku: trenerov ako ga je zadao, inače iz kataloga. Natjecateljski lift je uvijek 100. */
+export const pctOf = (item: Pick<CatalogItem, 'key' | 'pct'>, own: Record<string, number>): number | null =>
+  (item.pct == null ? null : item.pct === 100 ? 100 : own[item.key] ?? item.pct)
+
 export type GroupInfo = { id: GroupId; label: string; lift?: Lift; blurb: string }
 
 /** SBD liftovi, pa mišićne skupine redom kojim ih planer nudi. */

@@ -29,7 +29,7 @@ export const CHAPTERS: Chapter[] = [
       'Top set = e1RM × udio iz RPE tablice. 5 @7 s e1RM-om 200 kg: 200 × 0,786 ≈ 157,5 kg.',
       'e1RM = kg ÷ udio iz tablice. Za 150 kg × 5 @8 dobiješ 150 ÷ 0,811 ≈ 185 kg. Stupac e1RM prikazuje procjenu iz unesene serije na 0,1 kg.',
       'Kod varijacije procjena vrijedi za tu varijaciju. Planirani RPE daje plansku procjenu.',
-      'Varijacija računa iz e1RM-a natjecateljskog lifta × postotak varijacije (npr. bench s pauzom 3 s 95 %), kao Projekcije. Tako se računaju i njene ravne serije.',
+      'Varijacija računa iz e1RM-a natjecateljskog lifta × postotak varijacije (npr. bench s pauzom 3 s 95 %). Tako se računaju i njene ravne serije. Postotak mijenjaš po bloku: Postavke bloka › Postotci varijacija.',
       'Tablica ide od RPE 5 do 10 i do 7 ponavljanja. Izvan nje kilažu upisuješ ručno.',
       'Raspon umjesto jedne kilaže: upiši 140-150 u polje Kg ili odaberi Formula › Raspon kilaže (slider). Lifter vidi 140–150 kao sivu sjenu i upisuje stvarnu kilažu; back-off računa od nje.',
       'Fiksni pad: back-off = top set × 0,90.',

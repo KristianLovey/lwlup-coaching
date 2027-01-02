@@ -321,6 +321,7 @@ button.tp-card { cursor: pointer; text-align: left; transition: border-color 0.2
 @media (prefers-reduced-motion: reduce) { .tp-lock, .tp-ex-ok { animation: none; } }
 
 /* ── Trenerov editor (.te-) ──────────────────────────────────────── */
+.tp-icon[data-state="open"] { border-color: #fff; color: #fff; }
 .tp-icon.on { background: var(--tp-vio); border-color: var(--tp-vio); color: #fff; }
 @media (hover: hover) { .tp-icon.del:hover { background: transparent; border-color: var(--danger, #ef3535); color: var(--danger, #ef3535); } }
 .te-acts { display: flex; align-items: center; gap: 6px; }
@@ -640,13 +641,22 @@ button.tp-card { cursor: pointer; text-align: left; transition: border-color 0.2
   .tp-wi strong { font-size: 0.78rem; }
   .tp-prog b { font-size: 1.15rem; }
   .tp-prog span { display: none; }
-  .tp-wh.te { grid-template-columns: auto minmax(0, 1fr); }
-  .tp-wh.te .tp-wr { grid-column: 1 / -1; }
-  .tp-wh.te .tp-prog { margin-left: auto; }
+  /* trenerov tjedan i dan u jednom redu: komentar je iza ••• (točka kaže da postoji) */
+  .tp-wh.te .te-note { display: none; }
+  .tp-wh.te .tp-icon.dot::after { content: ''; position: absolute; top: 6px; right: 6px; width: 7px; height: 7px; border-radius: 50%; background: var(--tp-vio); }
+  .tp-wh.te .tp-wr { gap: 8px; }
+  .tp-wh.te .tp-prog { min-width: 0; }
+  :is(.tp-wh, .tp-wo-h).te .tp-icon, .te-acts .tp-icon { width: 42px; height: 42px; }
+  .te-acts { gap: 8px; }
+  .te-acts .te-sets { height: 42px; }
+  .te-plan .te-cell { height: 36px; }
+  .te-add .tp-btn { width: 100%; height: 46px; }
   /* hvataljka uz ime vježbe, da serije dobiju cijelu širinu */
   .te-row { position: relative; }
   .te-grip { position: absolute; top: 4px; right: 2px; height: 46px; border-left: 0; }
   .te-ex-l { padding-right: 26px; }
+  /* dok je vježba u jednom redu (tablet), hvataljka ima svoje mjesto desno od ••• */
+  @container (min-width: 641px) { .te-ex { padding-right: 42px; } .te-ex-l { padding-right: 0; } }
   .te-more { grid-template-columns: 1fr 1fr; }
   .te-more > div:last-child { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--t-border); }
   .tp-day { padding: 8px 10px 10px; }
@@ -658,6 +668,8 @@ button.tp-card { cursor: pointer; text-align: left; transition: border-color 0.2
   .tp-wo-n { align-self: start; font-size: 1.6rem; padding-top: 2px; }
   .tp-wo-name { font-size: 1.05rem; }
   .tp-wo-d { justify-self: start; }
+  .tp-wo-h.te { grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-areas: "n t d c"; align-items: center; gap: 10px; }
+  .tp-wo-h.te .tp-wo-n { align-self: center; padding-top: 0; }
   .tp-done { height: 34px; padding: 0 12px; }
   /* ime i gumbi u prvom redu, plan i broj serija u drugom */
   .tp-ex-h { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "n n" "p r" "c c"; gap: 8px 10px; padding: 12px 14px; }

@@ -1,9 +1,8 @@
 'use client'
-import * as Dialog from '@radix-ui/react-dialog'
 import * as Popover from '@radix-ui/react-popover'
-import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
 import { toast } from '@/components/ui/toast'
 import { confirmDialog } from '@/components/ui/confirm'
+import { ActionMenu } from '@/components/ui/action-menu'
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import dynamic from 'next/dynamic'
 import { createClient } from '@/lib/supabase/client'
@@ -11,18 +10,17 @@ import {
   Plus, Trash2, ChevronDown, Check, Pencil,
   Loader2,
   FolderOpen, Copy,
-  ChevronLeft, ChevronRight, Trophy, History as HistoryIcon, TrendingUp, X,
-  SlidersHorizontal, BookOpen, ExternalLink, MoreHorizontal,
+  ChevronLeft, ChevronRight, Trophy, History as HistoryIcon, TrendingUp,
+  SlidersHorizontal, BookOpen, ExternalLink, MoreHorizontal, Users,
 } from 'lucide-react'
 import { WeekPanel, EditableField } from '../training/training-components'
 import { estimate1RM } from '../training/training-setplan'
-import { PrevBlockLiftsModal } from '../training/PrevBlockLifts'
-import { BlockProjectionsModal } from '../training/BlockProjections'
 import { currentBlockOf, prepareNewBlock, setCurrentBlock, withCurrent } from '@/lib/current-block'
 import { BlockSuggestionsProvider } from '../training/block-suggestions'
 import type { Block, Week, Workout, WorkoutExercise, Exercise, BlockSummary } from '../training/types'
 import { useWalter, WalterProvider } from './planer/walter'
-import { CopyBlockDialog } from './planer/dialogs'
+import { PlDialog } from './planer/ui'
+import { CopyBlockDialog, NewBlockDialog } from './planer/dialogs-lazy'
 import { DateField } from '@/components/ui/date-field'
 import { TrainingCalendar } from './training-calendar'
 import './athlete-editor.css'
@@ -31,6 +29,9 @@ const supabase = createClient()
 const SectionLoader = () => (
   <div className="os-empty" role="status" aria-label="Učitavanje" style={{ display: 'flex', justifyContent: 'center' }}><Loader2 size={20} className="os-spin" /></div>
 )
+// otvaraju se na klik, pa ne opterećuju otvaranje bloka
+const PrevBlockLiftsModal = dynamic(() => import('../training/PrevBlockLifts').then(module => module.PrevBlockLiftsModal), { ssr: false })
+const BlockProjectionsModal = dynamic(() => import('../training/BlockProjections').then(module => module.BlockProjectionsModal), { ssr: false })
 const MeetDayTab = dynamic(() => import('../training/training-meet').then(module => module.MeetDayTab), { ssr: false, loading: SectionLoader })
 const LiftPriorityAdmin = dynamic(() => import('../training/training-priority').then(module => module.LiftPriorityAdmin), { ssr: false, loading: SectionLoader })
 
@@ -771,6 +772,7 @@ export function AthletePanel({
   const [duplicateName, setDuplicateName] = useState('')
   const [showDupModal, setShowDupModal] = useState(false)
   const [showCopyBlock, setShowCopyBlock] = useState(false)
+  const [showNewBlock, setShowNewBlock] = useState(false)
   const addingWorkout = useRef(false)
   const walterFlush = useRef<() => Promise<void>>(async () => {})
   const blockRef = useRef(block)
@@ -838,9 +840,8 @@ export function AthletePanel({
     onRefresh() // sidebar/dashboard odmah prate novi trenutni blok
   }
 
-  const createBlock = async () => {
-    const name = prompt('Naziv novog bloka:')
-    if (!name?.trim()) return
+  const openNewBlock = () => { setShowBlockSelector(false); setShowNewBlock(true) }
+  const createBlock = async (name: string) => {
     setSaving(true)
     const today = new Date()
     const endDate = new Date(today); endDate.setDate(today.getDate() + 84)
@@ -849,7 +850,7 @@ export function AthletePanel({
     if (prep.error) { toast.error(`Greška pri zaključavanju trenutnog bloka: ${prep.error}`); setSaving(false); return }
     if (prep.pinnedId) setAllBlocks(bs => withCurrent(bs, prep.pinnedId!))
     const { data, error } = await supabase.from('blocks').insert({
-      athlete_id: athlete.id, name: name.trim(),
+      athlete_id: athlete.id, name,
       start_date: today.toISOString().split('T')[0],
       end_date: endDate.toISOString().split('T')[0],
       status: prep.status,
@@ -859,6 +860,7 @@ export function AthletePanel({
     if (data) {
       setAllBlocks(bs => [data as BlockSummary, ...bs])
       setBlock({ ...data, weeks: [] } as unknown as Block)
+      setShowNewBlock(false)
       if (prep.status === 'active') onRefresh()
     }
     setSaving(false)
@@ -919,28 +921,22 @@ export function AthletePanel({
   const duplicateBlockTo = async () => {
     if (!block || !duplicateTarget || !duplicateName) return
     setSaving(true)
-    const { data: newBlock } = await supabase.from('blocks').insert({
-      athlete_id: duplicateTarget, name: duplicateName,
-      start_date: block.start_date, end_date: block.end_date,
-      status: 'planned', goal: block.goal
-    }).select('*').single()
-    if (!newBlock) { setSaving(false); return }
+    // id-evi nastaju ovdje, pa tjedni, dani i vježbe idu u po jednom upitu (prije: jedan po svakoj vježbi)
+    const blockId = crypto.randomUUID()
+    const weeks: object[] = [], workouts: object[] = [], exs: object[] = []
     for (const week of (block.weeks ?? [])) {
-      const { data: newWeek } = await supabase.from('weeks').insert({
-        block_id: newBlock.id, week_number: week.week_number,
-        start_date: week.start_date, end_date: week.end_date
-      }).select('*').single()
-      if (!newWeek) continue
+      const weekId = crypto.randomUUID()
+      weeks.push({ id: weekId, block_id: blockId, week_number: week.week_number, start_date: week.start_date, end_date: week.end_date })
       for (const workout of (week.workouts ?? [])) {
-        const { data: newWorkout } = await supabase.from('workouts').insert({
-          week_id: newWeek.id, athlete_id: duplicateTarget,
+        const workoutId = crypto.randomUUID()
+        workouts.push({
+          id: workoutId, week_id: weekId, athlete_id: duplicateTarget,
           day_name: workout.day_name, workout_date: workout.workout_date,
-          completed: false, notes: workout.notes
-        }).select('*').single()
-        if (!newWorkout) continue
+          completed: false, notes: workout.notes,
+        })
         for (const we of (workout.workout_exercises ?? [])) {
-          await supabase.from('workout_exercises').insert({
-            workout_id: newWorkout.id, exercise_id: we.exercise_id,
+          exs.push({
+            workout_id: workoutId, exercise_id: we.exercise_id,
             exercise_order: we.exercise_order, planned_sets: we.planned_sets,
             planned_reps: we.planned_reps, planned_weight_kg: we.planned_weight_kg,
             planned_rpe: we.planned_rpe, planned_tempo: we.planned_tempo,
@@ -949,6 +945,16 @@ export function AthletePanel({
           })
         }
       }
+    }
+    const blockRow = {
+      id: blockId, athlete_id: duplicateTarget, name: duplicateName,
+      start_date: block.start_date, end_date: block.end_date,
+      status: 'planned', goal: block.goal,
+    }
+    for (const [table, rows] of [['blocks', [blockRow]], ['weeks', weeks], ['workouts', workouts], ['workout_exercises', exs]] as [string, object[]][]) {
+      if (rows.length === 0) continue
+      const { error } = await supabase.from(table).insert(rows)
+      if (error) { toast.error(`Blok nije potpuno dupliciran: ${error.message}`); setSaving(false); return }
     }
     setSaving(false)
     setShowDupModal(false)
@@ -1229,42 +1235,29 @@ export function AthletePanel({
                     </button>
                   </Popover.Trigger>
                   <Popover.Portal container={walter.portal ?? undefined}>
-                    <Popover.Content className="ui-pop" side="bottom" align="start" sideOffset={6} collisionPadding={12}
-                      style={{ width: 'min(460px, calc(100vw - 24px))', background: 'var(--surface-2)', border: '1px solid var(--border-strong)', borderRadius: 'var(--t-r)', boxShadow: '0 24px 64px rgba(0,0,0,0.8)', maxHeight: 'min(320px, var(--radix-popover-content-available-height))', overflowY: 'auto' }}>
-            {allBlocks.map(b => {
-              const isCurrent = currentBlock?.id === b.id
-              const isOpen = b.id === block?.id
-              return (
-                <div key={b.id} style={{ display: 'flex', alignItems: 'stretch', borderBottom: '1px solid var(--border)', background: isOpen ? 'var(--surface-3)' : 'transparent' }}>
-                  {/* klik na blok ga samo otvara */}
-                  <button onClick={() => switchBlock(b.id)}
-                    style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: '12px', padding: '12px 16px', background: 'transparent', border: 'none', cursor: 'pointer', textAlign: 'left', transition: 'background 0.12s' }}
-                    onMouseEnter={e => e.currentTarget.style.background = 'var(--surface-3)'}
-                    onMouseLeave={e => e.currentTarget.style.background = 'transparent'}>
-                    <div style={{ width: '7px', height: '7px', borderRadius: '50%', background: isCurrent ? 'var(--t-ok)' : b.status === 'completed' ? 'var(--text-muted)' : 'var(--surface-hi)', flexShrink: 0 }} />
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontSize: '0.84rem', fontWeight: 500, color: '#e0e0e0', fontFamily: 'var(--fm)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{b.name}</div>
-                      <div style={{ fontSize: '0.66rem', color: 'var(--text-muted)', marginTop: '2px', fontFamily: 'var(--fm)' }}>
-                        {isOpen && <span style={{ color: '#aaa', letterSpacing: '0.12em' }}>OTVOREN · </span>}{b.start_date} — {b.end_date}
-                      </div>
-                    </div>
-                  </button>
-                  {/* kvačica: trenutni blok — lifter trenira po njemu, projekcije se odnose na njega */}
-                  <button onClick={() => { if (!isCurrent) makeCurrent(b.id) }}
-                    aria-pressed={isCurrent}
-                    aria-label={isCurrent ? `${b.name} je trenutni blok` : `Označi ${b.name} kao trenutni blok`}
-                    title={isCurrent ? 'Trenutni blok — lifter trenira po njemu, projekcije se odnose na njega' : 'Označi kao trenutni blok'}
-                    style={{ display: 'flex', alignItems: 'center', gap: '7px', padding: '0 14px', background: 'transparent', border: 'none', borderLeft: '1px solid var(--border)', cursor: isCurrent ? 'default' : 'pointer', color: isCurrent ? 'var(--t-ok)' : 'var(--text-muted)', fontFamily: 'var(--fm)', fontSize: '0.5rem', letterSpacing: '0.16em', fontWeight: 700, flexShrink: 0, transition: 'color 0.12s' }}
-                    onMouseEnter={e => { if (!isCurrent) e.currentTarget.style.color = '#22c55e' }}
-                    onMouseLeave={e => { if (!isCurrent) e.currentTarget.style.color = 'var(--text-muted)' }}>
-                    <span style={{ width: '20px', height: '20px', borderRadius: '50%', display: 'grid', placeItems: 'center', border: '1.5px solid currentColor', background: isCurrent ? 'rgba(34,197,94,0.15)' : 'transparent' }}>
-                      <Check size={11} strokeWidth={3} />
-                    </span>
-                    {isCurrent && <span className="block-btn-label">TRENUTNI</span>}
-                  </button>
-                </div>
-              )
-            })}
+                    <Popover.Content className="ui-pop ae-bl" side="bottom" align="start" sideOffset={6} collisionPadding={12}>
+                      <ul className="ae-bl-l">
+                        {allBlocks.map(b => {
+                          const isCurrent = currentBlock?.id === b.id
+                          const isOpen = b.id === block?.id
+                          return (
+                            <li key={b.id} className={isOpen ? 'on' : undefined}>
+                              {/* klik na blok ga samo otvara */}
+                              <button type="button" className="ae-bl-o" onClick={() => switchBlock(b.id)} aria-current={isOpen || undefined}>
+                                <b>{b.name}</b>
+                                <small>{isOpen ? 'Otvoren · ' : ''}{dayMonth(b.start_date)} – {dayMonth(b.end_date)} {b.end_date.slice(0, 4)}.</small>
+                              </button>
+                              {/* kvačica: trenutni blok — lifter trenira po njemu, projekcije se odnose na njega */}
+                              <button type="button" className={'ae-bl-c' + (isCurrent ? ' on' : '')} onClick={() => { if (!isCurrent) makeCurrent(b.id) }} aria-pressed={isCurrent}
+                                aria-label={isCurrent ? `${b.name} je trenutni blok` : `Označi ${b.name} kao trenutni blok`}
+                                title={isCurrent ? 'Trenutni blok — lifter trenira po njemu, projekcije se odnose na njega' : 'Označi kao trenutni blok'}>
+                                {isCurrent && <span>Trenutni</span>}<i><Check size={11} strokeWidth={3} /></i>
+                              </button>
+                            </li>
+                          )
+                        })}
+                      </ul>
+                      <button type="button" className="ae-bl-new" onClick={openNewBlock}><Plus size={15} /> Novi blok</button>
                     </Popover.Content>
                   </Popover.Portal>
                 </Popover.Root>
@@ -1280,36 +1273,27 @@ export function AthletePanel({
         </div>
 
         {block && (
-          <div className="ae-tools">
-            <div className="ae-tool-g" role="group" aria-label="Planiranje bloka">
-              <span className="ae-tool-l">Planiranje</span>
-              <button type="button" className="ae-tool" onClick={walter.tools.settings} title="e1RM po liftu i deload tjedni"><SlidersHorizontal size={13} /> Postavke</button>
-              {/* projekcije i prošli blok nemaju smisla u uređivaču predložaka */}
-              {!goalFilter && <button type="button" className="ae-tool" onClick={() => setShowProjections(true)} title="Projekcija kilaža squata, bencha i deadlifta za kraj bloka"><TrendingUp size={13} /> Projekcije</button>}
-              {!goalFilter && <button type="button" className="ae-tool" onClick={() => setShowPrevLifts(true)} title="Kilaže squata, bencha i deadlifta iz prošlog bloka"><HistoryIcon size={13} /> Prošli blok</button>}
-            </div>
-            <div className="ae-tool-g" role="group" aria-label="Pomoć">
-              <span className="ae-tool-l">Pomoć</span>
-              <button type="button" className="ae-tool" onClick={walter.tools.handbook} title="Priručnik: programiranje blokova"><BookOpen size={13} /> Priručnik</button>
-              <button type="button" className="ae-tool" onClick={walter.tools.pdf} title="Walterov PDF (nova kartica)"><ExternalLink size={13} /> PDF</button>
-            </div>
-            <div className="ae-tool-g end">
+          // vidljivo samo ono što se koristi pri planiranju; sve ostalo je u izborniku •••
+          <div className="ae-tools" role="group" aria-label="Alati bloka">
+            <button type="button" className="ae-tool" onClick={walter.tools.settings} title="e1RM po liftu, postotci varijacija i deload tjedni"><SlidersHorizontal size={15} /> Postavke</button>
+            {/* projekcije i prošli blok nemaju smisla u uređivaču predložaka */}
+            {!goalFilter && <button type="button" className="ae-tool" onClick={() => setShowProjections(true)} title="Projekcija kilaža squata, bencha i deadlifta za kraj bloka"><TrendingUp size={15} /> Projekcije</button>}
+            {!goalFilter && <button type="button" className="ae-tool" onClick={() => setShowPrevLifts(true)} title="Kilaže squata, bencha i deadlifta iz prošlog bloka"><HistoryIcon size={15} /> Prošli blok</button>}
+            <span className="ae-more">
               {saving && <Loader2 size={14} className="os-spin" aria-label="Spremam" />}
-              <button type="button" className="ae-tool" onClick={createBlock}><Plus size={13} /> Novi blok</button>
-              <DropdownMenu.Root modal={false}>
-                <DropdownMenu.Trigger asChild>
-                  <button type="button" className="ae-tool icon" aria-label="Još za blok" title="Kopiraj, dupliciraj ili obriši blok"><MoreHorizontal size={15} /></button>
-                </DropdownMenu.Trigger>
-                <DropdownMenu.Portal container={walter.portal ?? undefined}>
-                  <DropdownMenu.Content className="ui-menu" side="bottom" align="end" sideOffset={6} collisionPadding={12} style={{ minWidth: 240, padding: '6px 0' }}>
-                    <DropdownMenu.Item className="ui-item" onSelect={() => setShowCopyBlock(true)}><Copy size={14} /> Kopiraj blok</DropdownMenu.Item>
-                    <DropdownMenu.Item className="ui-item" onSelect={() => { setDuplicateName(`${block.name} (kopija)`); setDuplicateTarget(''); setShowDupModal(true) }}><Copy size={14} /> Dupliciraj drugom lifteru…</DropdownMenu.Item>
-                    <DropdownMenu.Separator className="ui-sep" />
-                    <DropdownMenu.Item className="ui-item danger" onSelect={() => { void deleteBlock() }}><Trash2 size={14} /> Obriši blok</DropdownMenu.Item>
-                  </DropdownMenu.Content>
-                </DropdownMenu.Portal>
-              </DropdownMenu.Root>
-            </div>
+              <ActionMenu title={block.name} minWidth={250} items={[
+                { label: 'Novi blok', icon: <Plus size={14} />, onSelect: openNewBlock },
+                { label: 'Kopiraj blok', icon: <Copy size={14} />, onSelect: () => setShowCopyBlock(true) },
+                { label: 'Dupliciraj drugom lifteru…', icon: <Users size={14} />, onSelect: () => { setDuplicateName(`${block.name} (kopija)`); setDuplicateTarget(''); setShowDupModal(true) } },
+                'sep',
+                { label: 'Priručnik za programiranje', icon: <BookOpen size={14} />, onSelect: walter.tools.handbook },
+                { label: 'Walterov PDF', icon: <ExternalLink size={14} />, onSelect: walter.tools.pdf },
+                'sep',
+                { label: 'Obriši blok', icon: <Trash2 size={14} />, danger: true, onSelect: () => { void deleteBlock() } },
+              ]}>
+                <button type="button" className="ae-tool icon" aria-label="Još za blok" title="Novi blok, kopije, priručnik i brisanje"><MoreHorizontal size={17} /></button>
+              </ActionMenu>
+            </span>
           </div>
         )}
         {block && totalWorkouts > 0 && (
@@ -1336,7 +1320,7 @@ export function AthletePanel({
         <div style={{ textAlign: 'center', padding: '60px 0' }}>
           <div style={{ fontFamily: 'var(--fd)', fontSize: '3rem', opacity: 0.1, marginBottom: '12px', color: '#fff' }}>—</div>
           <div style={{ color: 'rgba(255,255,255,0.55)', fontSize: '0.75rem', letterSpacing: '0.2em', marginBottom: '24px', fontFamily: 'var(--fm)' }}>NEMA BLOKA</div>
-          <button onClick={createBlock} className="btn-a primary">
+          <button onClick={openNewBlock} className="btn-a primary">
             <Plus size={14} /> Kreiraj prvi blok
           </button>
         </div>
@@ -1379,41 +1363,26 @@ export function AthletePanel({
       )}
 
       {showDupModal && block && (
-        <Dialog.Root open onOpenChange={o => { if (!o) setShowDupModal(false) }}>
-          <Dialog.Overlay className="tp-scrim">
-            <Dialog.Content className="tp-modal" style={{ maxWidth: '480px' }} aria-describedby={undefined}>
-              <div className="tp-modal-h">
-                <div>
-                  <div className="tp-eyebrow"><span>Dupliciraj blok</span></div>
-                  <Dialog.Title className="tp-h2">{block.name}</Dialog.Title>
-                </div>
-                <Dialog.Close className="tp-icon" aria-label="Zatvori"><X size={16} /></Dialog.Close>
-              </div>
-              <div className="tp-modal-b">
-                <label className="tp-field">
-                  <span className="tp-label">Naziv kopije</span>
-                  <input value={duplicateName} onChange={e => setDuplicateName(e.target.value)} />
-                </label>
-                <div className="tp-label" style={{ margin: '20px 0 8px' }}>Kopiraj na korisnika</div>
-                <div className="recipients" style={{ maxHeight: '240px' }}>
-                  {allAthletes.filter(a => a.id !== athlete.id).map(a => (
-                    <button key={a.id} onClick={() => setDuplicateTarget(a.id)} aria-pressed={duplicateTarget === a.id} className={'recipient' + (duplicateTarget === a.id ? ' on' : '')}>
-                      <span className="a-avatar">{a.full_name?.split(' ').map((n: string) => n[0]).join('').slice(0,2).toUpperCase()}</span>
-                      <span className="nm">{a.full_name}</span>
-                      {duplicateTarget === a.id && <Check size={16} />}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <div className="tp-modal-f">
-                <button className="tp-btn" onClick={() => setShowDupModal(false)}>Odustani</button>
-                <button className="tp-btn tp-btn--fill" onClick={duplicateBlockTo} disabled={!duplicateTarget || !duplicateName || saving}>{saving ? 'Dupliciram…' : 'Dupliciraj'}</button>
-              </div>
-            </Dialog.Content>
-          </Dialog.Overlay>
-        </Dialog.Root>
+        <PlDialog open onClose={() => setShowDupModal(false)} title="Dupliciraj blok" eyebrow={block.name}>
+          <label className="tp-field">
+            <span className="tp-label">Naziv kopije</span>
+            <input value={duplicateName} onChange={e => setDuplicateName(e.target.value)} />
+          </label>
+          <div className="tp-label">Kopiraj na korisnika</div>
+          <div className="recipients" style={{ maxHeight: '240px' }}>
+            {allAthletes.filter(a => a.id !== athlete.id).map(a => (
+              <button key={a.id} onClick={() => setDuplicateTarget(a.id)} aria-pressed={duplicateTarget === a.id} className={'recipient' + (duplicateTarget === a.id ? ' on' : '')}>
+                <span className="a-avatar">{a.full_name?.split(' ').map((n: string) => n[0]).join('').slice(0,2).toUpperCase()}</span>
+                <span className="nm">{a.full_name}</span>
+                {duplicateTarget === a.id && <Check size={16} />}
+              </button>
+            ))}
+          </div>
+          <button type="button" className="tp-btn tp-btn--fill pl-wide" onClick={duplicateBlockTo} disabled={!duplicateTarget || !duplicateName || saving}>{saving ? 'Dupliciram…' : 'Dupliciraj'}</button>
+        </PlDialog>
       )}
 
+      {showNewBlock && <NewBlockDialog busy={saving} onConfirm={name => { void createBlock(name) }} onClose={() => setShowNewBlock(false)} />}
       {showCopyBlock && block && (
         <CopyBlockDialog defaultName={`${block.name} · Kopija ${allBlocks.filter(b => b.name.startsWith(`${block.name} · Kopija`)).length + 1}`}
           weeks={block.weeks?.length ?? 0} busy={saving} onConfirm={copyBlock} onClose={() => setShowCopyBlock(false)} />

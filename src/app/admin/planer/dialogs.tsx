@@ -2,24 +2,41 @@
 // Prozori Walterovog planera.
 import { useMemo, useState } from 'react'
 import * as Slider from '@radix-ui/react-slider'
-import { Check, ChevronLeft, ChevronRight, ExternalLink, Plus, ArrowUpRight } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, ExternalLink, Plus, ArrowUpRight, RotateCcw } from 'lucide-react'
 import { Collapse } from '@/components/ui/collapse'
 import {
   resolveSets, rowLabels, isManual, hasRange, kgRangeText, plate, fmtFactor, fmtNum, rpePct, BACKOFF_STEP, K_RANGE, RPE_MIN, RPE_MAX, RPE_TABLE, TABLE_MAX_REPS,
   type SetRow, type Formula, type ExerciseMethod, type Lift,
 } from '@/lib/block-programming'
 import {
-  CATALOG, GROUPS, ACC_GROUPS, LIFT_GROUPS, itemsOf, groupLabel, findDbExercise, volumeGroup, describeExercise,
+  CATALOG, GROUPS, ACC_GROUPS, LIFT_GROUPS, LIFT_NAME, PCT_MIN, PCT_MAX, itemsOf, catalogItem, dbName, groupLabel, findDbExercise, volumeGroup, describeExercise,
   type CatalogItem, type GroupId, type Level, type DbExercise,
 } from './catalog'
 import {
-  PRIORITIES, METHOD_LONG, METHOD_LABEL, LEVEL_LABEL, calcOf, resolveExercise, exerciseFromForm, defaultK, daySets, dayLocked, isDeload, hasLiftPct,
+  PRIORITIES, METHOD_LONG, METHOD_LABEL, LEVEL_LABEL, calcOf, resolveExercise, exerciseFromForm, defaultK, daySets, dayLocked, isDeload, hasLiftPct, itemPct,
   type PExercise, type PBlock, type Settings, type Priority, type BlockListItem, type NewExerciseForm,
 } from './model'
 import { CHAPTERS } from './prirucnik'
 import { PlDialog, LevelBadge, Field, parseNum, kgText, numText } from './ui'
 
 const isLiftGroup = (g: GroupId) => g === 'SQ' || g === 'BP' || g === 'DL'
+
+// ── Novi blok ─────────────────────────────────────────────────────
+
+export function NewBlockDialog({ busy, onConfirm, onClose }: { busy: boolean; onConfirm: (name: string) => void; onClose: () => void }) {
+  const [name, setName] = useState('')
+  return (
+    <PlDialog open onClose={onClose} title="Novi blok">
+      <form className="pl-modal-b" onSubmit={e => { e.preventDefault(); if (name.trim() && !busy) onConfirm(name.trim()) }}>
+        <Field label="Naziv">
+          <input className="pl-input" value={name} onChange={e => setName(e.target.value)} placeholder="npr. Blok 7 · Snaga" autoFocus maxLength={120} />
+        </Field>
+        <p className="pl-note">Počinje danas i prazan je. Trenutni blok ostaje isti dok novi ne označiš kvačicom u popisu „Blokovi”.</p>
+        <button type="submit" className="tp-btn tp-btn--fill pl-wide" disabled={busy || !name.trim()}>{busy ? 'Stvaram…' : 'Napravi blok'}</button>
+      </form>
+    </PlDialog>
+  )
+}
 
 // ── Kopiraj blok ──────────────────────────────────────────────────
 
@@ -42,10 +59,19 @@ export function CopyBlockDialog({ defaultName, weeks, busy, onConfirm, onClose }
 
 // ── Postavke bloka ────────────────────────────────────────────────
 
-export function BlockSettingsDialog({ athleteName, settings, weekNumbers, plannerColumn, onApply, onClose }: {
+/** Postotak iz polja: prazno = iz kataloga (null), izvan raspona = undefined. */
+const readPct = (text: string): number | null | undefined => {
+  if (!text.trim()) return null
+  const n = parseNum(text)
+  return n != null && n >= PCT_MIN && n <= PCT_MAX ? Math.round(n * 10) / 10 : undefined
+}
+
+export function BlockSettingsDialog({ athleteName, settings, weekNumbers, variations, plannerColumn, onApply, onClose }: {
   athleteName: string
   settings: Settings
   weekNumbers: number[]
+  /** varijacije SBD-a koje su u bloku (i one kojima je postotak već promijenjen) */
+  variations: CatalogItem[]
   plannerColumn: boolean
   onApply: (s: Settings) => void | Promise<void>
   onClose: () => void
@@ -54,22 +80,65 @@ export function BlockSettingsDialog({ athleteName, settings, weekNumbers, planne
     SQ: numText(settings.e1rm.SQ), BP: numText(settings.e1rm.BP), DL: numText(settings.e1rm.DL),
   })
   const [deload, setDeload] = useState<number[]>(settings.deload)
+  const [keys, setKeys] = useState<string[]>(() => variations.map(v => v.key))
+  const [pct, setPct] = useState<Record<string, string>>(() => Object.fromEntries(Object.entries(settings.pct).map(([k, v]) => [k, numText(v)])))
   const [busy, setBusy] = useState(false)
+  const items = keys.map(k => catalogItem(k)).filter((i): i is CatalogItem => !!i)
+  const badPct = items.some(i => readPct(pct[i.key] ?? '') === undefined)
   const apply = async () => {
+    const own: Record<string, number> = {}
+    for (const i of items) {
+      const v = readPct(pct[i.key] ?? '')
+      if (v != null && v !== i.pct) own[i.key] = v // jednako katalogu: ne sprema se, pa prati katalog
+    }
     setBusy(true)
     try {
-      await onApply({ e1rm: { SQ: parseNum(e1.SQ), BP: parseNum(e1.BP), DL: parseNum(e1.DL) }, deload: [...deload].sort((a, b) => a - b) })
+      await onApply({ e1rm: { SQ: parseNum(e1.SQ), BP: parseNum(e1.BP), DL: parseNum(e1.DL) }, deload: [...deload].sort((a, b) => a - b), pct: own })
     } finally { setBusy(false) }
   }
   return (
     <PlDialog open onClose={onClose} title="Postavke bloka" eyebrow={athleteName}>
-      <div className="pl-grid3">
+      <div className="pl-grid3 pl-e1rm">
         {(['SQ', 'BP', 'DL'] as const).map(l => (
           <Field key={l} label={`${l} · e1RM (kg)`}>
             <input className="pl-input" inputMode="decimal" value={e1[l]} onChange={e => setE1(v => ({ ...v, [l]: e.target.value }))} />
           </Field>
         ))}
       </div>
+
+      <div className="tp-label pl-gap">Postotci varijacija · samo ovaj blok</div>
+      {items.length > 0 ? (
+        <ul className="pl-pct">
+          {items.map(i => {
+            const text = pct[i.key] ?? ''
+            const v = readPct(text)
+            const lift = volumeGroup(i.group) as Lift
+            const base = parseNum(e1[lift])
+            return (
+              <li key={i.key}>
+                <span className="pl-pct-n">{dbName(i)}<small>{i.name !== dbName(i) ? `${i.name} · ` : ''}{base && v !== undefined ? `e1RM\u00a0${kgText(Math.round(base * (v ?? i.pct ?? 100) / 10) / 10)}\u00a0kg` : LIFT_NAME[lift]}</small></span>
+                <span className={'pl-pct-in' + (v === undefined ? ' bad' : v != null && v !== i.pct ? ' own' : '')}>
+                  <input inputMode="decimal" value={text} placeholder={numText(i.pct)} aria-label={`${dbName(i)}: postotak 1RM-a`} aria-invalid={v === undefined}
+                    onChange={e => setPct(p => ({ ...p, [i.key]: e.target.value }))} />
+                  <i aria-hidden>%</i>
+                </span>
+                <button type="button" className="pl-x" disabled={!text} onClick={() => setPct(p => ({ ...p, [i.key]: '' }))}
+                  title={`Vrati na ${numText(i.pct)} %`} aria-label={`${dbName(i)}: vrati na ${numText(i.pct)} %`}><RotateCcw size={13} /></button>
+              </li>
+            )
+          })}
+        </ul>
+      ) : <span className="pl-muted">U bloku još nema varijacija.</span>}
+      <select className="pl-input pl-pct-add" value="" aria-label="Dodaj varijaciju" onChange={e => { const k = e.target.value; if (k) setKeys(ks => [...ks, k]) }}>
+        <option value="">+ Dodaj varijaciju…</option>
+        {LIFT_GROUPS.map(l => (
+          <optgroup key={l} label={LIFT_NAME[l]}>
+            {itemsOf(l).filter(i => i.pct != null && i.pct !== 100 && !keys.includes(i.key)).map(i => <option key={i.key} value={i.key}>{dbName(i)} · {numText(i.pct)} %</option>)}
+          </optgroup>
+        ))}
+      </select>
+      {badPct && <p className="pl-note warn">Postotak mora biti između {PCT_MIN} i {PCT_MAX}.</p>}
+
       <div className="tp-label pl-gap">Deload tjedni</div>
       <div className="pl-chips">
         {weekNumbers.length === 0 && <span className="pl-muted">Blok još nema tjedana.</span>}
@@ -81,11 +150,11 @@ export function BlockSettingsDialog({ athleteName, settings, weekNumbers, planne
           )
         })}
       </div>
-      <p className="pl-note">Promjena e1RM-a mijenja automatske top setove i back-offove u svim tjednima i odmah ih sprema. Ručno upisane kilaže i započeti treninzi ostaju isti. Deload je oznaka tjedna: kilaže ne mijenja.</p>
+      <p className="pl-note">e1RM i postotci odmah mijenjaju izračunate kilaže u svim tjednima. Ručno upisane kilaže i započeti treninzi ostaju isti. Deload je samo oznaka tjedna.</p>
       {!plannerColumn && (
         <p className="pl-note warn">e1RM i deload se još ne spremaju u bazu (čeka se migracija <code>blocks.planner</code>). Vrijede do osvježavanja stranice.</p>
       )}
-      <button type="button" className="tp-btn tp-btn--fill pl-wide" disabled={busy} onClick={apply}>{busy ? 'Spremam…' : 'Primijeni i spremi'}</button>
+      <button type="button" className="tp-btn tp-btn--fill pl-wide" disabled={busy || badPct} onClick={apply}>{busy ? 'Spremam…' : 'Primijeni i spremi'}</button>
     </PlDialog>
   )
 }
@@ -526,7 +595,7 @@ export function AddExerciseDialog({ dayLabel, initial, nextLifts, nextWhen, dbEx
                       Ista težina u svim serijama
                       {!hasLiftPct(ex) ? ''
                         : form.kg ? ' · ručna kilaža'
-                        : e1 ? ` · iz e1RM-a varijacije ${kgText(e1)} kg (${fmtNum(ex.item.pct ?? 100, 1)} %) i RPE tablice`
+                        : e1 ? ` · iz e1RM-a varijacije ${kgText(e1)} kg (${fmtNum(itemPct(ex.item, settings) ?? 100, 1)} %) i RPE tablice`
                         : ' · nema e1RM-a: upiši kg ili e1RM u postavkama bloka'}
                     </span>
                   </>

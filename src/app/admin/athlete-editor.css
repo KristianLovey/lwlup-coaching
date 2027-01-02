@@ -57,20 +57,42 @@
 @media (hover: hover) { .lwl-admin-os .ae-switch:hover { border-color: var(--text); color: var(--text); } }
 .lwl-admin-os .ae-meta { margin-top: 12px; font-size: 0.82rem; color: var(--text-muted); }
 
-/* ── alati: planiranje · pomoć · upravljanje blokom ── */
-.lwl-admin-os .ae-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 26px; padding: 14px 26px; border-top: 1px solid var(--border); }
-.lwl-admin-os .ae-tool-g { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
-.lwl-admin-os .ae-tool-g.end { margin-left: auto; }
-.lwl-admin-os .ae-tool-l { margin-right: 6px; font-family: var(--font-mono); font-size: 0.56rem; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: var(--text-faint); }
-.lwl-admin-os .ae-tool {
-  display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 32px; padding: 0 12px;
-  border: 1px solid var(--border); border-radius: var(--t-r-sm); background: transparent; color: var(--text-dim);
-  font-family: var(--font-mono); font-size: 0.6rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;
-  white-space: nowrap; cursor: pointer; transition: border-color 0.2s, color 0.2s, background 0.2s;
+.lwl-admin-os .ae-bl { width: min(440px, calc(100vw - 24px)); box-sizing: border-box; border: 1px solid var(--border-strong); border-radius: var(--t-r); background: var(--surface-2); box-shadow: 0 24px 64px rgba(0,0,0,0.7); }
+.lwl-admin-os .ae-bl-l { max-height: min(340px, calc(var(--radix-popover-content-available-height) - 52px)); margin: 0; padding: 0; overflow-y: auto; list-style: none; }
+.lwl-admin-os .ae-bl-l li { display: flex; align-items: stretch; border-bottom: 1px solid var(--border); }
+.lwl-admin-os .ae-bl-l li.on { background: var(--surface-3); }
+.lwl-admin-os .ae-bl-o { display: flex; flex-direction: column; justify-content: center; gap: 4px; flex: 1; min-width: 0; min-height: 56px; padding: 9px 16px; text-align: left; cursor: pointer; transition: background 0.12s; }
+.lwl-admin-os .ae-bl-o b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.88rem; font-weight: 600; color: var(--text); }
+.lwl-admin-os .ae-bl-o small { font-size: 0.72rem; color: var(--text-muted); }
+.lwl-admin-os .ae-bl-c {
+  display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-shrink: 0; min-width: 56px; padding: 0 16px;
+  font-size: 0.56rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-faint); cursor: pointer; transition: color 0.12s;
 }
-.lwl-admin-os .ae-tool.icon { width: 32px; padding: 0; }
-.lwl-admin-os .ae-tool[data-state="open"] { border-color: var(--text); color: var(--text); }
-@media (hover: hover) { .lwl-admin-os .ae-tool:hover { border-color: var(--text); color: var(--text); } }
+.lwl-admin-os .ae-bl-c i { display: grid; place-items: center; width: 22px; height: 22px; box-sizing: border-box; border: 1.5px solid currentColor; border-radius: 50%; }
+.lwl-admin-os .ae-bl-c.on { color: var(--t-ok); cursor: default; }
+.lwl-admin-os .ae-bl-new {
+  display: flex; align-items: center; gap: 10px; width: 100%; height: 50px; padding: 0 16px; font-size: 0.66rem; font-weight: 800; letter-spacing: 0.14em;
+  text-transform: uppercase; color: var(--text); cursor: pointer; transition: background 0.12s;
+}
+.lwl-admin-os :is(.ae-bl-o, .ae-bl-c, .ae-bl-new):focus-visible { outline-offset: -3px !important; }
+@media (hover: hover) {
+  .lwl-admin-os .ae-bl-o:hover, .lwl-admin-os .ae-bl-new:hover { background: var(--surface-3); }
+  .lwl-admin-os .ae-bl-c:not(.on):hover { color: var(--t-ok); }
+}
+
+/* ── alati bloka: tri najčešća kao polja u mreži, ostalo iza ••• ── */
+.lwl-admin-os .ae-tools { display: flex; align-items: stretch; border-top: 1px solid var(--border); }
+.lwl-admin-os .ae-tool {
+  display: inline-flex; align-items: center; justify-content: center; gap: 9px; height: 48px; padding: 0 24px; border-right: 1px solid var(--border); border-radius: 0;
+  color: var(--text-dim); font-size: 0.64rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; white-space: nowrap; cursor: pointer;
+  transition: color 0.2s, background 0.2s;
+}
+.lwl-admin-os .ae-tool svg { flex-shrink: 0; }
+.lwl-admin-os .ae-tool:focus-visible { outline-offset: -3px !important; }
+.lwl-admin-os .ae-more { display: flex; align-items: center; gap: 12px; margin-left: auto; }
+.lwl-admin-os .ae-tool.icon { width: 56px; padding: 0; border-right: 0; border-left: 1px solid var(--border); }
+.lwl-admin-os .ae-tool[data-state="open"] { background: var(--surface-3); color: var(--text); }
+@media (hover: hover) { .lwl-admin-os .ae-tool:hover { background: var(--surface-3); color: var(--text); } }
 
 /* tjedni u uređivaču: više zraka između kartica i unutar otvorenog tjedna (traka tjedana, volumen, dani) */
 .lwl-admin-os .tp-week { margin-bottom: 14px; }
@@ -81,11 +103,25 @@
 .lwl-admin-os .ae-progress > i { display: block; height: 100%; background: var(--t-ok); transition: width 0.4s; }
 
 @media (max-width: 640px) {
-  .lwl-admin-os .ae-block-top, .lwl-admin-os .ae-tools { padding-left: 16px; padding-right: 16px; }
-  .lwl-admin-os .ae-block-top { padding-top: 20px; padding-bottom: 20px; }
+  .lwl-admin-os .ae-block { margin-bottom: 16px; }
+  .lwl-admin-os .ae-block-top { gap: 16px; padding: 18px 16px 16px; }
+  .lwl-admin-os .ae-status { min-height: 20px; padding-right: 56px; }
+  /* dugačak naziv ide u drugi red umjesto da ga presiječe rub */
+  .lwl-admin-os .ae-name-row { gap: 12px; }
+  .lwl-admin-os .ae-name { flex: 1 1 100%; }
+  .lwl-admin-os .ae-name > span { white-space: normal; overflow-wrap: anywhere; }
+  .lwl-admin-os .ae-switch { order: 1; height: 42px; padding: 0 14px; font-size: 0.64rem; }
+  .lwl-admin-os .ae-meta { margin-top: 10px; line-height: 1.45; }
+  /* jednaka polja, ikona iznad naziva: stane i na 320 px */
+  .lwl-admin-os .ae-tools { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+  .lwl-admin-os .ae-tool { flex-direction: column; gap: 7px; height: 62px; padding: 0 4px; font-size: 0.6rem; letter-spacing: 0.06em; }
+  .lwl-admin-os .ae-tool svg { width: 18px; height: 18px; }
+  .lwl-admin-os .ae-tool:nth-last-child(2) { border-right: 0; }
+  /* ••• u kutu kartice, gdje ga mobilne aplikacije i imaju */
+  .lwl-admin-os .ae-more { position: absolute; top: 4px; right: 4px; gap: 4px; }
+  .lwl-admin-os .ae-tool.icon { width: 46px; height: 46px; border-left: 0; }
+  .lwl-admin-os .tp-week { margin-bottom: 10px; }
   .lwl-admin-os .tp-week-body { gap: 12px; padding: 10px; }
-  .lwl-admin-os .ae-tool-l { display: none; }
-  .lwl-admin-os .ae-tool-g.end { margin-left: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   .lwl-admin-os .ae-progress > i { transition: none; }

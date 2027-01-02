@@ -16,6 +16,8 @@ export type WalterApi = {
   /** dani bloka za idući trening, utjecaj i prijedloge */
   refs: PlanDayRef[]
   isDeload: (weekNumber: number) => boolean
+  /** postavke bloka: e1RM, postotci varijacija, deload */
+  openSettings: () => void
   openFatigue: () => void
   /** kartica vježbe: mišići, zamor, K, mogući utjecaj */
   openInfo: (we: WorkoutExercise, workout: Workout) => void

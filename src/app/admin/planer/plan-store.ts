@@ -16,7 +16,7 @@ import { exerciseFromRow, writeOf, type PExercise, type Settings, type SaveUpser
 import { parseNum } from './ui'
 import type { PlanField } from '../../training/planner-slots'
 
-export type PlannerSettingsWrite = { v: 1; e1rm: Settings['e1rm']; deload: number[] } | null
+export type PlannerSettingsWrite = ({ v: 1 } & Settings) | null
 
 export type StoreDeps = {
   db: SupabaseClient

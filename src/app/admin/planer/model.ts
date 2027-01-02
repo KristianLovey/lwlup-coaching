@@ -14,7 +14,7 @@ import {
   type ExerciseMethod, type ExerciseCalc, type SetRow, type ResolvedSet, type Lift, type Formula, type StoredLog,
 } from '@/lib/block-programming'
 import {
-  describeExercise, catalogItem, volumeGroup,
+  describeExercise, catalogItem, volumeGroup, parsePct, pctOf,
   type CatalogItem, type Level,
 } from './catalog'
 
@@ -61,7 +61,12 @@ export type PExercise = {
 
 export type PDay = { workoutId: string; dayName: string; date: string; locked: boolean; exercises: PExercise[] }
 export type PWeek = { weekId: string; number: number; notes: string; savedNotes: string; days: PDay[] }
-export type Settings = { e1rm: Record<Lift, number | null>; deload: number[] }
+export type Settings = {
+  e1rm: Record<Lift, number | null>
+  deload: number[]
+  /** postotak varijacije samo u ovom bloku: ključ kataloga → % natjecateljskog lifta; ostalo iz kataloga */
+  pct: Record<string, number>
+}
 export type PBlock = {
   id: string
   athleteId: string
@@ -100,12 +105,16 @@ export const liftOf = (ex: PExercise): Lift | null => {
   return g === 'SQ' || g === 'BP' || g === 'DL' ? g : null
 }
 
+/** Postotak varijacije u ovom bloku: trenerov ako ga je zadao, inače iz kataloga. */
+export const itemPct = (item: CatalogItem, s: Settings): number | null => pctOf(item, s.pct)
+
 /** e1RM vježbe: e1RM bloka za lift × postotak varijacije. */
 export function exerciseE1rm(ex: PExercise, s: Settings): number | null {
   const lift = liftOf(ex)
-  if (!lift || ex.item.pct == null) return null
+  const pct = itemPct(ex.item, s)
+  if (!lift || pct == null) return null
   const base = s.e1rm[lift]
-  return base ? Math.round(base * ex.item.pct / 100 * 10) / 10 : null
+  return base ? Math.round(base * pct / 100 * 10) / 10 : null
 }
 
 /** Varijacija SBD-a (ima postotak): i ravne serije računa iz e1RM-a i RPE tablice, kao Projekcije. */
@@ -186,7 +195,7 @@ export async function loadBlock(db: SupabaseClient, blockId: string, fallbackMax
   const b: any = res.data
   const stored = plannerColumn && b.planner?.v === 1 ? b.planner : null
   const e1rm = stored?.e1rm ? { SQ: num(stored.e1rm.SQ), BP: num(stored.e1rm.BP), DL: num(stored.e1rm.DL) } : await fallbackMaxes()
-  const settings: Settings = { e1rm, deload: Array.isArray(stored?.deload) ? stored.deload.filter((n: unknown) => typeof n === 'number') : [] }
+  const settings: Settings = { e1rm, deload: Array.isArray(stored?.deload) ? stored.deload.filter((n: unknown) => typeof n === 'number') : [], pct: parsePct(stored?.pct) }
 
   const weeks: PWeek[] = ((b.weeks ?? []) as any[])
     .sort((a, z) => a.week_number - z.week_number)
@@ -264,7 +273,7 @@ export type SaveUpsert = {
 export type SavePayload = {
   blockId: string
   name: string | null
-  planner: { v: 1; e1rm: Record<Lift, number | null>; deload: number[] } | null
+  planner: ({ v: 1 } & Settings) | null
   weeks: { id: string; notes: string }[]
   upserts: SaveUpsert[]
   deletes: string[]

@@ -2,7 +2,8 @@
 // Dodaci trenerovog editora (Walterov planer) u dijeljenim komponentama treninga.
 // Admin ih daje kroz kontekst (src/app/admin/planer/walter.tsx); lifterov prikaz
 // ga nema, pa WeekPanel / WorkoutCard / ExerciseRow tamo ostaju kakvi jesu.
-import { createContext, useContext, type ReactNode } from 'react'
+import { createContext, useContext, type ReactElement, type ReactNode } from 'react'
+import type { ActionItem } from '@/components/ui/action-menu'
 import type { Week, Workout, WorkoutExercise } from './types'
 
 export type PlanField = 'planned_sets' | 'planned_reps' | 'planned_weight_kg' | 'target_rpe'
@@ -13,9 +14,10 @@ export type AnchorCtl = { open: () => void; close?: () => void; el: () => HTMLEl
 export type PlannerSlots = {
   /** oznaka tjedna umjesto "Tjedan" (npr. Deload) */
   weekTag: (week: Week) => string | null
-  /** izbornik tjedna: ispis, kopija u drugi blok, pomoćne */
-  /** izbornik tjedna; kopiranje i brisanje unutar bloka dolaze iz klasičnog editora */
-  weekMenu: (week: Week, acts: { copy: () => void; remove: () => void }) => ReactNode
+  /** izbornik radnji (•••); kroz utor, da lifterov paket ne nosi trenerov izbornik */
+  menu: (title: string, items: ActionItem[], trigger: ReactElement) => ReactNode
+  /** izbornik tjedna; komentar, kopiranje i brisanje unutar bloka dolaze iz klasičnog editora */
+  weekMenu: (week: Week, acts: { note: () => void; copy: () => void; remove: () => void }) => ReactNode
   /** sadržaj otvorenog tjedna: kartice tjedana, tjedni volumen i tjedni pregled; days su klasični dani */
   weekContent: (week: Week, days: ReactNode) => ReactNode
   /** skok iz tjednog pregleda: otvori/zatvori tjedan, dan ili serije vježbe i pomakni ekran do njih */

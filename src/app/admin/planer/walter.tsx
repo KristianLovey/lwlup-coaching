@@ -14,11 +14,12 @@ import { createClient } from '@/lib/supabase/client'
 import { toast } from '@/components/ui/toast'
 import { confirmDialog } from '@/components/ui/confirm'
 import { Num } from '@/components/ui/num'
+import { ActionMenu } from '@/components/ui/action-menu'
 import type { Block, BlockSummary, Exercise, Week, Workout, WorkoutExercise } from '../../training/types'
 import { PlannerSlotsCtx, type PlannerSlots } from '../../training/planner-slots'
 import type { Lift, SetRow } from '@/lib/block-programming'
-import { dbName, type CatalogItem, type DbExercise } from './catalog'
-import { accByDay, dayRefs, impactOfWe, itemOfWe, metaOf, suggestionsForDay } from './classic'
+import { dbName, parsePct, type CatalogItem, type DbExercise } from './catalog'
+import { accByDay, dayRefs, impactOfWe, itemOfWe, metaOf, suggestionsForDay, variationsOf } from './classic'
 import {
   loadBlock, loadLifterMaxes, savePayload, hasChanges, writeOf, replaceDay, defaultK,
   type PBlock, type PExercise, type Settings, type BlockListItem,
@@ -26,8 +27,9 @@ import {
 import { PlanStore } from './plan-store'
 import {
   BlockSettingsDialog, ExerciseSettingsDialog, FormulaDialog, AddExerciseDialog, CopyTargetDialog,
-  FatigueInfoDialog, ExerciseInfoDialog, AccDialog, HandbookDialog, type CopyTarget,
-} from './dialogs'
+  FatigueInfoDialog, ExerciseInfoDialog, AccDialog, HandbookDialog, preloadDialogs,
+} from './dialogs-lazy'
+import type { CopyTarget } from './dialogs'
 import { PortalCtx } from './ui'
 import { WalterCtx, type WalterApi } from './walter-ctx'
 import { PlanSets, ExerciseMeta, WeekContent, WeekMenu, DaySuggestions, PrintWeek, FocusAnchor } from './parts'
@@ -35,7 +37,7 @@ import { FocusBus } from './focus'
 
 const supabase = createClient()
 const LIFTS: Lift[] = ['SQ', 'BP', 'DL']
-const NO_SETTINGS: Settings = { e1rm: { SQ: null, BP: null, DL: null }, deload: [] }
+const NO_SETTINGS: Settings = { e1rm: { SQ: null, BP: null, DL: null }, deload: [], pct: {} }
 
 async function postApi(path: string, body: unknown): Promise<{ data?: any; error?: string }> {
   const { data: { session } } = await supabase.auth.getSession()
@@ -129,10 +131,12 @@ export function useWalter({ athlete, block, setBlock, allBlocks, exercises, relo
     ;(async () => {
       const e1rm = stored?.e1rm ? { SQ: num(stored.e1rm.SQ), BP: num(stored.e1rm.BP), DL: num(stored.e1rm.DL) } : await maxes()
       const deload = Array.isArray(stored?.deload) ? stored.deload.filter((n: unknown) => typeof n === 'number') : []
-      if (!off) setCfg({ blockId: block.id, settings: { e1rm, deload }, column, stored: !!stored })
+      if (!off) setCfg({ blockId: block.id, settings: { e1rm, deload, pct: parsePct(stored?.pct) }, column, stored: !!stored })
     })()
     return () => { off = true }
   }, [block, maxes])
+
+  useEffect(() => preloadDialogs(), [])
 
   // nespremljene serije: upozori prije zatvaranja stranice
   useEffect(() => {
@@ -318,6 +322,7 @@ export function useWalter({ athlete, block, setBlock, allBlocks, exercises, relo
     weeks,
     refs,
     isDeload: n => deloadSet.has(n),
+    openSettings: () => setDlg({ kind: 'settings' }),
     openFatigue: () => setDlg({ kind: 'fatigue' }),
     openInfo: (we, workout) => setDlg({ kind: 'info', we, workout }),
     openFormula: (we, workout, index) => setDlg({ kind: 'formula', we, workout, index }),
@@ -334,6 +339,7 @@ export function useWalter({ athlete, block, setBlock, allBlocks, exercises, relo
   apiRef.current = api
   const slots: PlannerSlots = useMemo(() => ({
     weekTag: week => (apiRef.current.isDeload(week.week_number) ? 'Deload' : null),
+    menu: (title, items, trigger) => <ActionMenu title={title} items={items}>{trigger}</ActionMenu>,
     weekMenu: (week, acts) => <WeekMenu week={week} acts={acts} />,
     weekContent: (week, days) => <WeekContent week={week} days={days} />,
     anchor: (kind, id, ctl) => <FocusAnchor kind={kind} id={id} ctl={ctl} />,
@@ -349,7 +355,7 @@ export function useWalter({ athlete, block, setBlock, allBlocks, exercises, relo
 
   // ── zaglavlje i traka bloka ──
   const e1rmBoxes = block ? (
-    <button type="button" className="pl-kpi" onClick={() => setDlg({ kind: 'settings' })} title="Postavke bloka: e1RM i deload">
+    <button type="button" className="pl-kpi" onClick={() => setDlg({ kind: 'settings' })} title="Postavke bloka: e1RM, postotci varijacija i deload">
       {LIFTS.map(l => (
         <span key={l}>
           <b>{settings.e1rm[l] != null ? <Num value={settings.e1rm[l]!} locales="hr-HR" /> : '—'}</b>
@@ -375,7 +381,7 @@ export function useWalter({ athlete, block, setBlock, allBlocks, exercises, relo
       {print && <PrintWeek block={print.block} week={print.week} athleteName={athlete.full_name} />}
       {dlg?.kind === 'settings' && block && (
         <BlockSettingsDialog athleteName={athlete.full_name} settings={settings} plannerColumn={cfg?.column ?? true}
-          weekNumbers={(block.weeks ?? []).map(w => w.week_number)} onApply={applySettings} onClose={() => setDlg(null)} />
+          weekNumbers={(block.weeks ?? []).map(w => w.week_number)} variations={variationsOf(weeks, settings.pct)} onApply={applySettings} onClose={() => setDlg(null)} />
       )}
       {dlg?.kind === 'handbook' && <HandbookDialog onOpenPdf={openPdf} onClose={() => setDlg(null)} />}
       {dlg?.kind === 'fatigue' && <FatigueInfoDialog onClose={() => setDlg(null)} />}

@@ -346,7 +346,7 @@ export default function AdminOS({ role = 'admin' }: { role?: 'admin' | 'trener' 
         <>
           {/* ── Znak kluba (kao na naslovnici); gumb za sklapanje desno ── */}
           <div className="nav-brand">
-            <Link href="/" className="nav-mark" aria-label="LWL UP, početna"><LogoMark /></Link>
+            <Link href="/" prefetch={false} className="nav-mark" aria-label="LWL UP, početna"><LogoMark /></Link>
             <div className="nav-word"><b>LWL UP</b><small>{isTrener ? 'Trenerski panel' : 'Admin panel'}</small></div>
             {!mobileNav && <button className="nav-collapse" onClick={() => setNavCollapsed(v => !v)} aria-label={navCollapsed ? 'Proširi izbornik' : 'Skupi izbornik'} title={navCollapsed ? 'Proširi izbornik' : 'Skupi izbornik'}><PanelLeft size={18} /></button>}
           </div>
@@ -900,9 +900,9 @@ function PredlosciSection({ athletes, adminId, exercises }: { athletes: AthleteP
 
   return (
     <div>
-      <div className="toolbar">
-        <div className="eyebrow" style={{ flex: 1 }}>Ideje blokova — kreiraj predloške i kopiraj ih u bilo kojeg liftera</div>
-        <button className="btn-a" style={{ marginRight: 8 }} onClick={() => setImportOpen(true)}><Plus size={14} /> Uvezi iz liftera</button>
+      <div className="toolbar tmpl-bar">
+        <p>Gotovi blokovi koje kopiraš bilo kojem lifteru.</p>
+        <button className="btn-a" onClick={() => setImportOpen(true)}><Plus size={14} /> Uvezi iz liftera</button>
         <button className="btn-a accent" onClick={() => setBuildMode(true)}><Plus size={14} /> Kreiraj predložak</button>
       </div>
       {loading ? <div className="os-empty"><Loader2 size={18} className="os-spin" /></div>

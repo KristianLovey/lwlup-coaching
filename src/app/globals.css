@@ -183,7 +183,8 @@ body.nav-open .scroll-to-top-btn {
 
   .footer-inner { flex-direction: column !important; gap: 40px !important; padding: 60px 20px !important; }
   .footer-nav-row { gap: 40px !important; }
-  section { padding-left: 20px !important; padding-right: 20px !important; }
+  /* ne u adminu: ondje su sekcije kartice s vlastitim razmakom (i jedna u drugoj) */
+  section:where(:not(.lwl-admin-os *)) { padding-left: 20px !important; padding-right: 20px !important; }
 }
 
 /* ══════════════════════════════════════════

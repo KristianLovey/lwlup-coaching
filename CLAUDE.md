@@ -63,7 +63,8 @@ Ovdje su pravila koja vrijede uvijek.
 | Potvrda nepovratne radnje (brisanje) | `@radix-ui/react-alert-dialog` |
 | Modal / dijalog | `@radix-ui/react-dialog` (na mobitelu bottom sheet kroz `vaul`) |
 | Drawer, bottom sheet, mobilni izbornik | `vaul` |
-| Padajući izbornik (profil, akcije) | `@radix-ui/react-dropdown-menu` |
+| Izbornik radnji (•••) | `ActionMenu` (`action-menu.tsx`): na računalu Radix, na mobitelu list od dna |
+| Ostali padajući izbornici (profil) | `@radix-ui/react-dropdown-menu` |
 | Picker / popover (odabir bloka, tjedna, natjecanja) | `@radix-ui/react-popover` |
 | Pretraga, combobox, command menu (⌘K) | `cmdk` |
 | Brojevi koji se mijenjaju (kg, total, %, KPI) | `@number-flow/react` |
@@ -78,6 +79,7 @@ Ovdje su pravila koja vrijede uvijek.
 | `ui-hosts.tsx` | Toaster + host za potvrde | Montiran jednom: u korijenu AdminOS-a i u `training/layout.tsx`. Ne montiraj ga ponovno. |
 | `toast.ts` | `toast.success / error / info` | Greške traju 6 s. Umjesto `alert()`. |
 | `confirm.tsx` | `confirmDialog({ title, description, confirmLabel, destructive })` | `if (!(await confirmDialog({...}))) return` umjesto `confirm()`. |
+| `action-menu.tsx` | `<ActionMenu title items={[…]}><button>…</button></ActionMenu>` | Sve sporedne radnje jednog elementa. `'sep'` je crta, `false` se preskače. Smije stajati u zaglavlju koje se klikom otvara. |
 | `num.tsx` | `<Num value={…} />` | Animirani broj; tekst (`'—'`) ispiše kakav jest. Meet card: `locales="hr-HR"` + 1 decimala. |
 | `collapse.tsx` | `<Collapse open={…}>` | Umjesto `{open && …}` za sadržaj koji se širi/skuplja. |
 | `use-media-query.ts` | `useMediaQuery('(max-width: 900px)')` | Prvi render je `false` (desktop). Hook pozovi prije ranih `return`-ova. |
@@ -110,4 +112,8 @@ Zamke koje su se već dogodile:
 2. **Najviše jedan animirani showpiece efekt po stranici** (Magic UI / Aceternity i slično). U panelima po pravilu nijedan:
    alat za trenere i liftere mora biti brz i miran.
 3. UI posao ne mijenja logiku aplikacije, rute ni podatke.
-4. Mikrocopy je hrvatski, kratak i kaže što napraviti ("Nema blokova. Klikni 'Novi blok'.").
+4. **Raspored gumba:** u jednom redu najviše tri vidljive radnje, i to one koje se koriste svaki dan; sve ostalo ide u
+   jedan `ActionMenu` (•••), brisanje uvijek zadnje. Ista radnja ne stoji na dva vidljiva mjesta. Na mobitelu su gumbi
+   jednake širine, visoki barem 42px, polja imaju font od barem 16px (iOS inače zumira), a tablica s poljima postaje
+   popis kartica umjesto vodoravnog povlačenja. Provjeri na 320 i 390 px.
+5. Mikrocopy je hrvatski, kratak i kaže što napraviti ("Nema blokova. Klikni 'Novi blok'.").

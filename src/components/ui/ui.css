@@ -56,6 +56,20 @@
 .ui-item.danger { color: var(--danger, #ef4444); }
 .ui-item.danger:hover, .ui-item.danger[data-highlighted] { background: var(--danger-soft, rgba(239, 68, 68, 0.12)); color: var(--danger, #ef4444); }
 .ui-sep { height: 1px; margin: 6px 0; background: var(--t-border); }
+.ui-am { display: contents; }
+/* ── list radnji od dna (action-menu.tsx, mobitel): isti izbornik, redovi za prst ── */
+.ui-sheet { position: fixed; z-index: 4501; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; max-height: 86vh; box-sizing: border-box; padding-bottom: env(safe-area-inset-bottom, 0px); border-top: 1px solid var(--t-border-hi); border-radius: var(--t-r) var(--t-r) 0 0; background: var(--t-s1); color: var(--text, #f5f4f1); font-family: var(--fb); outline: none; }
+.ui-sheet-grip { flex-shrink: 0; width: 40px; height: 4px; margin: 8px auto 0; background: var(--t-border-hi); }
+.ui-sheet-h { display: flex; align-items: center; gap: 4px; padding: 8px 8px 8px 18px; border-bottom: 1px solid var(--t-border); }
+.ui-sheet .ui-sheet-t { flex: 1; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--fd); font-size: 1.15rem; font-weight: 600; text-transform: uppercase; color: inherit; }
+.ui-sheet .ui-sheet-x { display: grid; place-items: center; flex-shrink: 0; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: var(--text-dim, rgba(255, 255, 255, 0.7)); cursor: pointer; }
+.ui-sheet .ui-sheet-x:first-child { margin-left: -14px; }
+.ui-sheet-l { overflow-y: auto; padding: 6px 0 10px; }
+.ui-sheet .ui-sheet-i { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 52px; box-sizing: border-box; padding: 8px 18px; border: 0; background: none; color: var(--text, #f5f4f1); font-family: var(--fb); font-size: 0.94rem; font-weight: 600; text-align: left; cursor: pointer; }
+.ui-sheet .ui-sheet-i:active { background: var(--t-s3); }
+.ui-sheet .ui-sheet-i svg { flex-shrink: 0; width: 18px; height: 18px; color: var(--text-dim, rgba(255, 255, 255, 0.7)); }
+.ui-sheet .ui-sheet-i .ui-sheet-c { margin-left: auto; width: 16px; }
+.ui-sheet .ui-sheet-i.danger, .ui-sheet .ui-sheet-i.danger svg { color: var(--danger, #ef4444); }
 /* ── pretraga / combobox (cmdk) ── */
 .ui-cmd-item { display: flex; align-items: center; gap: 10px; width: 100%; box-sizing: border-box; padding: 8px 14px; color: var(--text-dim, rgba(255, 255, 255, 0.7)); font-family: var(--fm); font-size: 0.82rem; cursor: pointer; user-select: none; outline: none; }
 .ui-cmd-item.is-current { background: var(--cur-bg, var(--t-s2)); }

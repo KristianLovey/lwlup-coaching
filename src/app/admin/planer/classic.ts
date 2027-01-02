@@ -6,7 +6,7 @@
 import { weeklyVolume, type ExerciseMethod, type Lift, type WeekVolume } from '@/lib/block-programming'
 import type { Week, Workout, WorkoutExercise } from '../../training/types'
 import {
-  ACC_GROUPS, catalogItem, describeExercise, volumeGroup, possibleImpact, nextSbdWithin3, accSuggestions, whenLabel,
+  ACC_GROUPS, CATALOG, catalogItem, describeExercise, volumeGroup, possibleImpact, nextSbdWithin3, accSuggestions, whenLabel,
   type CatalogItem, type GroupId, type PlanDayRef, type AccSuggestion,
 } from './catalog'
 import type { StoredMeta } from './model'
@@ -39,6 +39,13 @@ const dayRef = (wo: Workout): PlanDayRef => ({
   exercises: sortedExercises(wo).map(e => { const it = itemOfWe(e); return { group: it.group, name: it.name } }),
 })
 export const dayRefs = (weeks: Week[]): PlanDayRef[] => weeks.flatMap(w => (w.workouts ?? []).map(dayRef))
+
+/** Varijacije SBD-a u bloku, redom iz kataloga; uz njih i one s vlastitim postotkom (own) kojih više nema u bloku. */
+export function variationsOf(weeks: Week[], own: Record<string, number>): CatalogItem[] {
+  const keys = new Set(Object.keys(own))
+  for (const w of weeks) for (const d of w.workouts ?? []) for (const e of d.workout_exercises ?? []) keys.add(itemOfWe(e).key)
+  return CATALOG.filter(i => keys.has(i.key) && i.pct != null && i.pct !== 100)
+}
 
 const setsOf = (we: WorkoutExercise) => Math.max(0, Number(we.planned_sets) || 0)
 
